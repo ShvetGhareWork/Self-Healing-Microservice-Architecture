@@ -59,6 +59,12 @@ services:
       - DB_PASSWORD=shvetpass
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - MAIL_HOST=${MAIL_HOST:-smtp.gmail.com}
+      - MAIL_PORT=${MAIL_PORT:-587}
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+      - FRONTEND_BASE_URL=${FRONTEND_BASE_URL:-http://localhost:3000}
     networks:
       - hospital-network
     depends_on:
@@ -117,6 +123,8 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
+      postgres-db:
+        condition: service_healthy
 
   # =========================================================
   # DEPARTMENT SERVICE
@@ -141,6 +149,8 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
+      postgres-db:
+        condition: service_healthy
 
   # =========================================================
   # APPOINTMENT SERVICE
@@ -164,6 +174,8 @@ services:
       postgres-db:
         condition: service_healthy
       eureka-server:
+        condition: service_healthy
+      postgres-db:
         condition: service_healthy
 
   # =========================================================
