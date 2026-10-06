@@ -160,4 +160,54 @@ class StaffServiceTest {
         assertEquals(StaffStatusType.INACTIVE, staff.getStatus());
         assertEquals(StaffStatusType.INACTIVE, response.getStatus());
     }
+
+    @Test
+    void testCreateStaffWithCreatorAdmin() {
+        CreateStaffRequest request = new CreateStaffRequest(
+                "Dr. Marcus Brody",
+                "marcus@medicore.org",
+                "+1234567890",
+                LocalDate.of(1980, 1, 1),
+                RoleType.DOCTOR,
+                "Cardiology",
+                "Specialist",
+                null,
+                AccessLevelType.STANDARD,
+                LoginMethodType.PASSWORD,
+                "pass123",
+                null
+        );
+
+        User creator = User.builder()
+                .id(42L)
+                .username("admin@medicore.org")
+                .fullName("Admin Chief")
+                .email("admin@medicore.org")
+                .build();
+
+        when(staffRepository.existsByEmail(request.getEmail())).thenReturn(false);
+        when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(anyString())).thenReturn("hashed");
+        when(departmentRepository.findByNameIgnoreCase("Cardiology")).thenReturn(Optional.empty());
+        when(departmentRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        Staff savedStaff = new Staff();
+        savedStaff.setId(200L);
+        savedStaff.setStaffId("DOC-2026-0002");
+        savedStaff.setFullName(request.getFullName());
+        savedStaff.setEmail(request.getEmail());
+        savedStaff.setRole(RoleType.DOCTOR);
+        savedStaff.setCreatedById(42L);
+        savedStaff.setCreatedByName("Admin Chief");
+        savedStaff.setCreatedByEmail("admin@medicore.org");
+
+        when(staffRepository.save(any(Staff.class))).thenReturn(savedStaff);
+
+        StaffResponse response = staffService.createStaff(request, creator);
+
+        assertNotNull(response);
+        assertEquals(42L, response.getCreatedById());
+        assertEquals("Admin Chief", response.getCreatedByName());
+        assertEquals("admin@medicore.org", response.getCreatedByEmail());
+    }
 }

@@ -33,6 +33,7 @@ export interface StaffListParams {
     department?: string;
     status?: string;
     search?: string;
+    createdByMeOnly?: boolean;
     page?: number;
     size?: number;
 }
@@ -72,6 +73,9 @@ export async function getStaffList(params: StaffListParams = {}) {
     }
     if (params.search) {
         query.append('search', params.search);
+    }
+    if (params.createdByMeOnly !== undefined) {
+        query.append('createdByMeOnly', params.createdByMeOnly.toString());
     }
     if (params.page !== undefined) {
         query.append('page', params.page.toString());

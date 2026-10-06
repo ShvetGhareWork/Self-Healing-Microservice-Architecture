@@ -113,6 +113,11 @@ public class StaffService {
 
     @Transactional
     public StaffResponse createStaff(CreateStaffRequest request) {
+        return createStaff(request, null);
+    }
+
+    @Transactional
+    public StaffResponse createStaff(CreateStaffRequest request, User creator) {
         if (staffRepository.existsByEmail(request.getEmail()) || userRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new IllegalArgumentException("User with email " + request.getEmail() + " already exists");
         }
@@ -152,6 +157,11 @@ public class StaffService {
         staff.setLoginMethod(loginMethod);
         staff.setPhotoUrl(request.getPhotoUrl());
         staff.setStatus(StaffStatusType.ACTIVE);
+        if (creator != null) {
+            staff.setCreatedById(creator.getId());
+            staff.setCreatedByName(creator.getFullName() != null && !creator.getFullName().isBlank() ? creator.getFullName() : creator.getUsername());
+            staff.setCreatedByEmail(creator.getEmail());
+        }
 
         Staff savedStaff = staffRepository.save(staff);
 
@@ -174,6 +184,7 @@ public class StaffService {
                 .badgeToken(badgeToken)
                 .badgeVersion(1)
                 .status(StaffStatusType.ACTIVE)
+                .createdById(creator != null ? creator.getId() : null)
                 .build();
 
         User savedUser = userRepository.save(user);
@@ -204,6 +215,10 @@ public class StaffService {
     }
 
     public Page<StaffListItemResponse> getStaffList(RoleType role, String department, StaffStatusType status, String search, Pageable pageable) {
+        return getStaffList(role, department, status, search, false, null, null, pageable);
+    }
+
+    public Page<StaffListItemResponse> getStaffList(RoleType role, String department, StaffStatusType status, String search, Boolean createdByMeOnly, Long currentAdminId, String currentAdminEmail, Pageable pageable) {
         Specification<Staff> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -227,6 +242,21 @@ public class StaffService {
                         cb.like(cb.lower(root.get("staffId")), searchPattern)
                 );
                 predicates.add(searchPredicate);
+            }
+
+            if (Boolean.TRUE.equals(createdByMeOnly)) {
+                List<Predicate> creatorPredicates = new ArrayList<>();
+                if (currentAdminId != null) {
+                    creatorPredicates.add(cb.equal(root.get("createdById"), currentAdminId));
+                }
+                if (currentAdminEmail != null && !currentAdminEmail.isBlank()) {
+                    creatorPredicates.add(cb.equal(cb.lower(root.get("createdByEmail")), currentAdminEmail.toLowerCase().trim()));
+                }
+                if (!creatorPredicates.isEmpty()) {
+                    predicates.add(cb.or(creatorPredicates.toArray(new Predicate[0])));
+                } else {
+                    predicates.add(cb.disjunction());
+                }
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));
@@ -545,7 +575,10 @@ public class StaffService {
                 badgeVersion,
                 staff.getStatus(),
                 staff.getCreatedAt(),
-                staff.getPhotoUrl()
+                staff.getPhotoUrl(),
+                staff.getCreatedById(),
+                staff.getCreatedByName(),
+                staff.getCreatedByEmail()
         );
     }
 
@@ -562,7 +595,10 @@ public class StaffService {
                 staff.getDesignation(),
                 staff.getStatus(),
                 staff.getCreatedAt(),
-                staff.getPhotoUrl()
+                staff.getPhotoUrl(),
+                staff.getCreatedById(),
+                staff.getCreatedByName(),
+                staff.getCreatedByEmail()
         );
     }
 }

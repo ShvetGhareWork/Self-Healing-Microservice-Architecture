@@ -87,6 +87,9 @@ public class User implements UserDetails {
 
     private String mfaSecret;
 
+    @Column(name = "created_by_id")
+    private Long createdById;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;
@@ -131,6 +134,12 @@ public class User implements UserDetails {
         private String badgeToken;
         private int badgeVersion = 1;
         private StaffStatusType status;
+        private Long createdById;
+
+        public Builder createdById(Long createdById) {
+            this.createdById = createdById;
+            return this;
+        }
 
         public Builder id(Long id) {
             this.id = id;
@@ -248,8 +257,17 @@ public class User implements UserDetails {
             user.setBadgeToken(badgeToken);
             user.setBadgeVersion(badgeVersion);
             user.setStatus(status);
+            user.setCreatedById(createdById);
             return user;
         }
+    }
+
+    public Long getCreatedById() {
+        return createdById;
+    }
+
+    public void setCreatedById(Long createdById) {
+        this.createdById = createdById;
     }
 
     public Long getId() {

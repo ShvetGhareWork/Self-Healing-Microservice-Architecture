@@ -56,6 +56,15 @@ public class Staff {
     @Enumerated(EnumType.STRING)
     private StaffStatusType status = StaffStatusType.ACTIVE;
 
+    @Column(name = "created_by_id")
+    private Long createdById;
+
+    @Column(name = "created_by_name")
+    private String createdByName;
+
+    @Column(name = "created_by_email")
+    private String createdByEmail;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;
@@ -168,6 +177,30 @@ public class Staff {
 
     public void setStatus(StaffStatusType status) {
         this.status = status;
+    }
+
+    public Long getCreatedById() {
+        return createdById;
+    }
+
+    public void setCreatedById(Long createdById) {
+        this.createdById = createdById;
+    }
+
+    public String getCreatedByName() {
+        return createdByName;
+    }
+
+    public void setCreatedByName(String createdByName) {
+        this.createdByName = createdByName;
+    }
+
+    public String getCreatedByEmail() {
+        return createdByEmail;
+    }
+
+    public void setCreatedByEmail(String createdByEmail) {
+        this.createdByEmail = createdByEmail;
     }
 
     public LocalDateTime getCreatedAt() {
