@@ -46,6 +46,9 @@ class AdminControllerIntegrationTest {
     private StaffService staffService;
 
     @MockBean
+    private com.example.identity.service.AdminAuditLogService auditLogService;
+
+    @MockBean
     private PatientService patientService;
 
     @MockBean
@@ -82,7 +85,7 @@ class AdminControllerIntegrationTest {
                 "badgeToken", 1, StaffStatusType.ACTIVE, null, "http://example.com/photo.png"
         );
 
-        when(staffService.createStaff(any(CreateStaffRequest.class))).thenReturn(mockResponse);
+        when(staffService.createStaff(any(CreateStaffRequest.class), any())).thenReturn(mockResponse);
 
         mockMvc.perform(post("/admin/staff")
                         .contentType(MediaType.APPLICATION_JSON)

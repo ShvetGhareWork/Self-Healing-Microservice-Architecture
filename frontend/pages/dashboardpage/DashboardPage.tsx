@@ -12,7 +12,7 @@ import {
 import { AddMedicModal, StaffMember } from '../addmedicformpage/AddMedicFormPage';
 import { EditStaffModal } from '../../components/admin/EditStaffModal';
 import { getStaffList, deactivateStaff, deleteStaff, resendStaffCredentials } from '../../lib/api/staffApi';
-import { Send, UserX } from 'lucide-react';
+import { Send, UserX, UserCheck } from 'lucide-react';
 
 const INITIAL_STAFF: StaffMember[] = [
     {
@@ -148,7 +148,10 @@ function mapApiItemToStaffMember(item: any): StaffMember {
         statusDot: statusStr === 'Active' ? 'bg-teal-500' : 'bg-slate-400',
         date: formattedDate,
         initials: initials,
-        avatarUrl: item.photoUrl || undefined
+        avatarUrl: item.photoUrl || undefined,
+        createdById: item.createdById,
+        createdByName: item.createdByName,
+        createdByEmail: item.createdByEmail
     };
 }
 
@@ -163,6 +166,7 @@ export default function StaffDashboard() {
     const [selectedRole, setSelectedRole] = useState('All Roles');
     const [selectedDept, setSelectedDept] = useState('All Departments');
     const [selectedStatus, setSelectedStatus] = useState('All Statuses');
+    const [createdByMeOnly, setCreatedByMeOnly] = useState<boolean>(false);
     const [activePage, setActivePage] = useState(1);
     const [toastMessage, setToastMessage] = useState<string | null>(null);
     const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
@@ -184,6 +188,7 @@ export default function StaffDashboard() {
                 department: selectedDept,
                 status: selectedStatus,
                 search: debouncedSearch,
+                createdByMeOnly: createdByMeOnly,
                 page: activePage - 1,
                 size: 10
             });
@@ -199,7 +204,7 @@ export default function StaffDashboard() {
         } finally {
             setIsLoading(false);
         }
-    }, [selectedRole, selectedDept, selectedStatus, debouncedSearch, activePage]);
+    }, [selectedRole, selectedDept, selectedStatus, debouncedSearch, createdByMeOnly, activePage]);
 
     useEffect(() => {
         fetchStaffData();
@@ -289,8 +294,9 @@ export default function StaffDashboard() {
         setSelectedRole('All Roles');
         setSelectedDept('All Departments');
         setSelectedStatus('All Statuses');
+        setCreatedByMeOnly(false);
         setActivePage(1);
-        showToast('Filters reset to default');
+        showToast('Filters reset to default (All Staff)');
     };
 
     const handleExport = () => {
@@ -411,16 +417,48 @@ export default function StaffDashboard() {
 
                 {/* Filter & Search Bar */}
                 <div className="bg-white p-3 rounded-t-xl border border-slate-200 border-b-0 flex flex-col xl:flex-row gap-3 xl:items-center justify-between">
-                    <div className="relative w-full xl:w-72 shrink-0">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => { setSearchQuery(e.target.value); setActivePage(1); }}
-                            placeholder="Search staff by name, email, ID..."
-                            aria-label="Search staff"
-                            className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-600"
-                        />
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full xl:w-auto">
+                        <div className="relative w-full sm:w-72 shrink-0">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => { setSearchQuery(e.target.value); setActivePage(1); }}
+                                placeholder="Search staff by name, email, ID..."
+                                aria-label="Search staff"
+                                className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-600"
+                            />
+                        </div>
+
+                        {/* View Scope Toggle: All Staff vs Created by Me */}
+                        <div className="inline-flex p-1 bg-slate-100/90 rounded-lg border border-slate-200 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => { setCreatedByMeOnly(false); setActivePage(1); }}
+                                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                                    !createdByMeOnly
+                                        ? 'bg-white text-teal-800 shadow-xs border border-slate-200/60'
+                                        : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                                title="View all staff created across the organization"
+                            >
+                                <Users size={13} className={!createdByMeOnly ? 'text-teal-700' : 'text-slate-400'} />
+                                <span>All Staff</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => { setCreatedByMeOnly(true); setActivePage(1); }}
+                                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                                    createdByMeOnly
+                                        ? 'bg-teal-700 text-white shadow-xs'
+                                        : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                                title="Filter to show only staff created by you"
+                            >
+                                <UserCheck size={13} className={createdByMeOnly ? 'text-white' : 'text-slate-400'} />
+                                <span>Created by Me</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
@@ -492,6 +530,22 @@ export default function StaffDashboard() {
                         </button>
                     </div>
                 </div>
+
+                {/* Active Scope Banner */}
+                {createdByMeOnly && (
+                    <div className="bg-teal-50/80 border-x border-b border-teal-200/70 px-4 py-2.5 flex items-center justify-between text-xs text-teal-900 rounded-none animate-in fade-in duration-200">
+                        <div className="flex items-center gap-2">
+                            <UserCheck size={14} className="text-teal-700 shrink-0" />
+                            <span className="font-medium">Showing only staff members created by your admin account.</span>
+                        </div>
+                        <button
+                            onClick={() => { setCreatedByMeOnly(false); setActivePage(1); }}
+                            className="text-xs font-bold text-teal-700 hover:text-teal-900 underline cursor-pointer"
+                        >
+                            Show all staff
+                        </button>
+                    </div>
+                )}
 
                 {/* Data Table Container */}
                 <div className="bg-white border border-slate-200 rounded-b-xl shadow-2xs min-h-[380px] flex flex-col justify-between relative">
@@ -624,7 +678,7 @@ function StatCard({ title, value, trend, icon, trendStatus = 'good' }: any) {
 }
 
 function TableRow({
-                      name, email, id, role, roleColor, dept, subDept, status, date, initials, avatarUrl, isNew = false, isResending = false, onEdit, onDeactivate, onDelete, onResend
+                      name, email, id, role, roleColor, dept, subDept, status, date, initials, avatarUrl, createdByName, isNew = false, isResending = false, onEdit, onDeactivate, onDelete, onResend
                   }: any) {
     const isInactive = status === 'Inactive';
     const [menuOpen, setMenuOpen] = useState(false);
@@ -709,7 +763,14 @@ function TableRow({
                     <span className={`text-xs font-medium ${isInactive ? 'text-slate-600' : 'text-teal-700'}`}>{status}</span>
                 </div>
             </td>
-            <td className="p-4 text-slate-500 text-xs">{date}</td>
+            <td className="p-4 text-xs">
+                <p className="text-slate-600 font-medium">{date}</p>
+                {createdByName && (
+                    <p className="text-[10px] text-slate-400 mt-0.5 truncate max-w-[130px]" title={`Created by ${createdByName}`}>
+                        by {createdByName}
+                    </p>
+                )}
+            </td>
             <td className="p-4 text-right">
                 <div className="flex items-center justify-end gap-1">
                     {/* Quick Action: Resend QR */}

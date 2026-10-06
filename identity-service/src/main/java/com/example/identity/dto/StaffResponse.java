@@ -27,11 +27,18 @@ public class StaffResponse {
     private StaffStatusType status;
     private LocalDateTime createdAt;
     private String photoUrl;
+    private Long createdById;
+    private String createdByName;
+    private String createdByEmail;
 
     public StaffResponse() {
     }
 
     public StaffResponse(Long id, String staffId, String fullName, String email, String contactNumber, LocalDate dateOfBirth, RoleType role, String department, String designation, Long reportingToId, String reportingToName, AccessLevelType accessLevel, LoginMethodType loginMethod, String badgeToken, int badgeVersion, StaffStatusType status, LocalDateTime createdAt, String photoUrl) {
+        this(id, staffId, fullName, email, contactNumber, dateOfBirth, role, department, designation, reportingToId, reportingToName, accessLevel, loginMethod, badgeToken, badgeVersion, status, createdAt, photoUrl, null, null, null);
+    }
+
+    public StaffResponse(Long id, String staffId, String fullName, String email, String contactNumber, LocalDate dateOfBirth, RoleType role, String department, String designation, Long reportingToId, String reportingToName, AccessLevelType accessLevel, LoginMethodType loginMethod, String badgeToken, int badgeVersion, StaffStatusType status, LocalDateTime createdAt, String photoUrl, Long createdById, String createdByName, String createdByEmail) {
         this.id = id;
         this.staffId = staffId;
         this.fullName = fullName;
@@ -50,6 +57,9 @@ public class StaffResponse {
         this.status = status;
         this.createdAt = createdAt;
         this.photoUrl = photoUrl;
+        this.createdById = createdById;
+        this.createdByName = createdByName;
+        this.createdByEmail = createdByEmail;
     }
 
     public Long getId() {
@@ -194,5 +204,29 @@ public class StaffResponse {
 
     public void setPhotoUrl(String photoUrl) {
         this.photoUrl = photoUrl;
+    }
+
+    public Long getCreatedById() {
+        return createdById;
+    }
+
+    public void setCreatedById(Long createdById) {
+        this.createdById = createdById;
+    }
+
+    public String getCreatedByName() {
+        return createdByName;
+    }
+
+    public void setCreatedByName(String createdByName) {
+        this.createdByName = createdByName;
+    }
+
+    public String getCreatedByEmail() {
+        return createdByEmail;
+    }
+
+    public void setCreatedByEmail(String createdByEmail) {
+        this.createdByEmail = createdByEmail;
     }
 }

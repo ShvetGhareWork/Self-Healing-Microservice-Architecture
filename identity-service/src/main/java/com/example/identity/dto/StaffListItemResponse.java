@@ -16,11 +16,18 @@ public class StaffListItemResponse {
     private StaffStatusType status;
     private LocalDateTime createdAt;
     private String photoUrl;
+    private Long createdById;
+    private String createdByName;
+    private String createdByEmail;
 
     public StaffListItemResponse() {
     }
 
     public StaffListItemResponse(Long id, String staffId, String fullName, String email, RoleType role, String department, String designation, StaffStatusType status, LocalDateTime createdAt, String photoUrl) {
+        this(id, staffId, fullName, email, role, department, designation, status, createdAt, photoUrl, null, null, null);
+    }
+
+    public StaffListItemResponse(Long id, String staffId, String fullName, String email, RoleType role, String department, String designation, StaffStatusType status, LocalDateTime createdAt, String photoUrl, Long createdById, String createdByName, String createdByEmail) {
         this.id = id;
         this.staffId = staffId;
         this.fullName = fullName;
@@ -31,6 +38,9 @@ public class StaffListItemResponse {
         this.status = status;
         this.createdAt = createdAt;
         this.photoUrl = photoUrl;
+        this.createdById = createdById;
+        this.createdByName = createdByName;
+        this.createdByEmail = createdByEmail;
     }
 
     public Long getId() {
@@ -111,5 +121,29 @@ public class StaffListItemResponse {
 
     public void setPhotoUrl(String photoUrl) {
         this.photoUrl = photoUrl;
+    }
+
+    public Long getCreatedById() {
+        return createdById;
+    }
+
+    public void setCreatedById(Long createdById) {
+        this.createdById = createdById;
+    }
+
+    public String getCreatedByName() {
+        return createdByName;
+    }
+
+    public void setCreatedByName(String createdByName) {
+        this.createdByName = createdByName;
+    }
+
+    public String getCreatedByEmail() {
+        return createdByEmail;
+    }
+
+    public void setCreatedByEmail(String createdByEmail) {
+        this.createdByEmail = createdByEmail;
     }
 }

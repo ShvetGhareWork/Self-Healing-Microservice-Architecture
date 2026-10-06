@@ -43,8 +43,15 @@ public class AdminController {
     }
 
     @PostMapping
-    public ResponseEntity<StaffResponse> createStaff(@Valid @RequestBody CreateStaffRequest request) {
-        StaffResponse response = staffService.createStaff(request);
+    public ResponseEntity<StaffResponse> createStaff(
+            @Valid @RequestBody CreateStaffRequest request,
+            org.springframework.security.core.Authentication authentication
+    ) {
+        com.example.identity.entity.User currentUser = null;
+        if (authentication != null && authentication.getPrincipal() instanceof com.example.identity.entity.User u) {
+            currentUser = u;
+        }
+        StaffResponse response = staffService.createStaff(request, currentUser);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -54,14 +61,24 @@ public class AdminController {
             @RequestParam(required = false) String department,
             @RequestParam(required = false) StaffStatusType status,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false, defaultValue = "false") Boolean createdByMeOnly,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createdAt") String sortBy,
-            @RequestParam(defaultValue = "desc") String direction
+            @RequestParam(defaultValue = "desc") String direction,
+            org.springframework.security.core.Authentication authentication
     ) {
         Sort sort = "asc".equalsIgnoreCase(direction) ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
         Pageable pageable = PageRequest.of(page, size, sort);
-        Page<StaffListItemResponse> response = staffService.getStaffList(role, department, status, search, pageable);
+        
+        Long currentAdminId = null;
+        String currentAdminEmail = null;
+        if (Boolean.TRUE.equals(createdByMeOnly) && authentication != null && authentication.getPrincipal() instanceof com.example.identity.entity.User u) {
+            currentAdminId = u.getId();
+            currentAdminEmail = u.getEmail();
+        }
+
+        Page<StaffListItemResponse> response = staffService.getStaffList(role, department, status, search, createdByMeOnly, currentAdminId, currentAdminEmail, pageable);
         return ResponseEntity.ok(response);
     }
 

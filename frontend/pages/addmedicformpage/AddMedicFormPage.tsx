@@ -25,6 +25,9 @@ export interface StaffMember {
     date: string;
     initials: string;
     avatarUrl?: string;
+    createdById?: number;
+    createdByName?: string;
+    createdByEmail?: string;
 }
 
 interface AddMedicModalProps {
