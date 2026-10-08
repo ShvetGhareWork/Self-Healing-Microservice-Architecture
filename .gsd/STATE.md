@@ -8,8 +8,8 @@ updated: 2026-10-08
 
 **Milestone:** clinical-v1
 **Phase:** 3 - Clinical Domain Foundation (Append-Only Clinical Records)
-**Status:** in_progress (Wave 2 complete)
-**Plan:** 3.2 - Wave 2 application services implemented and verified
+**Status:** in_progress (Wave 3 complete — Phase 3 fully done)
+**Plan:** 3.3 - Wave 3 REST API layer implemented and verified
 
 ## Last Action
 

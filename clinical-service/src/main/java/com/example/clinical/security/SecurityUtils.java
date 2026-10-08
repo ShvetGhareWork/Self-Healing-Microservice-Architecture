@@ -49,6 +49,10 @@ public final class SecurityUtils {
         throw new UnauthorizedClinicalOperationException("Actor role(s) " + roles + " not permitted for clinical record operations");
     }
 
+    public static AuthorRole getAuthenticatedClinicalRole() {
+        return getValidatedClinicalRole();
+    }
+
     public static void validateRoleForEntryType(AuthorRole role, EntryType entryType) {
         if (entryType.isDoctorType() && role != AuthorRole.DOCTOR) {
             throw new UnauthorizedClinicalOperationException("Role " + role + " is not authorized to create doctor entry type " + entryType);

@@ -236,6 +236,7 @@ services:
       - DB_USERNAME=${DB_USERNAME:-postgres}
       - DB_PASSWORD=${DB_PASSWORD:-shvetpass}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set}
+      - PATIENT_SERVICE_URL=http://patient-service:8082
     networks:
       - hospital-network
     depends_on:
