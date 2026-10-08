@@ -37,6 +37,11 @@ public class ClinicalEntryPayloadParser {
             case TREATMENT_PLAN -> parseTreatmentPlan(content);
             case SOAP_NOTE -> parseSoapNote(content);
             case FOLLOW_UP -> parseFollowUp(content);
+            case NURSING_NOTE -> parseNursingNote(content);
+            case FLUID_IO -> parseFluidIo(content);
+            case INCIDENT -> parseIncident(content);
+            case HANDOVER -> parseHandover(content);
+            case FLAG_FOR_DOCTOR -> parseFlagForDoctor(content);
             default -> parseGeneric(content);
         };
     }
@@ -125,8 +130,8 @@ public class ClinicalEntryPayloadParser {
 
         List<ClinicalEntryPayload.VitalMeasurementCommand> measurements = new ArrayList<>();
         for (JsonNode mNode : measurementsNode) {
-            String measurementType = getRequiredString(mNode, "measurementType", "Vital measurement");
-            BigDecimal numericValue = getRequiredBigDecimal(mNode, "numericValue", "Vital measurement");
+            String measurementType = getRequiredStringWithFallback(mNode, "measurementType", "type", "Vital measurement");
+            BigDecimal numericValue = getRequiredBigDecimalWithFallback(mNode, "numericValue", "value", "Vital measurement");
             String unit = getRequiredString(mNode, "unit", "Vital measurement");
 
             Instant observedAt = Instant.now();
@@ -150,9 +155,9 @@ public class ClinicalEntryPayloadParser {
     }
 
     private ClinicalEntryPayload.MedicationAdministrationPayload parseMedicationAdministration(JsonNode content) {
-        String medicationDisplay = getRequiredString(content, "medicationDisplay", "Medication administration");
-        BigDecimal doseValue = getRequiredPositiveBigDecimal(content, "doseValue", "Medication administration");
-        String doseUnit = getRequiredString(content, "doseUnit", "Medication administration");
+        String medicationDisplay = getRequiredStringWithFallback(content, "medicationDisplay", "medication", "Medication administration");
+        BigDecimal doseValue = getRequiredPositiveBigDecimalWithFallback(content, "doseValue", "dose", "Medication administration");
+        String doseUnit = getRequiredStringWithFallback(content, "doseUnit", "unit", "Medication administration");
         String route = getRequiredString(content, "route", "Medication administration");
 
         UUID prescriptionItemId = null;
@@ -230,6 +235,52 @@ public class ClinicalEntryPayloadParser {
     private ClinicalEntryPayload.GenericContentPayload parseFollowUp(JsonNode content) {
         getRequiredString(content, "instructions", "Follow-up");
         return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseNursingNote(JsonNode content) {
+        getRequiredString(content, "note", "Nursing note");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseFluidIo(JsonNode content) {
+        getRequiredStringWithFallback(content, "category", "type", "Fluid I/O");
+        getRequiredPositiveBigDecimalWithFallback(content, "amount", "volume", "Fluid I/O");
+        getRequiredString(content, "unit", "Fluid I/O");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseIncident(JsonNode content) {
+        getRequiredStringWithFallback(content, "incidentType", "type", "Incident");
+        getRequiredString(content, "description", "Incident");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseHandover(JsonNode content) {
+        getRequiredString(content, "summary", "Handover");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseFlagForDoctor(JsonNode content) {
+        getRequiredStringWithFallback(content, "message", "reason", "Flag for Doctor");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private BigDecimal getRequiredBigDecimalWithFallback(JsonNode node, String primaryField, String fallbackField, String context) {
+        if (node.has(primaryField) && !node.get(primaryField).isNull() && node.get(primaryField).isNumber()) {
+            return new BigDecimal(node.get(primaryField).asText());
+        }
+        if (node.has(fallbackField) && !node.get(fallbackField).isNull() && node.get(fallbackField).isNumber()) {
+            return new BigDecimal(node.get(fallbackField).asText());
+        }
+        throw new InvalidClinicalOperationException(context + " requires numeric field '" + primaryField + "'");
+    }
+
+    private BigDecimal getRequiredPositiveBigDecimalWithFallback(JsonNode node, String primaryField, String fallbackField, String context) {
+        BigDecimal val = getRequiredBigDecimalWithFallback(node, primaryField, fallbackField, context);
+        if (val.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new InvalidClinicalOperationException(context + " field '" + primaryField + "' must be greater than zero");
+        }
+        return val;
     }
 
     private String getRequiredStringWithFallback(JsonNode node, String primaryField, String fallbackField, String context) {

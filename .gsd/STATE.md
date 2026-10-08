@@ -8,22 +8,23 @@ updated: 2026-10-09
 
 **Milestone:** clinical-v1
 **Phase:** 4 - Clinical Workflows & Clinical Use-Cases
-**Status:** in_progress (Phase 4 Step 1 complete: Doctor Consultation Workflow)
-**Plan:** 4.1 - Doctor Consultation Workflow implemented and verified
+**Status:** in_progress (Phase 4 Step 2 complete: Nurse Clinical Workflow)
+**Plan:** 4.2 - Nurse Clinical Workflow implemented and verified
 
 ## Last Action
 
-Completed Phase 4 Step 1 (Doctor Consultation Workflow):
-1. Created typed consultation request DTOs (`ConsultationContentDto`, `FindingsContentDto`, `DiagnosisContentDto`, `DifferentialContentDto`, `TreatmentPlanContentDto`, `SoapNoteContentDto`, `FollowUpContentDto`) and workflow envelope (`DoctorConsultationWorkflowRequest`).
-2. Implemented strict server-side validation in `ClinicalEntryPayloadParser` for doctor consultation entry types (`CONSULTATION`, `FINDINGS`, `DIAGNOSIS`, `DIFFERENTIAL`, `TREATMENT_PLAN`, `SOAP_NOTE`, `FOLLOW_UP`), rejecting empty/missing required fields.
-3. Implemented `DoctorConsultationWorkflowService` orchestration to process doctor entries in a controlled clinical sequence (`CONSULTATION` -> `FINDINGS` -> `DIAGNOSIS` -> `DIFFERENTIAL` -> `TREATMENT_PLAN` -> `SOAP_NOTE` -> `FOLLOW_UP`), generating independent immutable entries in `clinical_entry`.
-4. Exposed workflow via `DoctorConsultationController` at `POST /clinical/v1/encounters/{encounterId}/consultation-workflow`.
-5. Added comprehensive tests in `DoctorConsultationWorkflowTest` (91/91 clinical tests passing). Full 11-module Maven reactor build passing.
+Completed Phase 4 Step 2 (Nurse Clinical Workflow):
+1. Created typed nursing request DTOs (`VitalsMeasurementDto`, `VitalsWorkflowContentDto`, `MedicationAdministrationWorkflowContentDto`, `NursingNoteContentDto`, `FluidIoContentDto`, `IncidentContentDto`, `HandoverContentDto`, `FlagForDoctorContentDto`, `NurseWorkflowRequest`) and workflow response (`NurseWorkflowResponse`).
+2. Implemented strict server-side validation in `ClinicalEntryPayloadParser` for nurse entry types (`VITALS`, `MEDICATION_ADMINISTRATION`, `NURSING_NOTE`, `FLUID_IO`, `INCIDENT`, `HANDOVER`, `FLAG_FOR_DOCTOR`), rejecting empty/missing required fields.
+3. Implemented `NurseWorkflowService` orchestration enforcing NURSE-only execution, deriving actor metadata from security context, preserving immutability and non-mutation of doctor entries/prescriptions, and delegating to `ClinicalEntryService`.
+4. Exposed workflow endpoint at `POST /clinical/v1/encounters/{encounterId}/nursing-workflow` while preserving the generic `/entries` endpoint.
+5. Added unit/integration tests in `NurseWorkflowTest` covering all 7 nurse activity types, 403 for doctor role, 400 validation failures, prescription non-mutation, doctor order non-mutation, and correction lineage.
+6. 97/97 clinical-service tests pass; 11/11 Maven reactor modules build and pass cleanly.
 
 ## Next Steps
 
-1. Step 1 closed and verified.
-2. Proceed to next Phase 4 workflow steps as planned.
+1. Step 2 closed and verified.
+2. Await next Phase 4 step instructions.
 
 ## Active Decisions
 
