@@ -40,7 +40,7 @@ updated: 2026-10-06
 
 **Plans:**
 - [x] Wave 1: Schema + Domain Model (Flyway migration, domain enums, JPA entities, append-only repositories)
-- [ ] Wave 2: Service Layer & Domain Invariants (encounter, entry, lineage, and role matrix services)
+- [x] Wave 2: Service Layer & Domain Invariants (encounter, entry, lineage, and role matrix services)
 - [ ] Wave 3: REST API Controllers & Security Integration
 - [ ] Wave 4: End-to-End Verification & Contract Validation
 

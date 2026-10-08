@@ -8,23 +8,24 @@ updated: 2026-10-08
 
 **Milestone:** clinical-v1
 **Phase:** 3 - Clinical Domain Foundation (Append-Only Clinical Records)
-**Status:** in_progress (Wave 1 complete)
-**Plan:** 3.1 - Wave 1 schema & domain model implemented and verified
+**Status:** in_progress (Wave 2 complete)
+**Plan:** 3.2 - Wave 2 application services implemented and verified
 
 ## Last Action
 
-Completed Phase 3 Wave 1 (Schema + Domain Model):
-1. Created Flyway migration `V1__init_clinical_domain_schema.sql` defining all 8 domain tables, constraints, foreign keys (`ON DELETE RESTRICT`), and indexes in `heal_clinical`.
-2. Created domain enums: `AuthorRole`, `EntryType` (exact 20 types), `OrderKind`, `OrderPriority`.
-3. Created JPA entities with defensive `@Column(updatable = false)` and UUID/BIGINT/Instant/JSONB mappings.
-4. Created append-only repositories inheriting from `ImmutableRepository` with zero delete/update operations.
-5. All 30 clinical tests passing including live PostgreSQL integration tests for migration, mapping, and constraints.
-6. Rebuilt and verified `clinical-service` container healthy, Eureka UP, Actuator UP, Gateway route functional. Full Maven reactor (11/11 modules) passing.
+Completed Phase 3 Wave 2 (Application Services):
+1. Implemented domain and application exceptions (`PatientNotFoundException`, `UpstreamServiceException`, `UnauthorizedClinicalOperationException`, `LineageConflictException`, `InvalidClinicalOperationException`).
+2. Implemented `HttpPatientServiceClient` for read-only upstream patient validation over `RestClient`.
+3. Implemented `EncounterService` with mandatory patient existence validation, server-derived author identities, UTC timestamp generation, and reverse-chronological pagination.
+4. Implemented `ClinicalEntryService` with strict Doctor/Nurse entry-type matrix validation, server-derived attribution, atomic specialized child persistence, and linear correction lineage enforcement (optimistic lock, same author, same type/encounter, anti-forking).
+5. All 55 clinical tests passing (unit tests, service tests, schema integration tests, regression tests).
+6. Full Maven reactor (11/11 modules) passing.
+7. Rebuilt Docker container, verified health `UP`, Eureka `UP`, and Gateway 401 unauthenticated protection.
 
 ## Next Steps
 
-1. Wave 1 closed and committed.
-2. Proceed to Wave 2: Service Layer & Domain Invariants (encounter, entry, lineage, and role matrix services).
+1. Wave 2 closed and committed.
+2. Proceed to Wave 3: REST API Controllers, DTO Layer & HTTP Exception Mapping.
 
 ## Active Decisions
 

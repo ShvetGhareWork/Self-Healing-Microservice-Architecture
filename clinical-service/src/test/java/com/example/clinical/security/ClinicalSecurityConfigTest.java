@@ -38,6 +38,12 @@ class ClinicalSecurityConfigTest {
     @Autowired
     private IdentityJwtVerifier jwtVerifier;
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.example.clinical.service.EncounterService encounterService;
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.example.clinical.service.ClinicalEntryService clinicalEntryService;
+
     @Value("${server.port}")
     private int configuredPort;
 
