@@ -6,8 +6,8 @@ updated: 2026-10-06
 
 # Clinical V1 Roadmap
 
-> **Current Phase:** 2 - Clinical Service Foundation (Sprint 2)
-> **Status:** verifying
+> **Current Phase:** 3 - Append-Only Clinical Records
+> **Status:** in_progress
 
 ## Must-Haves (from SPEC)
 
@@ -41,7 +41,7 @@ updated: 2026-10-06
 **Plans:**
 - [x] Wave 1: Schema + Domain Model (Flyway migration, domain enums, JPA entities, append-only repositories)
 - [x] Wave 2: Service Layer & Domain Invariants (encounter, entry, lineage, and role matrix services)
-- [ ] Wave 3: REST API Controllers & Security Integration
+- [x] Wave 3: REST API Controllers & Security Integration
 - [ ] Wave 4: End-to-End Verification & Contract Validation
 
 ## Sprint 2 Scope
