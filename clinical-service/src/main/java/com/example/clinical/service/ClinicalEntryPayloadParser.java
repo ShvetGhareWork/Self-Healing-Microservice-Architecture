@@ -30,6 +30,13 @@ public class ClinicalEntryPayloadParser {
             case PROCEDURE_ORDER -> parseOrder(OrderKind.PROCEDURE, content);
             case VITALS -> parseVitals(content);
             case MEDICATION_ADMINISTRATION -> parseMedicationAdministration(content);
+            case CONSULTATION -> parseConsultation(content);
+            case FINDINGS -> parseFindings(content);
+            case DIAGNOSIS -> parseDiagnosis(content);
+            case DIFFERENTIAL -> parseDifferential(content);
+            case TREATMENT_PLAN -> parseTreatmentPlan(content);
+            case SOAP_NOTE -> parseSoapNote(content);
+            case FOLLOW_UP -> parseFollowUp(content);
             default -> parseGeneric(content);
         };
     }
@@ -174,6 +181,67 @@ public class ClinicalEntryPayloadParser {
                 route,
                 administeredAt
         );
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseConsultation(JsonNode content) {
+        getRequiredStringWithFallback(content, "chiefComplaint", "reason", "Consultation");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseFindings(JsonNode content) {
+        getRequiredStringWithFallback(content, "clinicalFindings", "physicalExam", "Findings");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseDiagnosis(JsonNode content) {
+        getRequiredStringWithFallback(content, "diagnosis", "primaryDiagnosis", "Diagnosis");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseDifferential(JsonNode content) {
+        if (!content.has("diagnoses") || content.get("diagnoses").isNull()) {
+            throw new InvalidClinicalOperationException("Differential diagnosis requires non-empty 'diagnoses'");
+        }
+        JsonNode diagnosesNode = content.get("diagnoses");
+        if (diagnosesNode.isArray()) {
+            if (diagnosesNode.isEmpty()) {
+                throw new InvalidClinicalOperationException("Differential diagnosis requires non-empty 'diagnoses' array");
+            }
+        } else if (diagnosesNode.isTextual()) {
+            if (diagnosesNode.asText().isBlank()) {
+                throw new InvalidClinicalOperationException("Differential diagnosis requires non-empty 'diagnoses'");
+            }
+        } else {
+            throw new InvalidClinicalOperationException("Differential diagnosis 'diagnoses' must be an array or string");
+        }
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseTreatmentPlan(JsonNode content) {
+        getRequiredString(content, "plan", "Treatment plan");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseSoapNote(JsonNode content) {
+        getRequiredString(content, "subjective", "SOAP note");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private ClinicalEntryPayload.GenericContentPayload parseFollowUp(JsonNode content) {
+        getRequiredString(content, "instructions", "Follow-up");
+        return new ClinicalEntryPayload.GenericContentPayload(content.toString());
+    }
+
+    private String getRequiredStringWithFallback(JsonNode node, String primaryField, String fallbackField, String context) {
+        String val = getOptionalString(node, primaryField);
+        if (val != null) {
+            return val;
+        }
+        val = getOptionalString(node, fallbackField);
+        if (val != null) {
+            return val;
+        }
+        throw new InvalidClinicalOperationException(context + " requires non-blank field '" + primaryField + "'");
     }
 
     private ClinicalEntryPayload.GenericContentPayload parseGeneric(JsonNode content) {

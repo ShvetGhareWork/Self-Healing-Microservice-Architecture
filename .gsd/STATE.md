@@ -7,26 +7,23 @@ updated: 2026-10-09
 ## Current Position
 
 **Milestone:** clinical-v1
-**Phase:** 3 - Clinical Domain Foundation (Append-Only Clinical Records)
-**Status:** complete (Phase 3 fully verified and closed)
-**Plan:** 3.4 - Wave 4 End-to-End Verification & Contract Validation completed
+**Phase:** 4 - Clinical Workflows & Clinical Use-Cases
+**Status:** in_progress (Phase 4 Step 1 complete: Doctor Consultation Workflow)
+**Plan:** 4.1 - Doctor Consultation Workflow implemented and verified
 
 ## Last Action
 
-Completed Phase 3 Wave 4 (End-to-End Verification & Contract Validation):
-1. Contract validation: Verified all endpoints against `.gsd/API.md`, public health endpoint, pagination, ordering (`recordedAt ASC, entryId ASC` for entries, `createdAt DESC, encounterId ASC` for encounters), and absence of PUT/PATCH/DELETE endpoints.
-2. Role matrix & security: Enforced DOCTOR (13 types) vs NURSE (7 types) matrix, cross-role rejections (403), non-clinical rejections (403), independent signature/expiration validation in Clinical, token secret injected from environment.
-3. Immutability & lineage: Verified original entries remain unaltered, linear correction chains, optimistic concurrency on `expectedHeadEntryId` (409 on stale head), same author user ID match requirement (403 on cross-author attempt).
-4. Patient Service boundary: Verified HTTP validation of patient existence without cross-database coupling or demographic duplication.
-5. End-to-End scenario: Executed clean 25-step live scenario through API Gateway (:8080) with real Identity-issued JWTs (100% passed).
-6. Corrective change: Added `HttpRequestMethodNotSupportedException` mapping in `GlobalExceptionHandler` to safely return `405 METHOD_NOT_ALLOWED` with `ErrorResponse`; added unit test in `EncounterControllerTest`.
-7. Tests & regression: 85/85 tests passing in `clinical-service`; full 11/11 module Maven reactor build passing.
-8. Containers & infrastructure: Rebuilt container healthy, Eureka service discovery registered (`CLINICAL-SERVICE` UP).
+Completed Phase 4 Step 1 (Doctor Consultation Workflow):
+1. Created typed consultation request DTOs (`ConsultationContentDto`, `FindingsContentDto`, `DiagnosisContentDto`, `DifferentialContentDto`, `TreatmentPlanContentDto`, `SoapNoteContentDto`, `FollowUpContentDto`) and workflow envelope (`DoctorConsultationWorkflowRequest`).
+2. Implemented strict server-side validation in `ClinicalEntryPayloadParser` for doctor consultation entry types (`CONSULTATION`, `FINDINGS`, `DIAGNOSIS`, `DIFFERENTIAL`, `TREATMENT_PLAN`, `SOAP_NOTE`, `FOLLOW_UP`), rejecting empty/missing required fields.
+3. Implemented `DoctorConsultationWorkflowService` orchestration to process doctor entries in a controlled clinical sequence (`CONSULTATION` -> `FINDINGS` -> `DIAGNOSIS` -> `DIFFERENTIAL` -> `TREATMENT_PLAN` -> `SOAP_NOTE` -> `FOLLOW_UP`), generating independent immutable entries in `clinical_entry`.
+4. Exposed workflow via `DoctorConsultationController` at `POST /clinical/v1/encounters/{encounterId}/consultation-workflow`.
+5. Added comprehensive tests in `DoctorConsultationWorkflowTest` (91/91 clinical tests passing). Full 11-module Maven reactor build passing.
 
 ## Next Steps
 
-1. Phase 3 is COMPLETE.
-2. Ready for next milestone / Phase 4 planning per roadmap.
+1. Step 1 closed and verified.
+2. Proceed to next Phase 4 workflow steps as planned.
 
 ## Active Decisions
 
