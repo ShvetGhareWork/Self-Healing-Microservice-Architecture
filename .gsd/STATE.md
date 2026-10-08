@@ -8,25 +8,25 @@ updated: 2026-10-09
 
 **Milestone:** clinical-v1
 **Phase:** 3 - Clinical Domain Foundation (Append-Only Clinical Records)
-**Status:** in_progress (Wave 3 complete)
-**Plan:** 3.3 - Wave 3 REST API layer completed and verified
+**Status:** complete (Phase 3 fully verified and closed)
+**Plan:** 3.4 - Wave 4 End-to-End Verification & Contract Validation completed
 
 ## Last Action
 
-Completed Phase 3 Wave 3 (REST API Layer):
-1. Implemented REST controllers (`EncounterController`, `ClinicalEntryController`, `CorrectionController`), request/response DTOs, payload parser (`ClinicalEntryPayloadParser`), response mapper (`ClinicalResponseMapper`), and safe exception handler (`GlobalExceptionHandler`).
-2. Automated tests: 84/84 clinical-service tests passing (unit, service, repository, controller, security).
-3. Regression build: full 11-module Maven reactor passing.
-4. Live Gateway E2E verification: 12/12 live verification checks passed via API Gateway (:8080) with real Identity JWTs.
-5. Wave 3 commit: `08e5ec43f1722499bf2dd96621dfc735e038de60` (`feat(phase-3): expose clinical rest api`).
-6. Integration configuration and compatibility adjustments included in Wave 3:
-   - `docker-compose.yml`: Added `PATIENT_SERVICE_URL=http://patient-service:8082` for Clinical's runtime Patient Service lookup inside Docker networking. This is required Clinical integration configuration.
-   - `patient-service/src/main/java/com/example/patient/config/AppConfig.java`: Changed `ModelMapper` matching strategy to `MatchingStrategies.STRICT`. This was required because live Clinical -> Patient Service verification exposed ambiguous ModelMapper mapping behavior on patient lookup. This is an integration compatibility fix discovered during E2E verification, not new Patient Service business functionality.
+Completed Phase 3 Wave 4 (End-to-End Verification & Contract Validation):
+1. Contract validation: Verified all endpoints against `.gsd/API.md`, public health endpoint, pagination, ordering (`recordedAt ASC, entryId ASC` for entries, `createdAt DESC, encounterId ASC` for encounters), and absence of PUT/PATCH/DELETE endpoints.
+2. Role matrix & security: Enforced DOCTOR (13 types) vs NURSE (7 types) matrix, cross-role rejections (403), non-clinical rejections (403), independent signature/expiration validation in Clinical, token secret injected from environment.
+3. Immutability & lineage: Verified original entries remain unaltered, linear correction chains, optimistic concurrency on `expectedHeadEntryId` (409 on stale head), same author user ID match requirement (403 on cross-author attempt).
+4. Patient Service boundary: Verified HTTP validation of patient existence without cross-database coupling or demographic duplication.
+5. End-to-End scenario: Executed clean 25-step live scenario through API Gateway (:8080) with real Identity-issued JWTs (100% passed).
+6. Corrective change: Added `HttpRequestMethodNotSupportedException` mapping in `GlobalExceptionHandler` to safely return `405 METHOD_NOT_ALLOWED` with `ErrorResponse`; added unit test in `EncounterControllerTest`.
+7. Tests & regression: 85/85 tests passing in `clinical-service`; full 11/11 module Maven reactor build passing.
+8. Containers & infrastructure: Rebuilt container healthy, Eureka service discovery registered (`CLINICAL-SERVICE` UP).
 
 ## Next Steps
 
-1. Wave 3 closed and verified.
-2. Proceed to Wave 4: End-to-End Verification & Contract Validation.
+1. Phase 3 is COMPLETE.
+2. Ready for next milestone / Phase 4 planning per roadmap.
 
 ## Active Decisions
 

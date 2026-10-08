@@ -259,4 +259,14 @@ class EncounterControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
+
+    @Test
+    @DisplayName("Unsupported HTTP methods (e.g. PUT) return 405 METHOD_NOT_ALLOWED")
+    void unsupportedHttpMethodsReturn405() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/clinical/v1/encounters/" + UUID.randomUUID())
+                        .header("Authorization", "Bearer " + doctorToken()))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
+    }
 }
+
