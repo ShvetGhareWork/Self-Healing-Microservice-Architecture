@@ -65,6 +65,7 @@ services:
       - MAIL_USERNAME=${MAIL_USERNAME:-}
       - MAIL_PASSWORD=${MAIL_PASSWORD:-}
       - FRONTEND_BASE_URL=${FRONTEND_BASE_URL:-http://localhost:3000}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set}
     networks:
       - hospital-network
     depends_on:
@@ -72,6 +73,8 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
+      kafka:
+        condition: service_started
 
   # =========================================================
   # PATIENT SERVICE
@@ -123,8 +126,6 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
-      postgres-db:
-        condition: service_healthy
 
   # =========================================================
   # DEPARTMENT SERVICE
@@ -149,8 +150,6 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
-      postgres-db:
-        condition: service_healthy
 
   # =========================================================
   # APPOINTMENT SERVICE
@@ -174,8 +173,6 @@ services:
       postgres-db:
         condition: service_healthy
       eureka-server:
-        condition: service_healthy
-      postgres-db:
         condition: service_healthy
 
   # =========================================================
@@ -221,6 +218,41 @@ services:
     depends_on:
       eureka-server:
         condition: service_healthy
+
+  # =========================================================
+  # CLINICAL SERVICE
+  # =========================================================
+  clinical-service:
+    build: ./clinical-service
+    container_name: clinical-service
+    ports:
+      - "8088:8088"
+    environment:
+      - SERVER_PORT=8088
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - DB_HOST=postgres-db
+      - DB_PORT=5432
+      - CLINICAL_DB_NAME=heal_clinical
+      - DB_USERNAME=${DB_USERNAME:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-shvetpass}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set}
+    networks:
+      - hospital-network
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --no-verbose --tries=1 --spider http://localhost:8088/actuator/health || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 4m
 
   # =========================================================
   # KAFKA
