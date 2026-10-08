@@ -34,9 +34,15 @@ updated: 2026-10-06
 - [x] Verify live Identity-issued JWT pass-through and final container health configuration
 
 ### Phase 3: Append-Only Clinical Records
-**Status:** ⬜ Not Started
+**Status:** 🟡 In Progress
 **Objective:** Implement encounter and typed Clinical entry APIs from the finalized contracts, including role checks, signed immutability, corrections, and lineage.
-**Depends on:** Phase 2; create a separate detailed plan before execution.
+**Depends on:** Phase 2; `.gsd/SPEC.md` is `FINALIZED`.
+
+**Plans:**
+- [x] Wave 1: Schema + Domain Model (Flyway migration, domain enums, JPA entities, append-only repositories)
+- [ ] Wave 2: Service Layer & Domain Invariants (encounter, entry, lineage, and role matrix services)
+- [ ] Wave 3: REST API Controllers & Security Integration
+- [ ] Wave 4: End-to-End Verification & Contract Validation
 
 ## Sprint 2 Scope
 

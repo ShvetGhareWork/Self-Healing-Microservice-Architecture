@@ -7,23 +7,24 @@ updated: 2026-10-08
 ## Current Position
 
 **Milestone:** clinical-v1
-**Phase:** 2 - Clinical Service Foundation
-**Status:** complete
-**Plan:** 2.1 - foundation implemented and verified
+**Phase:** 3 - Clinical Domain Foundation (Append-Only Clinical Records)
+**Status:** in_progress (Wave 1 complete)
+**Plan:** 3.1 - Wave 1 schema & domain model implemented and verified
 
 ## Last Action
 
-Completed Sprint 2 final verification:
-1. Live Identity-issued JWT pass-through verified through API Gateway (and direct) to Clinical. Valid Identity badge-login token is accepted and yields authenticated 404 on unmapped protected paths.
-2. Missing, malformed, wrong-key, and expired tokens are rejected with 401 Unauthorized.
-3. Running Clinical Docker container verified using the 4-minute (240s) healthcheck start period and reports healthy.
-4. Stable private `JWT_SECRET_KEY` configured in `.env` (git-ignored) and verified resolving identically in both Identity and Clinical containers at runtime.
-5. All regressions passed: full Maven reactor build succeeded (11/11 modules), Clinical test suite (10/10) passed, Eureka registration UP, and existing Doctor/Patient routes functional.
+Completed Phase 3 Wave 1 (Schema + Domain Model):
+1. Created Flyway migration `V1__init_clinical_domain_schema.sql` defining all 8 domain tables, constraints, foreign keys (`ON DELETE RESTRICT`), and indexes in `heal_clinical`.
+2. Created domain enums: `AuthorRole`, `EntryType` (exact 20 types), `OrderKind`, `OrderPriority`.
+3. Created JPA entities with defensive `@Column(updatable = false)` and UUID/BIGINT/Instant/JSONB mappings.
+4. Created append-only repositories inheriting from `ImmutableRepository` with zero delete/update operations.
+5. All 30 clinical tests passing including live PostgreSQL integration tests for migration, mapping, and constraints.
+6. Rebuilt and verified `clinical-service` container healthy, Eureka UP, Actuator UP, Gateway route functional. Full Maven reactor (11/11 modules) passing.
 
 ## Next Steps
 
-1. Sprint 2 closed.
-2. Proceed to Phase 3: Append-Only Clinical Records (/plan 3).
+1. Wave 1 closed and committed.
+2. Proceed to Wave 2: Service Layer & Domain Invariants (encounter, entry, lineage, and role matrix services).
 
 ## Active Decisions
 
