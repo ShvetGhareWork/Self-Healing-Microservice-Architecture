@@ -6,7 +6,6 @@ import com.example.clinical.domain.entity.ClinicalEntry;
 import com.example.clinical.domain.entity.ClinicalEntryContent;
 import com.example.clinical.domain.entity.ClinicalOrder;
 import com.example.clinical.domain.entity.MedicationAdministration;
-import com.example.clinical.domain.entity.PrescriptionItem;
 import com.example.clinical.domain.entity.VitalMeasurement;
 import com.example.clinical.domain.enums.AuthorRole;
 import com.example.clinical.domain.enums.EntryType;

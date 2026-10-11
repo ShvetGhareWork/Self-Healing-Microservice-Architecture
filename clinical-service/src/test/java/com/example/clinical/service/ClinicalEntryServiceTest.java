@@ -12,7 +12,6 @@ import com.example.clinical.domain.enums.EntryType;
 import com.example.clinical.domain.enums.OrderKind;
 import com.example.clinical.exception.InvalidClinicalOperationException;
 import com.example.clinical.exception.LineageConflictException;
-import com.example.clinical.exception.ResourceNotFoundException;
 import com.example.clinical.exception.UnauthorizedClinicalOperationException;
 import com.example.clinical.repository.ClinicalEncounterRepository;
 import com.example.clinical.repository.ClinicalEntryContentRepository;
@@ -235,6 +234,7 @@ class ClinicalEntryServiceTest {
         var payload = new ClinicalEntryPayload.PrescriptionPayload(List.of(item));
 
         ClinicalEntry entry = entryService.createEntry(encounterId, EntryType.PRESCRIPTION, payload, doctorPrincipal);
+        assertNotNull(entry);
 
         verify(prescriptionRepository).save(any(Prescription.class));
         verify(prescriptionItemRepository).save(any(PrescriptionItem.class));
