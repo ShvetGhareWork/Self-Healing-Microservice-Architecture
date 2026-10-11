@@ -189,7 +189,12 @@ public class ClinicalEntryPayloadParser {
     }
 
     private ClinicalEntryPayload.GenericContentPayload parseConsultation(JsonNode content) {
-        getRequiredStringWithFallback(content, "chiefComplaint", "reason", "Consultation");
+        if (getOptionalString(content, "chiefComplaint") == null
+                && getOptionalString(content, "reason") == null
+                && getOptionalString(content, "response") == null
+                && getOptionalString(content, "message") == null) {
+            throw new InvalidClinicalOperationException("Consultation requires non-blank field 'chiefComplaint'");
+        }
         return new ClinicalEntryPayload.GenericContentPayload(content.toString());
     }
 
@@ -223,7 +228,10 @@ public class ClinicalEntryPayloadParser {
     }
 
     private ClinicalEntryPayload.GenericContentPayload parseTreatmentPlan(JsonNode content) {
-        getRequiredString(content, "plan", "Treatment plan");
+        if (getOptionalString(content, "plan") == null
+                && getOptionalString(content, "response") == null) {
+            throw new InvalidClinicalOperationException("Treatment plan requires non-blank field 'plan'");
+        }
         return new ClinicalEntryPayload.GenericContentPayload(content.toString());
     }
 
@@ -233,7 +241,10 @@ public class ClinicalEntryPayloadParser {
     }
 
     private ClinicalEntryPayload.GenericContentPayload parseFollowUp(JsonNode content) {
-        getRequiredString(content, "instructions", "Follow-up");
+        if (getOptionalString(content, "instructions") == null
+                && getOptionalString(content, "response") == null) {
+            throw new InvalidClinicalOperationException("Follow-up requires non-blank field 'instructions'");
+        }
         return new ClinicalEntryPayload.GenericContentPayload(content.toString());
     }
 

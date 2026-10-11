@@ -1,5 +1,5 @@
 ---
-updated: 2026-10-09
+updated: 2026-10-11
 ---
 
 # Project State
@@ -8,22 +8,24 @@ updated: 2026-10-09
 
 **Milestone:** clinical-v1
 **Phase:** 4 - Clinical Workflows & Clinical Use-Cases
-**Status:** in_progress (Phase 4 Step 2 complete: Nurse Clinical Workflow)
-**Plan:** 4.2 - Nurse Clinical Workflow implemented and verified
+**Status:** in_progress (Phase 4 Step 3 complete: Doctor–Nurse Clinical Communication)
+**Plan:** 4.3 - Doctor–Nurse Clinical Communication implemented and verified
 
 ## Last Action
 
-Completed Phase 4 Step 2 (Nurse Clinical Workflow):
-1. Created typed nursing request DTOs (`VitalsMeasurementDto`, `VitalsWorkflowContentDto`, `MedicationAdministrationWorkflowContentDto`, `NursingNoteContentDto`, `FluidIoContentDto`, `IncidentContentDto`, `HandoverContentDto`, `FlagForDoctorContentDto`, `NurseWorkflowRequest`) and workflow response (`NurseWorkflowResponse`).
-2. Implemented strict server-side validation in `ClinicalEntryPayloadParser` for nurse entry types (`VITALS`, `MEDICATION_ADMINISTRATION`, `NURSING_NOTE`, `FLUID_IO`, `INCIDENT`, `HANDOVER`, `FLAG_FOR_DOCTOR`), rejecting empty/missing required fields.
-3. Implemented `NurseWorkflowService` orchestration enforcing NURSE-only execution, deriving actor metadata from security context, preserving immutability and non-mutation of doctor entries/prescriptions, and delegating to `ClinicalEntryService`.
-4. Exposed workflow endpoint at `POST /clinical/v1/encounters/{encounterId}/nursing-workflow` while preserving the generic `/entries` endpoint.
-5. Added unit/integration tests in `NurseWorkflowTest` covering all 7 nurse activity types, 403 for doctor role, 400 validation failures, prescription non-mutation, doctor order non-mutation, and correction lineage.
-6. 97/97 clinical-service tests pass; 11/11 Maven reactor modules build and pass cleanly.
+Completed Phase 4 Step 3 (Doctor–Nurse Clinical Communication):
+1. Reused `ClinicalEncounter`, `ClinicalEntry`, `ClinicalEntryService`, and existing doctor entry types (`CONSULTATION`, `TREATMENT_PLAN`, `FOLLOW_UP`, etc.) to support clinical communication without modifying the schema or adding external infrastructure.
+2. Implemented `DoctorFlagResponseRequest` supporting targeted flag references (`flagEntryId`), doctor entry types, and flexible structured or textual responses (`response`, `instructions`, `plan`, `notes`, `content`).
+3. Added query helpers `getFlagsForEncounter` and `getResponsesForFlag` in `ClinicalEntryService`.
+4. Enhanced `ClinicalEntryPayloadParser` to accept `response` / `message` fallback fields for doctor entries.
+5. Implemented `DoctorNurseCommunicationService` to enforce authentication, DOCTOR-only response authority, encounter and flag validation, entry type compatibility, and append-only entry creation with `referencedFlagId` attribution while preserving original flags and other clinical entries.
+6. Exposed REST communication endpoints in `DoctorNurseCommunicationController` for retrieving encounter flags (`/flags`), reviewing individual flags (`/flags/{flagEntryId}`), posting doctor responses (`/flags/{flagEntryId}/response`, `/doctor-response`), and retrieving flag responses (`/flags/{flagEntryId}/responses`).
+7. Added comprehensive tests in `DoctorNurseCommunicationTest` (16 test scenarios) validating flag retrieval, review, doctor responses, role enforcement (403 for nurses and non-clinical roles), non-flag rejection (400), encounter mismatch rejection (400), blank content rejection (400), 404 for unknown flags, 401 for unauthenticated calls, and strict immutability / non-mutation of original flags and orders.
+8. 113/113 `clinical-service` tests pass; 11/11 Maven reactor modules build and pass cleanly.
 
 ## Next Steps
 
-1. Step 2 closed and verified.
+1. Step 3 closed and verified.
 2. Await next Phase 4 step instructions.
 
 ## Active Decisions

@@ -265,6 +265,35 @@ public class ClinicalEntryService {
     }
 
     @Transactional(readOnly = true)
+    public List<ClinicalEntry> getFlagsForEncounter(UUID encounterId) {
+        Objects.requireNonNull(encounterId, "encounterId must not be null");
+        return entryRepository.findByEncounterIdAndEntryTypeOrderByRecordedAtAscEntryIdAsc(encounterId, EntryType.FLAG_FOR_DOCTOR);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ClinicalEntry> getResponsesForFlag(UUID encounterId, UUID flagEntryId) {
+        Objects.requireNonNull(encounterId, "encounterId must not be null");
+        Objects.requireNonNull(flagEntryId, "flagEntryId must not be null");
+
+        List<ClinicalEntry> encounterEntries = entryRepository.findByEncounterIdOrderByRecordedAtAscEntryIdAsc(encounterId);
+        List<ClinicalEntry> responses = new ArrayList<>();
+        String flagIdStr = flagEntryId.toString();
+
+        for (ClinicalEntry entry : encounterEntries) {
+            if (entry.getAuthorRole() == AuthorRole.DOCTOR) {
+                Optional<ClinicalEntryContent> contentOpt = contentRepository.findById(entry.getEntryId());
+                if (contentOpt.isPresent()) {
+                    String json = contentOpt.get().getContent();
+                    if (json.contains(flagIdStr)) {
+                        responses.add(entry);
+                    }
+                }
+            }
+        }
+        return responses;
+    }
+
+    @Transactional(readOnly = true)
     public Optional<ClinicalEntryContent> getGenericContent(UUID entryId) {
         return contentRepository.findById(entryId);
     }
