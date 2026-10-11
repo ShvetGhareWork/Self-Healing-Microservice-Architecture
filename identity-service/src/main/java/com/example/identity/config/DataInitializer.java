@@ -1,11 +1,15 @@
 package com.example.identity.config;
 
+import com.example.identity.entity.Department;
+import com.example.identity.entity.Staff;
 import com.example.identity.entity.User;
 import com.example.identity.entity.type.AccessLevelType;
 import com.example.identity.entity.type.AuthProviderType;
 import com.example.identity.entity.type.LoginMethodType;
 import com.example.identity.entity.type.RoleType;
 import com.example.identity.entity.type.StaffStatusType;
+import com.example.identity.repository.DepartmentRepository;
+import com.example.identity.repository.StaffRepository;
 import com.example.identity.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,16 +25,36 @@ public class DataInitializer implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
 
     private final UserRepository userRepository;
+    private final StaffRepository staffRepository;
+    private final DepartmentRepository departmentRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public DataInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public DataInitializer(UserRepository userRepository,
+                           StaffRepository staffRepository,
+                           DepartmentRepository departmentRepository,
+                           PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.staffRepository = staffRepository;
+        this.departmentRepository = departmentRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     public void run(String... args) {
         seedDefaultAdmin();
+        Department inpatientDept = ensureDepartment("Inpatient Ward", "INP");
+        seedDefaultDoctor(inpatientDept);
+        seedDefaultNurse(inpatientDept);
+    }
+
+    private Department ensureDepartment(String name, String code) {
+        return departmentRepository.findByNameIgnoreCase(name)
+                .orElseGet(() -> {
+                    com.example.identity.entity.Department d = new com.example.identity.entity.Department();
+                    d.setName(name);
+                    d.setCode(code);
+                    return departmentRepository.save(d);
+                });
     }
 
     public void seedDefaultAdmin() {
@@ -85,5 +109,117 @@ public class DataInitializer implements CommandLineRunner {
         log.info(" Badge Token:      ADMIN-BADGE-0001");
         log.info(" Roles:            ADMIN, ADMINISTRATIVE");
         log.info("==================================================================");
+    }
+
+    public void seedDefaultDoctor(Department department) {
+        String docStaffId = "DOC-2026-0001";
+        String docEmail = "sarah.connor@hospital.org";
+        String docBadge = "17ccc4aeab6c4147b1f0548bd85747b9564b94b9163e4b5e";
+
+        User docUser = userRepository.findByStaffId(docStaffId)
+                .or(() -> userRepository.findByEmail(docEmail))
+                .orElse(null);
+
+        if (docUser == null) {
+            log.info("Creating default Doctor user account (DOC-2026-0001)...");
+            docUser = User.builder()
+                    .username(docEmail)
+                    .email(docEmail)
+                    .fullName("Dr. Sarah Connor")
+                    .staffId(docStaffId)
+                    .password(passwordEncoder.encode("Doctor@12345"))
+                    .providerType(AuthProviderType.EMAIL)
+                    .roles(Set.of(RoleType.DOCTOR))
+                    .accessLevel(AccessLevelType.FULL)
+                    .loginMethod(LoginMethodType.BADGE_QR)
+                    .badgeToken(docBadge)
+                    .badgeVersion(1)
+                    .status(StaffStatusType.ACTIVE)
+                    .department(department.getName())
+                    .designation("Attending Physician")
+                    .build();
+        } else {
+            docUser.setBadgeToken(docBadge);
+            docUser.setStaffId(docStaffId);
+            docUser.setStatus(StaffStatusType.ACTIVE);
+            docUser.setRoles(Set.of(RoleType.DOCTOR));
+        }
+        userRepository.save(docUser);
+
+        // Ensure Staff entity also exists
+        Staff staff = staffRepository.findByStaffId(docStaffId)
+                .or(() -> staffRepository.findByEmail(docEmail))
+                .orElse(null);
+
+        if (staff == null) {
+            staff = new Staff();
+            staff.setStaffId(docStaffId);
+            staff.setFullName("Dr. Sarah Connor");
+            staff.setEmail(docEmail);
+            staff.setRole(RoleType.DOCTOR);
+            staff.setDepartment(department);
+            staff.setDesignation("Attending Physician");
+            staff.setAccessLevel(AccessLevelType.FULL);
+            staff.setLoginMethod(LoginMethodType.BADGE_QR);
+            staff.setStatus(StaffStatusType.ACTIVE);
+            staffRepository.save(staff);
+        }
+        log.info(" DEFAULT DOCTOR ACCOUNT READY: {} | Badge: {}", docStaffId, docBadge);
+    }
+
+    public void seedDefaultNurse(Department department) {
+        String nurseStaffId = "NRS-2026-0001";
+        String nurseEmail = "florence.nightingale@hospital.org";
+        String nurseBadge = "0078de3049c045cd82db39c262025598a63b68ae52870518";
+
+        User nurseUser = userRepository.findByStaffId(nurseStaffId)
+                .or(() -> userRepository.findByEmail(nurseEmail))
+                .orElse(null);
+
+        if (nurseUser == null) {
+            log.info("Creating default Nurse user account (NRS-2026-0001)...");
+            nurseUser = User.builder()
+                    .username(nurseEmail)
+                    .email(nurseEmail)
+                    .fullName("Nurse Florence Nightingale")
+                    .staffId(nurseStaffId)
+                    .password(passwordEncoder.encode("Nurse@12345"))
+                    .providerType(AuthProviderType.EMAIL)
+                    .roles(Set.of(RoleType.NURSE))
+                    .accessLevel(AccessLevelType.STANDARD)
+                    .loginMethod(LoginMethodType.BADGE_QR)
+                    .badgeToken(nurseBadge)
+                    .badgeVersion(1)
+                    .status(StaffStatusType.ACTIVE)
+                    .department(department.getName())
+                    .designation("Senior Staff Nurse")
+                    .build();
+        } else {
+            nurseUser.setBadgeToken(nurseBadge);
+            nurseUser.setStaffId(nurseStaffId);
+            nurseUser.setStatus(StaffStatusType.ACTIVE);
+            nurseUser.setRoles(Set.of(RoleType.NURSE));
+        }
+        userRepository.save(nurseUser);
+
+        // Ensure Staff entity also exists
+        Staff staff = staffRepository.findByStaffId(nurseStaffId)
+                .or(() -> staffRepository.findByEmail(nurseEmail))
+                .orElse(null);
+
+        if (staff == null) {
+            staff = new Staff();
+            staff.setStaffId(nurseStaffId);
+            staff.setFullName("Nurse Florence Nightingale");
+            staff.setEmail(nurseEmail);
+            staff.setRole(RoleType.NURSE);
+            staff.setDepartment(department);
+            staff.setDesignation("Senior Staff Nurse");
+            staff.setAccessLevel(AccessLevelType.STANDARD);
+            staff.setLoginMethod(LoginMethodType.BADGE_QR);
+            staff.setStatus(StaffStatusType.ACTIVE);
+            staffRepository.save(staff);
+        }
+        log.info(" DEFAULT NURSE ACCOUNT READY:  {} | Badge: {}", nurseStaffId, nurseBadge);
     }
 }
