@@ -110,6 +110,37 @@ This distinction — **state-in-flight = human gate** — is the project's core 
 - React 19 & TypeScript
 - Tailwind CSS v4 & Lucide Icons
 - Framer Motion (animated multi-step slide-over drawers, modal transitions, and dynamic directory updates)
+- Responsive Dual-Portal Architecture:
+  - **Administrative Console (`/dashboard`, `/admin/login`)**: Clinician identity management, staff credentials, role-based clearance, and hospital operations.
+  - **Clinical Bedside Terminal (`/clinical/dashboard`, `/clinical/login`, `/terminal/workspace/[patientId]`)**: Real-time inpatient census, bedside charting, vital monitoring, doctor-nurse flag communication, SOAP progress notes, and order management.
+
+---
+
+## Recent Updates & Architectural Improvements
+
+### 1. Unified Design System & Visual Alignment
+- **Cohesive Theme Tokens**: Aligned the Clinical Terminal with the Administrative Console using deep slate-black navigation (`#0a0f1c`), active teal navigation pills, clean `bg-slate-50` body backdrops, and crisp `border-slate-200/90 shadow-2xs` cards.
+- **Light-Themed Clinical Authentication (`/clinical/login`)**: Modernized from a dark theme into a clean, light-mode station login equipped with real-time QR code badge video scanning, manual 32-character token authentication, and HIPAA security compliance notices.
+- **Consistent Clinical Badges & Typography**: Standardized status badges (Active Inpatient, Pending, Discharged) and clinician indicators across table and grid views.
+
+### 2. Full-Spectrum Mobile & Desktop Responsiveness
+- **Adaptive Drawer Navigation**: Introduced a responsive navigation drawer (`w-72 bg-[#0a0f1c]`) with backdrop blur and close controls on mobile and tablet screens (`< 1024px`), toggled via an accessible header hamburger menu button.
+- **Fluid Layout Offsets**: Eliminated rigid desktop sidebar offsets, utilizing adaptive `lg:pl-64` and fluid padding (`px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6`) across all pages.
+- **Touch-Friendly Controls**: Enabled smooth horizontal scrolling on touch devices for scope filter tabs, multi-filter dropdowns, and bedside chart navigation tabs (`scrollbar-none`).
+- **Responsive Inpatient Table**: Wrapped data tables in `overflow-x-auto` with a minimum width constraint (`min-w-[700px]`) to maintain tabular readability on small smartphone viewports without page distortion.
+
+### 3. Clinical Service Integration & Bedside Charting
+- **Comprehensive Clinical Workspace**: Activated dedicated bedside care tabs under `/terminal/workspace/[patientId]` powered by `clinical-service`:
+  - *Overview & Timeline*: Chronological episode events and interactive doctor-nurse clinical flags.
+  - *Initial Clinical Assessment*: Attending physician consultation, clinical findings, and differential diagnosis recording.
+  - *Bedside Vitals & Nursing Care*: Multi-vital monitoring (BP, Pulse, SpO2, Temp, RR) and nurse-to-doctor urgent flag communication.
+  - *Orders & Prescriptions*: Medical orders, dosage schedules, routes, and priority dispatch.
+  - *Progress Notes*: Attributable SOAP notes with addendum and correction tracking.
+  - *Discharge Documentation*: Discharge summaries, condition at discharge, and follow-up care instructions.
+
+### 4. Secure Patient Identifiers & Dynamic Staff Routing
+- **Secure System ID Routing**: Replaced exposed internal database primary keys (`/1`) with structured patient identifiers (`PT-2026-0001`), supporting seamless resolution across both Admissions and Clinical microservices.
+- **Dynamic Database Clinician Directory**: Admissions and clinical patient forms now dynamically retrieve verified active medical staff from PostgreSQL with live search filtering, eliminating static dummy placeholders.
 
 ### Backend
 - Java 21, Spring Boot 3.x
@@ -175,7 +206,11 @@ cd frontend
 npm install
 npm run dev
 ```
-Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) to view the staff management dashboard and interactive multi-step drawer.
+
+#### 3. Access Portals
+- **Admin Management Console**: [http://localhost:3000/dashboard](http://localhost:3000/dashboard) (Login: [http://localhost:3000/admin/login](http://localhost:3000/admin/login))
+- **Clinical Bedside Terminal**: [http://localhost:3000/clinical/dashboard](http://localhost:3000/clinical/dashboard) (Login: [http://localhost:3000/clinical/login](http://localhost:3000/clinical/login))
+- **Patient Admissions**: [http://localhost:3000/admissions](http://localhost:3000/admissions)
 
 ### Deploying to Kubernetes
 ```bash
