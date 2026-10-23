@@ -15,6 +15,7 @@ function getAuthHeaders(): Record<string, string> {
 
 export interface PatientDto {
   id: number;
+  patientId?: string; // e.g. "PT-2026-0001"
   firstName: string;
   lastName: string;
   name: string;
@@ -23,6 +24,24 @@ export interface PatientDto {
   birthDate: string; // ISO date string, e.g. "1990-05-15"
   bloodGroup: string; // e.g. "A_POSITIVE", "O_NEGATIVE"
   userId?: number;
+
+  // Inpatient Clinical Attributes
+  contactNumber?: string;
+  address?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  admittingDiagnosis?: string;
+  triageLevel?: string;
+  attendingDoctorId?: number | null;
+  attendingDoctorName?: string;
+  departmentId?: number | null;
+  departmentName?: string;
+  wardNumber?: string;
+  bedNumber?: string;
+  admissionStatus?: 'ADMITTED' | 'PENDING' | 'DISCHARGED' | 'TRANSFERRED' | string;
+  admissionDate?: string;
+  expectedDischargeDate?: string;
+  createdAt?: string;
 }
 
 export interface PatientListParams {
@@ -30,75 +49,133 @@ export interface PatientListParams {
   size?: number;
 }
 
+export function mapPatientResponseToDto(p: any): PatientDto {
+  const rawId = p.id;
+  const numId = typeof rawId === "number" ? rawId : parseInt(String(rawId), 10) || 1;
+  const fullName = p.fullName || p.name || `${p.firstName || ""} ${p.lastName || ""}`.trim() || `Patient #${numId}`;
+  const parts = fullName.split(" ");
+  const firstName = p.firstName || parts[0] || "Patient";
+  const lastName = p.lastName || parts.slice(1).join(" ") || "";
+
+  return {
+    id: numId,
+    patientId: p.patientId || `PT-2026-${numId}`,
+    firstName,
+    lastName,
+    name: fullName,
+    email: p.email || "",
+    gender: p.gender || "Unspecified",
+    birthDate: p.dateOfBirth || p.birthDate || "",
+    bloodGroup: p.bloodGroup || p.bloodGroupType || "UNKNOWN",
+    userId: p.userId,
+    contactNumber: p.contactNumber || "",
+    address: p.address || "",
+    emergencyContactName: p.emergencyContactName || "",
+    emergencyContactPhone: p.emergencyContactPhone || "",
+    admittingDiagnosis: p.admittingDiagnosis || "",
+    triageLevel: p.triageLevel || "Standard",
+    attendingDoctorId: p.attendingDoctorId || null,
+    attendingDoctorName: p.attendingDoctorName || "",
+    departmentId: p.departmentId || null,
+    departmentName: p.departmentName || "",
+    wardNumber: p.wardNumber || "",
+    bedNumber: p.bedNumber || "",
+    admissionStatus: p.admissionStatus || "ADMITTED",
+    admissionDate: p.admissionDate || "",
+    expectedDischargeDate: p.expectedDischargeDate || "",
+    createdAt: p.createdAt || "",
+  };
+}
+
 export async function getPatients(params: PatientListParams = {}): Promise<PatientDto[]> {
   const page = params.page ?? 0;
-  const size = params.size ?? 10;
-  const query = new URLSearchParams({
-    page: String(page),
-    size: String(size),
-  });
+  const size = params.size ?? 50;
+  const results: PatientDto[] = [];
+  const seenKeys = new Set<string>();
 
-  const url = `${API_BASE_URL}/patients?${query.toString()}`;
+  // 1. Fetch admitted patients from Identity Service (/admin/patients)
+  try {
+    const adminUrl = `${API_BASE_URL}/admin/patients?page=${page}&size=${size}`;
+    const res = await fetch(adminUrl, {
+      method: "GET",
+      headers: getAuthHeaders(),
+    });
 
-  const response = await fetch(url, {
-    method: "GET",
-    headers: getAuthHeaders(),
-  });
-
-  if (response.status === 401) {
-    if (typeof window !== "undefined") {
-      window.location.href = "/clinical/login?error=session-expired";
+    if (res.ok) {
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data && Array.isArray(data.content) ? data.content : []);
+      for (const item of list) {
+        const dto = mapPatientResponseToDto(item);
+        const key = `${dto.id}-${dto.patientId}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          results.push(dto);
+        }
+      }
     }
-    throw new Error("Clinical session expired. Please sign in again.");
+  } catch (err) {
+    console.warn("Could not fetch patients from admin endpoint:", err);
   }
 
-  if (response.status === 403) {
-    throw new Error("Access forbidden. Your clinician role is not authorized to read patient records.");
-  }
+  // 2. Fetch from Patient Service (/patients) if available
+  try {
+    const query = new URLSearchParams({
+      page: String(page),
+      size: String(size),
+    });
+    const patUrl = `${API_BASE_URL}/patients?${query.toString()}`;
+    const res = await fetch(patUrl, {
+      method: "GET",
+      headers: getAuthHeaders(),
+    });
 
-  if (!response.ok) {
-    let errorMessage = `Failed to fetch patients (${response.status})`;
-    try {
-      const data = await response.json();
-      errorMessage = data.message || data.error || errorMessage;
-    } catch {
-      // response was not JSON
+    if (res.ok) {
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : [];
+      for (const item of list) {
+        const dto = mapPatientResponseToDto(item);
+        const key = `${dto.id}-${dto.patientId}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          results.push(dto);
+        }
+      }
     }
-    throw new Error(errorMessage);
+  } catch (err) {
+    console.warn("Could not fetch patients from patient service:", err);
   }
 
-  return response.json();
+  return results;
 }
 
 export async function getPatientById(id: number | string): Promise<PatientDto> {
-  const url = `${API_BASE_URL}/patients/${id}`;
-
-  const response = await fetch(url, {
-    method: "GET",
-    headers: getAuthHeaders(),
-  });
-
-  if (response.status === 401) {
-    if (typeof window !== "undefined") {
-      window.location.href = "/clinical/login?error=session-expired";
+  // 1. First check /admin/patients/${id} (has full admission & doctor assignment details)
+  try {
+    const res = await fetch(`${API_BASE_URL}/admin/patients/${id}`, {
+      method: "GET",
+      headers: getAuthHeaders(),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return mapPatientResponseToDto(data);
     }
-    throw new Error("Clinical session expired. Please sign in again.");
+  } catch {
+    // fallback
   }
 
-  if (response.status === 404) {
-    throw new Error(`Patient not found with ID: ${id}`);
-  }
-
-  if (!response.ok) {
-    let errorMessage = `Failed to fetch patient (${response.status})`;
-    try {
-      const data = await response.json();
-      errorMessage = data.message || data.error || errorMessage;
-    } catch {
-      // non-JSON
+  // 2. Second check /patients/${id}
+  try {
+    const res = await fetch(`${API_BASE_URL}/patients/${id}`, {
+      method: "GET",
+      headers: getAuthHeaders(),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return mapPatientResponseToDto(data);
     }
-    throw new Error(errorMessage);
+  } catch {
+    // fallback
   }
 
-  return response.json();
+  throw new Error(`Patient not found with ID: ${id}`);
 }

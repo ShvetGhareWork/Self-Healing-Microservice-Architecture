@@ -40,7 +40,8 @@ import {
   Stethoscope,
   Send,
   UserCheck,
-  Check
+  Check,
+  Bed
 } from "lucide-react";
 
 interface PatientOverviewProps {
@@ -306,17 +307,18 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
 
   return (
     <ClinicalAppShell activeNav="directory" title="Bedside Care Workspace">
-      <InactivityLogout />
+      <div className="max-w-[1600px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        <InactivityLogout />
 
-      {/* Top Patient Workspace Tab Navigation Bar */}
-      <PatientWorkspaceTabBar
-        patientId={patientId}
-        activeTab="overview"
-        patientName={patientDisplayName}
-        mrn={patient ? `#${patient.id}` : undefined}
-      />
+        {/* Top Patient Workspace Tab Navigation Bar */}
+        <PatientWorkspaceTabBar
+          patientId={patientId}
+          activeTab="overview"
+          patientName={patientDisplayName}
+          mrn={patient?.patientId || (patient ? `#${patient.id}` : undefined)}
+        />
 
-      <div className="space-y-6">
+        <div className="space-y-6">
         {/* 1. Patient Demographics Banner */}
         {isLoadingPatient ? (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs animate-pulse space-y-4">
@@ -340,19 +342,19 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
             </button>
           </div>
         ) : patient ? (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs relative overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs relative overflow-hidden">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="flex items-start sm:items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#006a61] to-[#0b3b3c] text-white font-bold text-2xl flex items-center justify-center shadow-md shadow-[#006a61]/20 shrink-0">
+                <div className="w-16 h-16 rounded-2xl bg-teal-50 border border-teal-200/80 text-teal-700 font-bold text-2xl flex items-center justify-center shadow-2xs shrink-0">
                   {(patient.firstName?.[0] || patient.name?.[0] || "P").toUpperCase()}
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0b1c30]">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
                       {patientDisplayName}
                     </h2>
-                    <span className="text-xs font-mono font-bold text-[#006a61] bg-[#eff4ff] px-2.5 py-1 rounded-md border border-[#006a61]/20">
-                      MRN: #{patient.id}
+                    <span className="text-xs font-mono font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md border border-teal-200/60">
+                      ID: {patient.patientId || `#${patient.id}`}
                     </span>
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 capitalize">
                       {patient.gender || "Unspecified"}
@@ -378,6 +380,20 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
                       <div className="flex items-center gap-1.5 text-slate-500">
                         <Mail className="w-3.5 h-3.5 text-slate-400" />
                         <span>{patient.email}</span>
+                      </div>
+                    )}
+
+                    {patient.attendingDoctorName && (
+                      <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                        <Stethoscope className="w-3.5 h-3.5 text-[#006a61]" />
+                        <span>Attending: <strong>{patient.attendingDoctorName}</strong></span>
+                      </div>
+                    )}
+
+                    {(patient.wardNumber || patient.bedNumber) && (
+                      <div className="flex items-center gap-1.5 text-[#006a61] font-semibold bg-[#eff4ff] px-2 py-0.5 rounded border border-[#006a61]/20">
+                        <Bed className="w-3.5 h-3.5 text-[#006a61]" />
+                        <span>{patient.wardNumber || "Ward"} · Bed #{patient.bedNumber || "Unassigned"}</span>
                       </div>
                     )}
                   </div>
@@ -994,6 +1010,7 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
           </div>
         </div>
       )}
+      </div>
     </ClinicalAppShell>
   );
 }

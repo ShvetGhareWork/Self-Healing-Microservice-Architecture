@@ -183,182 +183,241 @@ function ClinicalLoginContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center items-center px-4 py-8 relative overflow-hidden font-sans">
-      {/* Background glowing gradients */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Main card */}
-      <div className="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl backdrop-blur-xl p-6 sm:p-8 z-10">
-        
-        {/* Header Branding */}
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-600 to-teal-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 mb-3 border border-cyan-400/20">
-            <Stethoscope className="w-7 h-7 text-white" />
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-slate-50 to-slate-100 text-slate-900 flex flex-col justify-between font-sans selection:bg-teal-100 selection:text-teal-900">
+      {/* Top Header */}
+      <header className="px-4 sm:px-8 py-3.5 border-b border-slate-200/80 flex items-center justify-between backdrop-blur-md bg-white/80 shrink-0 z-20 shadow-2xs">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-teal-600 flex items-center justify-center text-white font-black text-sm shadow-sm">
+            M
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            MediCore Clinical
-          </h1>
-          <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider font-semibold">
-            Point-of-Care Bedside Station
-          </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-bold tracking-tight text-slate-900 text-sm sm:text-base">MediCore</span>
+              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-teal-50 border border-teal-200/60 text-teal-700 font-bold tracking-wider">
+                Clinical Terminal
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 hidden sm:block">Point-of-Care Bedside Station & Active Inpatient Records</p>
+          </div>
         </div>
 
-        {/* Tab switch */}
-        <div className="grid grid-cols-2 gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800/80 mb-6">
+        <div className="flex items-center gap-2">
           <button
-            type="button"
-            onClick={() => setActiveTab("qr")}
-            className={`flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-lg transition-all ${
-              activeTab === "qr"
-                ? "bg-gradient-to-r from-cyan-600 to-teal-600 text-white shadow-md shadow-cyan-600/20"
-                : "text-slate-400 hover:text-slate-200"
-            }`}
+            onClick={() => router.push("/admin/login")}
+            className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 transition-colors px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-medium shadow-2xs cursor-pointer"
           >
-            <QrCode className="w-4 h-4" />
-            Scan QR Badge
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("manual")}
-            className={`flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-lg transition-all ${
-              activeTab === "manual"
-                ? "bg-gradient-to-r from-cyan-600 to-teal-600 text-white shadow-md shadow-cyan-600/20"
-                : "text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            <KeyRound className="w-4 h-4" />
-            Manual Entry
+            Admin Console
           </button>
         </div>
+      </header>
 
-        {/* Alerts */}
-        {errorMessage && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-start gap-2.5 animate-fadeIn">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+      {/* Main Container */}
+      <main className="flex-1 flex items-center justify-center p-3 sm:p-6 relative overflow-hidden">
+        {/* Subtle Ambient Background Accents */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[480px] h-[480px] bg-teal-100/40 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/3 right-1/4 w-72 h-72 bg-sky-100/30 rounded-full blur-3xl pointer-events-none" />
 
-        {successMessage && (
-          <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-start gap-2.5 animate-fadeIn">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-            <span>{successMessage}</span>
-          </div>
-        )}
+        <div className="w-full max-w-md relative z-10 space-y-3.5">
+          {/* Security Banner Card */}
+          <div className="rounded-2xl border border-slate-200 bg-white/95 p-6 sm:p-8 backdrop-blur-xl shadow-xl shadow-slate-200/60">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-teal-700 text-xs font-bold uppercase tracking-wider">
+                <ShieldCheck className="size-4 text-teal-600" />
+                Bedside Terminal Access
+              </div>
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
+                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                Station Online
+              </span>
+            </div>
 
-        {/* Tab 1: QR Scanner */}
-        {activeTab === "qr" && (
-          <div className="flex flex-col items-center">
-            <div className="relative w-full aspect-square max-w-[280px] bg-slate-950 rounded-2xl overflow-hidden border-2 border-slate-800 flex items-center justify-center group shadow-inner">
-              <video
-                ref={videoRef}
-                className="w-full h-full object-cover"
-                muted
-                playsInline
-              />
+            {/* Header Branding Inside Card */}
+            <div className="flex flex-col items-center text-center mb-5">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/60 text-teal-700 flex items-center justify-center shadow-xs mb-2">
+                <Stethoscope className="w-6 h-6 text-teal-600" />
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                Clinician Sign In
+              </h1>
+              <p className="text-xs text-slate-500 mt-1 max-w-xs leading-relaxed">
+                Scan your verified clinical QR badge or enter your digital badge token to begin your bedside shift.
+              </p>
+            </div>
 
-              {/* Viewfinder Overlay Frame */}
-              <div className="absolute inset-0 pointer-events-none flex items-center justify-center p-8">
-                <div className="relative w-full h-full border-2 border-cyan-400/40 rounded-xl">
-                  {/* Corner accents */}
-                  <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-cyan-400" />
-                  <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-cyan-400" />
-                  <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-cyan-400" />
-                  <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-cyan-400" />
+            {/* Tab switch */}
+            <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/70 mb-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("qr");
+                  setErrorMessage(null);
+                  startScanner();
+                }}
+                className={`flex items-center justify-center gap-2 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                  activeTab === "qr"
+                    ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <QrCode className="w-3.5 h-3.5 text-teal-600" />
+                Scan QR Badge
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("manual");
+                  setErrorMessage(null);
+                  stopScanner();
+                }}
+                className={`flex items-center justify-center gap-2 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                  activeTab === "manual"
+                    ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5 text-teal-600" />
+                Manual Token
+              </button>
+            </div>
 
-                  {/* Scanning active laser line animation */}
-                  {isScanning && (
-                    <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent absolute top-0 animate-bounce" />
+            {/* Alerts */}
+            {errorMessage && (
+              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2.5 animate-in fade-in duration-200">
+                <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                <span className="leading-relaxed font-medium">{errorMessage}</span>
+              </div>
+            )}
+
+            {successMessage && (
+              <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2.5 animate-in fade-in duration-200">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <span className="leading-relaxed font-medium">{successMessage}</span>
+              </div>
+            )}
+
+            {/* Tab 1: QR Scanner */}
+            {activeTab === "qr" && (
+              <div className="flex flex-col items-center">
+                <div className="relative w-full aspect-square max-w-[280px] bg-slate-900 rounded-2xl overflow-hidden border-2 border-slate-200 flex items-center justify-center group shadow-inner">
+                  <video
+                    ref={videoRef}
+                    className="w-full h-full object-cover"
+                    muted
+                    playsInline
+                  />
+
+                  {/* Viewfinder Overlay Frame */}
+                  <div className="absolute inset-0 pointer-events-none flex items-center justify-center p-8">
+                    <div className="relative w-full h-full border-2 border-teal-400/40 rounded-xl">
+                      {/* Corner accents */}
+                      <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-teal-400" />
+                      <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-teal-400" />
+                      <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-teal-400" />
+                      <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-teal-400" />
+
+                      {/* Scanning active laser line animation */}
+                      {isScanning && (
+                        <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-teal-400 to-transparent absolute top-0 animate-bounce" />
+                      )}
+                    </div>
+                  </div>
+
+                  {cameraError && (
+                    <div className="absolute inset-0 bg-slate-900/90 p-4 flex flex-col items-center justify-center text-center gap-2">
+                      <Camera className="w-8 h-8 text-slate-400" />
+                      <p className="text-xs text-slate-300">{cameraError}</p>
+                      <button
+                        type="button"
+                        onClick={startScanner}
+                        className="mt-2 text-xs text-teal-400 hover:underline flex items-center gap-1 cursor-pointer font-medium"
+                      >
+                        <RefreshCw className="w-3 h-3" /> Retry Camera
+                      </button>
+                    </div>
                   )}
                 </div>
+
+                <p className="text-xs text-slate-500 text-center mt-3.5">
+                  Hold your MediCore QR credential badge up to the camera
+                </p>
               </div>
+            )}
 
-              {cameraError && (
-                <div className="absolute inset-0 bg-slate-950/90 p-4 flex flex-col items-center justify-center text-center gap-2">
-                  <Camera className="w-8 h-8 text-slate-500" />
-                  <p className="text-xs text-slate-400">{cameraError}</p>
-                  <button
-                    type="button"
-                    onClick={startScanner}
-                    className="mt-2 text-xs text-cyan-400 hover:underline flex items-center gap-1"
-                  >
-                    <RefreshCw className="w-3 h-3" /> Retry Camera
-                  </button>
+            {/* Tab 2: Manual Entry */}
+            {activeTab === "manual" && (
+              <form onSubmit={handleManualSubmit} className="space-y-3.5">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                    Staff ID
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. DOC-2026-0001 or NRS-2026-0001"
+                    value={staffId}
+                    onChange={(e) => setStaffId(e.target.value)}
+                    className="w-full pl-3.5 pr-3.5 py-2 bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 font-mono transition-all"
+                  />
                 </div>
-              )}
-            </div>
 
-            <p className="text-xs text-slate-400 text-center mt-4">
-              Hold the QR code received in your email up to the camera
-            </p>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                    Badge Security Token
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="Paste or enter 32-char badge token"
+                    value={badgeToken}
+                    onChange={(e) => setBadgeToken(e.target.value)}
+                    className="w-full pl-3.5 pr-3.5 py-2 bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 font-mono transition-all"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full mt-2 py-2.5 px-4 bg-[#111827] hover:bg-slate-800 text-white font-semibold rounded-xl text-xs sm:text-sm transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLoading ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      Verifying Credentials...
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-4 h-4" />
+                      Authenticate Terminal
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
+
+            {/* Footer info inside card */}
+            <div className="mt-6 pt-3.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+              <span className="flex items-center gap-1.5 font-medium text-emerald-700">
+                <Activity className="w-3.5 h-3.5 text-emerald-500" /> Bedside Sync Ready
+              </span>
+              <span>MediCore Care v4.2.1</span>
+            </div>
           </div>
-        )}
-
-        {/* Tab 2: Manual Entry */}
-        {activeTab === "manual" && (
-          <form onSubmit={handleManualSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Staff ID
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. DOC-2026-0001"
-                value={staffId}
-                onChange={(e) => setStaffId(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all font-mono"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Badge Token
-              </label>
-              <input
-                type="password"
-                placeholder="Paste or enter 32-char badge token"
-                value={badgeToken}
-                onChange={(e) => setBadgeToken(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all font-mono"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full mt-2 bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-all duration-200 shadow-lg shadow-cyan-500/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {isLoading ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                  Verifying Credentials...
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="w-4 h-4" />
-                  Authenticate Terminal
-                </>
-              )}
-            </button>
-          </form>
-        )}
-
-        {/* Footer info */}
-        <div className="mt-8 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
-          <span className="flex items-center gap-1">
-            <Activity className="w-3.5 h-3.5 text-emerald-400" /> System Online
-          </span>
-          <span>MediCore v2.4</span>
         </div>
-      </div>
+      </main>
+
+      {/* Page Bottom Footer */}
+      <footer className="px-4 sm:px-8 py-3 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 bg-white/60 shrink-0 gap-1.5 text-center sm:text-left">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-emerald-500" />
+          <span>Point-of-Care EHR Sync Active</span>
+        </div>
+        <div>Authorized Clinical Personnel Only · HIPAA Protected</div>
+      </footer>
     </div>
   );
 }
 
 export default function ClinicalLoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-sm">Loading Clinical Station...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-500 text-sm">Loading Clinical Station...</div>}>
       <ClinicalLoginContent />
     </Suspense>
   );

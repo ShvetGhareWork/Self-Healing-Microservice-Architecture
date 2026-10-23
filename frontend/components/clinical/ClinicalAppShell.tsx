@@ -8,7 +8,6 @@ import {
   Stethoscope,
   LogOut,
   Building2,
-  Bell,
   Clock,
   Activity,
   Users,
@@ -16,8 +15,8 @@ import {
   FolderOpen,
   Settings,
   Pill,
-  Lock,
-  ChevronRight
+  Menu,
+  X
 } from "lucide-react";
 
 interface ClinicalAppShellProps {
@@ -43,6 +42,7 @@ export default function ClinicalAppShell({
   const pathname = usePathname();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [currentTime, setCurrentTime] = useState<string>("");
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setProfile(getUserProfile());
@@ -67,221 +67,272 @@ export default function ClinicalAppShell({
   const isDoctor = profile?.roles?.includes("DOCTOR") || false;
   const isNurse = profile?.roles?.includes("NURSE") || false;
 
-  return (
-    <div className="min-h-screen bg-[#f8f9ff] text-[#0b1c30] flex font-sans selection:bg-[#86f2e4] selection:text-[#00201d]">
-      <InactivityLogout />
+  const navigateTo = (path: string) => {
+    setIsMobileMenuOpen(false);
+    router.push(path);
+  };
 
-      {/* 1. Left Sidebar Navigation (#0B3B3C deep navy-teal from Reference 3 & 4) */}
-      <aside className="fixed left-0 top-0 h-full w-64 bg-[#0B3B3C] text-slate-200 z-50 flex flex-col justify-between select-none shadow-[0_1px_8px_rgba(0,0,0,0.08)]">
-        <div className="flex flex-col">
-          {/* Logo Header */}
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full justify-between select-none">
+      <div className="flex flex-col">
+        {/* Logo Header */}
+        <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
           <div
-            onClick={() => router.push("/clinical/dashboard")}
-            className="h-16 px-6 flex items-center gap-3 bg-[#082e2f] border-b border-[#004f47] cursor-pointer hover:bg-[#062627] transition-colors"
+            onClick={() => navigateTo("/clinical/dashboard")}
+            className="flex items-center gap-3 cursor-pointer hover:opacity-90 transition-opacity"
           >
-            <div className="w-9 h-9 rounded-lg bg-[#86f2e4] text-[#006a61] flex items-center justify-center shadow-sm">
-              <Stethoscope className="w-5 h-5 text-[#006a61]" />
+            <div className="w-8 h-8 bg-teal-600 rounded-lg flex items-center justify-center font-bold text-white shadow-sm shrink-0">
+              M
             </div>
             <div className="flex flex-col">
-              <span className="text-base font-bold text-white tracking-tight leading-tight">
-                MediCore HMS
+              <span className="text-sm font-semibold tracking-wide text-white leading-tight">
+                MediCore
               </span>
-              <span className="text-[10px] font-semibold tracking-wider text-[#89f5e7] uppercase leading-tight">
+              <span className="text-[10px] font-semibold tracking-wider text-teal-400 uppercase leading-tight">
                 CLINICAL TERMINAL
               </span>
             </div>
           </div>
-
-          {/* Clinical Operations Navigation */}
-          <div className="px-3 py-6">
-            <div className="px-3 mb-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Clinical Operations
-            </div>
-            <nav className="space-y-1">
-              <button
-                type="button"
-                onClick={() => router.push("/clinical/dashboard")}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-sm font-semibold transition-colors text-left ${
-                  activeNav === "dashboard" || pathname === "/clinical/dashboard"
-                    ? "border-l-4 border-[#06B6D4] bg-[#004f47] text-white"
-                    : "text-slate-300 hover:bg-[#082e2f] hover:text-white"
-                }`}
-              >
-                <Activity className="w-4 h-4 text-cyan-300" />
-                <span>Patient Search</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => router.push("/terminal/workspace/patients")}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-sm font-semibold transition-colors text-left ${
-                  activeNav === "patients" || pathname === "/terminal/workspace/patients"
-                    ? "border-l-4 border-[#06B6D4] bg-[#004f47] text-white"
-                    : "text-slate-300 hover:bg-[#082e2f] hover:text-white"
-                }`}
-              >
-                <Users className="w-4 h-4 text-slate-400" />
-                <span>Active Patients</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => router.push("/admissions")}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-sm font-semibold transition-colors text-left ${
-                  activeNav === "admissions"
-                    ? "border-l-4 border-[#06B6D4] bg-[#004f47] text-white"
-                    : "text-slate-300 hover:bg-[#082e2f] hover:text-white"
-                }`}
-              >
-                <Building2 className="w-4 h-4 text-slate-400" />
-                <span>Admissions</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => router.push("/terminal/workspace/patients")}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-slate-300 hover:bg-[#082e2f] hover:text-white transition-colors text-sm font-medium text-left"
-              >
-                <HeartPulse className="w-4 h-4 text-slate-400" />
-                <span>Bed Management</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => router.push("/terminal/workspace/patients")}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-slate-300 hover:bg-[#082e2f] hover:text-white transition-colors text-sm font-medium text-left"
-              >
-                <FolderOpen className="w-4 h-4 text-slate-400" />
-                <span>Clinical Records</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => router.push("/terminal/workspace/patients")}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-slate-300 hover:bg-[#082e2f] hover:text-white transition-colors text-sm font-medium text-left"
-              >
-                <Pill className="w-4 h-4 text-slate-400" />
-                <span>Pharmacy Orders</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => router.push("/clinical/dashboard")}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-r-lg text-slate-300 hover:bg-[#082e2f] hover:text-white transition-colors text-sm font-medium text-left"
-              >
-                <Settings className="w-4 h-4 text-slate-400" />
-                <span>Settings</span>
-              </button>
-            </nav>
-          </div>
+          <button
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="text-slate-400 hover:text-white p-1 lg:hidden cursor-pointer rounded-lg hover:bg-slate-800/60 transition-colors"
+            aria-label="Close navigation menu"
+          >
+            <X size={20} />
+          </button>
         </div>
 
-        {/* Workstation & Active Clinician Session Card (Bottom Sidebar) */}
-        <div className="p-4 mx-3 mb-4 rounded-xl bg-[#082e2f] text-slate-300 border border-[#005049]">
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#86f2e4] animate-pulse" />
-            <span className="text-[11px] font-bold text-[#89f5e7] uppercase tracking-wider">
-              Online Workstation
-            </span>
-          </div>
-          <div className="text-xs font-bold text-white tracking-wide truncate">
-            {profile?.fullName || "Dr. Attending Clinician"}
-          </div>
-          <div className="text-[11px] font-mono text-[#86f2e4] mt-0.5">
-            ID #{profile?.staffId || "DOC-XXXX"}
-          </div>
-          <div className="text-[10px] text-slate-400 mt-1 flex items-center justify-between">
-            <span>Cardiology Ward 3</span>
-            <span className="bg-[#006a61] text-[#86f2e4] px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase">
-              {isDoctor ? "Doctor" : isNurse ? "Nurse" : "Clinician"}
-            </span>
-          </div>
+        {/* Clinical Operations Navigation */}
+        <div className="px-3 pt-5 pb-2 text-[10px] font-bold text-slate-500 tracking-wider uppercase">
+          WORKSPACE
         </div>
+        <nav className="px-3 space-y-1">
+          <button
+            type="button"
+            onClick={() => navigateTo("/clinical/dashboard")}
+            className={`w-full group relative flex items-center gap-3 pl-3 pr-3 py-2.5 rounded-xl transition-all cursor-pointer text-left ${
+              activeNav === "dashboard"
+                ? "bg-slate-800/90 text-white font-medium shadow-sm"
+                : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+            }`}
+          >
+            {activeNav === "dashboard" && (
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-teal-400" />
+            )}
+            <span
+              className={`flex items-center justify-center w-7 h-7 rounded-md shrink-0 transition-colors ${
+                activeNav === "dashboard" ? "bg-teal-500/15 text-teal-400" : "text-slate-400 group-hover:text-white"
+              }`}
+            >
+              <Activity size={16} />
+            </span>
+            <span className="text-sm truncate">Patient Search</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateTo("/terminal/workspace/patients")}
+            className={`w-full group relative flex items-center gap-3 pl-3 pr-3 py-2.5 rounded-xl transition-all cursor-pointer text-left ${
+              activeNav === "patients"
+                ? "bg-slate-800/90 text-white font-medium shadow-sm"
+                : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+            }`}
+          >
+            {activeNav === "patients" && (
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-teal-400" />
+            )}
+            <span
+              className={`flex items-center justify-center w-7 h-7 rounded-md shrink-0 transition-colors ${
+                activeNav === "patients" ? "bg-teal-500/15 text-teal-400" : "text-slate-400 group-hover:text-white"
+              }`}
+            >
+              <Users size={16} />
+            </span>
+            <span className="text-sm truncate">Active Patients</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateTo("/admissions")}
+            className={`w-full group relative flex items-center gap-3 pl-3 pr-3 py-2.5 rounded-xl transition-all cursor-pointer text-left ${
+              activeNav === "admissions"
+                ? "bg-slate-800/90 text-white font-medium shadow-sm"
+                : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+            }`}
+          >
+            {activeNav === "admissions" && (
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-teal-400" />
+            )}
+            <span
+              className={`flex items-center justify-center w-7 h-7 rounded-md shrink-0 transition-colors ${
+                activeNav === "admissions" ? "bg-teal-500/15 text-teal-400" : "text-slate-400 group-hover:text-white"
+              }`}
+            >
+              <Building2 size={16} />
+            </span>
+            <span className="text-sm truncate">Admissions</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateTo("/terminal/workspace/patients")}
+            className="w-full group relative flex items-center gap-3 pl-3 pr-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors text-left cursor-pointer"
+          >
+            <span className="flex items-center justify-center w-7 h-7 rounded-md shrink-0 text-slate-400 group-hover:text-white">
+              <HeartPulse size={16} />
+            </span>
+            <span className="text-sm truncate">Bed Management</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateTo("/terminal/workspace/patients")}
+            className="w-full group relative flex items-center gap-3 pl-3 pr-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors text-left cursor-pointer"
+          >
+            <span className="flex items-center justify-center w-7 h-7 rounded-md shrink-0 text-slate-400 group-hover:text-white">
+              <FolderOpen size={16} />
+            </span>
+            <span className="text-sm truncate">Clinical Records</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateTo("/terminal/workspace/patients")}
+            className="w-full group relative flex items-center gap-3 pl-3 pr-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors text-left cursor-pointer"
+          >
+            <span className="flex items-center justify-center w-7 h-7 rounded-md shrink-0 text-slate-400 group-hover:text-white">
+              <Pill size={16} />
+            </span>
+            <span className="text-sm truncate">Pharmacy Orders</span>
+          </button>
+        </nav>
+
+        <div className="px-3 pt-6 pb-2 text-[10px] font-bold text-slate-500 tracking-wider uppercase">
+          SUPPORT
+        </div>
+        <nav className="px-3 space-y-1">
+          <button
+            type="button"
+            onClick={() => navigateTo("/clinical/dashboard")}
+            className="w-full group relative flex items-center gap-3 pl-3 pr-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors text-left cursor-pointer"
+          >
+            <span className="flex items-center justify-center w-7 h-7 rounded-md shrink-0 text-slate-400 group-hover:text-white">
+              <Settings size={16} />
+            </span>
+            <span className="text-sm truncate">Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      {/* User Profile Card & Sign Out */}
+      <div className="p-3 border-t border-slate-800/80">
+        <div className="w-full flex items-center gap-3 px-3 py-2.5 bg-slate-800/50 rounded-xl text-white border border-slate-700/50 hover:bg-slate-800 transition-colors">
+          <div className="w-8 h-8 rounded-full bg-slate-700 border border-slate-600 flex items-center justify-center text-xs font-semibold shrink-0 text-slate-200">
+            {profile?.initials || (isDoctor ? "DR" : isNurse ? "RN" : "CL")}
+          </div>
+          <div className="text-xs min-w-0 flex-1 text-left">
+            <p className="font-semibold truncate text-white">{profile?.fullName || "Attending Clinician"}</p>
+            <p className="text-[11px] text-slate-400 truncate">
+              {profile?.staffId ? `${profile.staffId} • ${isDoctor ? "Doctor" : isNurse ? "Nurse" : "Clinician"}` : (isDoctor ? "Doctor" : "Clinician")}
+            </p>
+          </div>
+          <button
+            onClick={handleLogout}
+            title="Sign out"
+            aria-label="Sign out"
+            className="p-1 text-slate-500 hover:text-rose-400 rounded-md transition-colors cursor-pointer shrink-0"
+          >
+            <LogOut size={16} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans selection:bg-teal-100 selection:text-teal-900">
+      <InactivityLogout />
+
+      {/* 1. Desktop Left Sidebar Navigation */}
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-slate-800/80 bg-[#0a0f1c] text-slate-300 z-50 shadow-xl">
+        <SidebarContent />
       </aside>
 
-      {/* 2. Main Area with Left Offset */}
-      <div className="pl-64 flex-1 flex flex-col min-w-0">
+      {/* 2. Mobile Drawer Navigation Overlay */}
+      {isMobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs lg:hidden transition-opacity"
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-72 bg-[#0a0f1c] text-slate-300 lg:hidden shadow-2xl transition-transform duration-300 ease-in-out ${
+          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <SidebarContent />
+      </aside>
+
+      {/* 3. Main Area with Left Offset on Desktop Only */}
+      <div className="lg:pl-64 flex-1 flex flex-col min-w-0">
         
         {/* Top Header Bar */}
-        <header className="fixed top-0 left-64 right-0 h-16 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#eff4ff] text-[#0b1c30]">
-              <Building2 className="w-4 h-4 text-[#006a61]" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Facility:
-              </span>
-              <span className="text-sm font-bold text-[#0b1c30]">
-                {facilityName}
-              </span>
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 sm:px-6 lg:px-8 backdrop-blur shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="p-2 -ml-2 text-slate-600 hover:text-slate-900 rounded-lg lg:hidden cursor-pointer"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-slate-400 truncate">
+                Hospital operations
+              </p>
+              <p className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
+                Good morning, {profile?.fullName || "Doctor"}
+              </p>
             </div>
-
-            {patientContext && (
-              <div className="hidden lg:flex items-center gap-2 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200 px-3 py-1 rounded-lg">
-                <span className="text-slate-400">Patient:</span>
-                <span className="font-bold text-[#0b1c30]">{patientContext.patientName || `Patient #${patientContext.patientId}`}</span>
-                {patientContext.mrn && (
-                  <span className="font-mono text-[11px] text-[#006a61] bg-[#e5eeff] px-1.5 py-0.2 rounded font-bold">
-                    {patientContext.mrn}
-                  </span>
-                )}
-              </div>
-            )}
           </div>
 
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {/* Live Clock */}
-            <div className="hidden md:flex items-center gap-1.5 text-xs font-mono font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
-              <Clock className="w-3.5 h-3.5 text-[#006a61]" />
+            <div className="hidden md:flex items-center gap-1.5 text-xs font-mono font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200/60">
+              <Clock className="w-3.5 h-3.5 text-teal-600" />
               <span>{currentTime || "00:00:00"}</span>
             </div>
 
-            {/* Notification Bell */}
-            <button
-              type="button"
-              className="relative w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
-              title="Notifications"
-            >
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-600 ring-2 ring-white" />
-            </button>
+            <span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:inline border border-emerald-200/50">
+              All systems operational
+            </span>
 
-            <div className="h-6 w-px bg-slate-200" />
-
-            {/* Clinician Profile */}
-            <div className="flex items-center gap-3">
-              <div className="hidden sm:flex flex-col text-right">
-                <span className="text-xs font-bold text-[#0b1c30] leading-tight">
-                  {profile?.fullName || "Clinician"}
-                </span>
-                <span className="text-[11px] text-[#006a61] font-semibold leading-tight capitalize">
-                  {isDoctor ? "Attending Physician" : isNurse ? "Staff Nurse" : "Clinical Officer"}
-                </span>
-              </div>
-              <div className="w-9 h-9 rounded-full bg-[#131b2e] text-white flex items-center justify-center font-bold text-xs shadow-sm">
-                {profile?.initials || (isDoctor ? "DR" : isNurse ? "RN" : "CL")}
-              </div>
-            </div>
+            <span className="grid size-8 sm:size-9 place-items-center rounded-full bg-teal-100 text-xs sm:text-sm font-bold text-teal-800">
+              {profile?.initials || (isDoctor ? "DR" : isNurse ? "RN" : "CL")}
+            </span>
 
             {/* Logout / End Session */}
             <button
               onClick={handleLogout}
-              className="p-2 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition-all cursor-pointer"
-              title="End Bedside Session / Log out"
+              className="p-1.5 sm:p-2 text-slate-500 hover:text-rose-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              title="Sign out"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
         </header>
 
-        {/* 3. Main Body */}
-        <main className="w-full pt-16 bg-[#f8f9ff] min-h-screen">
+        {/* 4. Main Body */}
+        <main className="w-full bg-slate-50 min-h-screen">
           {children}
         </main>
 
-        {/* 4. Footer */}
-        <footer className="w-full bg-white border-t border-slate-200 py-3.5 px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-slate-400 text-xs font-medium">
+        {/* 5. Footer */}
+        <footer className="w-full bg-white border-t border-slate-200 py-3.5 px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-slate-500 text-xs font-medium text-center sm:text-left">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#006a61]" />
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
             <span>Point-of-Care EHR Sync Active · MediCore Care v4.2.1</span>
           </div>
           <div>Secure Encrypted Session · Acute Care Operations</div>

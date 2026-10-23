@@ -6,6 +6,7 @@ import { getUserProfile, UserProfile } from "@/lib/auth";
 import { getPatientById, PatientDto } from "@/lib/api/patientApi";
 import {
   getPatientEncounters,
+  createEncounter,
   getEncounterTimeline,
   executeNursingWorkflow,
   EncounterDto,
@@ -22,6 +23,7 @@ import {
   Droplet,
   ShieldCheck,
   AlertCircle,
+  PlusCircle,
   CheckCircle2,
   FileHeart,
   Pill,
@@ -115,8 +117,27 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
   }, []);
 
   const isNurse = useMemo(() => {
-    return profile?.roles?.includes("NURSE") || false;
+    return profile?.roles?.some((r) => ["NURSE", "DOCTOR", "ADMIN", "ADMINISTRATIVE"].includes(r)) || false;
   }, [profile]);
+
+  const [isCreatingEncounter, setIsCreatingEncounter] = useState<boolean>(false);
+  const handleCreateQuickEncounter = async () => {
+    setIsCreatingEncounter(true);
+    setErrorMessage(null);
+    try {
+      const newEnc = await createEncounter(patientId, {
+        externalReferences: { reason: "Bedside Point-of-Care Encounter" },
+      });
+      setEncounters((prev) => [newEnc, ...prev]);
+      setSelectedEncounterId(newEnc.encounterId);
+      await loadTimelineForEncounter(newEnc.encounterId);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to create encounter";
+      setErrorMessage(msg);
+    } finally {
+      setIsCreatingEncounter(false);
+    }
+  };
 
   // Load Data
   const loadInitialData = useCallback(async () => {
@@ -432,34 +453,35 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
 
   return (
     <ClinicalAppShell activeNav="directory" title="Vitals & Nursing Care">
-      <InactivityLogout />
+      <div className="max-w-[1600px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        <InactivityLogout />
 
-      {/* Top Patient Workspace Tab Navigation Bar */}
-      <PatientWorkspaceTabBar
-        patientId={patientId}
-        activeTab="vitals"
-        patientName={patientDisplayName}
-        mrn={patient ? `#${patient.id}` : undefined}
-      />
+        {/* Top Patient Workspace Tab Navigation Bar */}
+        <PatientWorkspaceTabBar
+          patientId={patientId}
+          activeTab="vitals"
+          patientName={patientDisplayName}
+          mrn={patient ? (patient.patientId || `#${patient.id}`) : undefined}
+        />
 
-      <div className="space-y-6">
-        {/* Patient Header Card */}
-        {patient && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-[#006a61] to-[#0b3b3c] text-white font-bold text-lg flex items-center justify-center shadow-xs shrink-0">
-                {(patient.firstName?.[0] || patient.name?.[0] || "P").toUpperCase()}
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-bold text-lg text-[#0b1c30]">
-                    {patientDisplayName}
-                  </h2>
-                  <span className="text-xs font-mono font-bold text-[#006a61] bg-[#eff4ff] px-2 py-0.5 rounded border border-[#006a61]/20">
-                    MRN: #{patient.id}
-                  </span>
+        <div className="space-y-6">
+          {/* Patient Header Card */}
+          {patient && (
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 text-teal-700 font-bold text-lg flex items-center justify-center shadow-2xs shrink-0">
+                  {(patient.firstName?.[0] || patient.name?.[0] || "P").toUpperCase()}
                 </div>
-                <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="font-bold text-lg text-slate-900">
+                      {patientDisplayName}
+                    </h2>
+                    <span className="text-xs font-mono font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200/60">
+                      MRN: {patient.patientId || `#${patient.id}`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5 flex-wrap">
                   <span className="capitalize">{patient.gender || "Unspecified"}</span>
                   <span>•</span>
                   <span>DOB: {patient.birthDate || "N/A"}</span>
@@ -485,7 +507,15 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
                   ))}
                 </select>
               ) : (
-                <span className="text-xs text-rose-700 bg-rose-50 px-2.5 py-1 rounded-md font-semibold">No encounters</span>
+                <button
+                  type="button"
+                  onClick={handleCreateQuickEncounter}
+                  disabled={isCreatingEncounter}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#006a61] hover:bg-[#00524b] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50"
+                >
+                  <PlusCircle className="w-3.5 h-3.5" />
+                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Encounter"}
+                </button>
               )}
             </div>
           </div>
@@ -1099,6 +1129,7 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
               })}
             </div>
           )}
+        </div>
         </div>
       </div>
     </ClinicalAppShell>

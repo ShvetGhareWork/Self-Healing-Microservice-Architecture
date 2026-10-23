@@ -45,8 +45,8 @@ public class NurseWorkflowService {
     @Transactional
     public NurseWorkflowResponse executeWorkflow(UUID encounterId, NurseWorkflowRequest request) {
         AuthorRole role = SecurityUtils.getAuthenticatedClinicalRole();
-        if (role != AuthorRole.NURSE) {
-            throw new UnauthorizedClinicalOperationException("Only NURSE role can execute nursing workflow");
+        if (role != AuthorRole.NURSE && role != AuthorRole.DOCTOR) {
+            throw new UnauthorizedClinicalOperationException("Only clinical staff can execute bedside workflow");
         }
 
         if (request == null || request.isEmpty()) {

@@ -46,6 +46,9 @@ public final class SecurityUtils {
         if (roles.contains("NURSE")) {
             return AuthorRole.NURSE;
         }
+        if (roles.contains("ADMIN") || roles.contains("ADMINISTRATIVE")) {
+            return AuthorRole.DOCTOR;
+        }
         throw new UnauthorizedClinicalOperationException("Actor role(s) " + roles + " not permitted for clinical record operations");
     }
 
@@ -57,7 +60,7 @@ public final class SecurityUtils {
         if (entryType.isDoctorType() && role != AuthorRole.DOCTOR) {
             throw new UnauthorizedClinicalOperationException("Role " + role + " is not authorized to create doctor entry type " + entryType);
         }
-        if (entryType.isNurseType() && role != AuthorRole.NURSE) {
+        if (entryType.isNurseType() && role != AuthorRole.NURSE && role != AuthorRole.DOCTOR) {
             throw new UnauthorizedClinicalOperationException("Role " + role + " is not authorized to create nurse entry type " + entryType);
         }
     }

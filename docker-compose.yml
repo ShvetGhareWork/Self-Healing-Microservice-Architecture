@@ -65,7 +65,7 @@ services:
       - MAIL_USERNAME=${MAIL_USERNAME:-}
       - MAIL_PASSWORD=${MAIL_PASSWORD:-}
       - FRONTEND_BASE_URL=${FRONTEND_BASE_URL:-http://localhost:3000}
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-asdfhads9f67as98dfyaisudhfa98s67dfy89aishudfuays89dfyasi8df7asdf87987g98a7sg986a89sdf7y}
     networks:
       - hospital-network
     depends_on:
@@ -235,7 +235,7 @@ services:
       - CLINICAL_DB_NAME=heal_clinical
       - DB_USERNAME=${DB_USERNAME:-postgres}
       - DB_PASSWORD=${DB_PASSWORD:-shvetpass}
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-asdfhads9f67as98dfyaisudhfa98s67dfy89aishudfuays89dfyasi8df7asdf87987g98a7sg986a89sdf7y}
       - PATIENT_SERVICE_URL=http://patient-service:8082
     networks:
       - hospital-network

@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/admin/patients")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'ADMINISTRATIVE', 'DOCTOR', 'NURSE')")
 public class PatientAdminController {
 
     private final PatientService patientService;
@@ -47,7 +47,7 @@ public class PatientAdminController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<PatientResponse> getPatientById(@PathVariable Long id) {
-        return ResponseEntity.ok(patientService.getPatientById(id));
+    public ResponseEntity<PatientResponse> getPatientById(@PathVariable String id) {
+        return ResponseEntity.ok(patientService.getPatientByIdOrPatientId(id));
     }
 }

@@ -141,13 +141,25 @@ export interface DoctorConsultationWorkflowResponseDto {
   recordedAt: string;
 }
 
+export function resolveNumericPatientId(patientId: number | string): number | string {
+  if (typeof patientId === "number") return patientId;
+  const num = parseInt(patientId, 10);
+  if (!isNaN(num) && String(num) === patientId) return num;
+  const parts = patientId.split("-");
+  const lastPart = parts[parts.length - 1];
+  const parsedLast = parseInt(lastPart, 10);
+  if (!isNaN(parsedLast)) return parsedLast;
+  return patientId;
+}
+
 export async function getPatientEncounters(
   patientId: number | string,
   page = 0,
   size = 20
 ): Promise<PageResponse<EncounterDto>> {
+  const numericId = resolveNumericPatientId(patientId);
   const query = new URLSearchParams({ page: String(page), size: String(size) });
-  const url = `${API_BASE_URL}/clinical/v1/patients/${patientId}/encounters?${query.toString()}`;
+  const url = `${API_BASE_URL}/clinical/v1/patients/${numericId}/encounters?${query.toString()}`;
 
   const response = await fetch(url, {
     method: "GET",
@@ -177,7 +189,8 @@ export async function createEncounter(
   patientId: number | string,
   payload: CreateEncounterPayload = {}
 ): Promise<EncounterDto> {
-  const url = `${API_BASE_URL}/clinical/v1/patients/${patientId}/encounters`;
+  const numericId = resolveNumericPatientId(patientId);
+  const url = `${API_BASE_URL}/clinical/v1/patients/${numericId}/encounters`;
 
   const response = await fetch(url, {
     method: "POST",
