@@ -1,5 +1,6 @@
-import ClinicalTerminal from "@/components/clinical/ClinicalTerminal";
+import ClinicalDashboardPage from "@/app/clinical/dashboard/page";
 
 export default function TerminalWorkspacePage() {
-  return <ClinicalTerminal />;
+  return <ClinicalDashboardPage />;
 }
+

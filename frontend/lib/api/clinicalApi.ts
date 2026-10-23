@@ -1,0 +1,516 @@
+import { API_BASE_URL } from "./config";
+
+function getAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem("token");
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+  }
+  return headers;
+}
+
+export interface AuthorDto {
+  userId: number;
+  staffId: string;
+  role: string | null;
+}
+
+export interface EncounterDto {
+  encounterId: string;
+  patientId: number;
+  externalReferences?: Record<string, unknown> | null;
+  createdAt: string;
+  createdBy: AuthorDto;
+}
+
+export interface ClinicalEntryDto {
+  entryId: string;
+  encounterId: string;
+  patientId: number;
+  type: string;
+  content: Record<string, unknown> | unknown;
+  author: AuthorDto;
+  recordedAt: string;
+  attestedAt?: string | null;
+  correctionRootEntryId?: string | null;
+  supersedesEntryId?: string | null;
+  correctionReason?: string | null;
+}
+
+export interface PageResponse<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface CreateEncounterPayload {
+  externalReferences?: Record<string, unknown>;
+}
+
+export interface CreateClinicalEntryPayload {
+  type: string;
+  content: Record<string, unknown>;
+}
+
+export interface CreateCorrectionPayload {
+  expectedHeadEntryId: string;
+  correctionReason: string;
+  content: Record<string, unknown>;
+}
+
+export interface PrescriptionItemDto {
+  prescriptionItemId?: string;
+  itemNumber?: number;
+  medicationDisplay: string;
+  catalogCode?: string;
+  doseValue: number;
+  doseUnit: string;
+  route: string;
+  frequency?: string;
+  duration?: string;
+}
+
+export interface PrescriptionPayload {
+  items: PrescriptionItemDto[];
+}
+
+export interface ClinicalOrderPayload {
+  orderKind?: "LAB" | "IMAGING" | "PROCEDURE";
+  requestedItem: string;
+  catalogCode?: string;
+  priority?: "ROUTINE" | "URGENT" | "STAT";
+  indication?: string;
+  details?: Record<string, unknown> | null;
+}
+
+export interface DoctorFlagResponsePayload {
+  flagEntryId?: string;
+  entryType?: string;
+  response: string;
+  instructions?: string;
+  plan?: string;
+  notes?: string;
+}
+
+export interface DoctorConsultationWorkflowPayload {
+  consultation?: {
+    chiefComplaint: string;
+    historyOfPresentIllness?: string;
+    relevantHistory?: string;
+  };
+  findings?: {
+    clinicalFindings: string;
+    examinationNotes?: string;
+  };
+  diagnosis?: {
+    diagnosis: string;
+    clinicalReasoning?: string;
+  };
+  differential?: {
+    diagnoses: string[];
+    reasoning?: string;
+  };
+  treatmentPlan?: {
+    plan: string;
+    instructions?: string;
+  };
+  soapNote?: {
+    subjective: string;
+    objective?: string;
+    assessment?: string;
+    plan?: string;
+  };
+  followUp?: {
+    instructions: string;
+    followUpDate?: string;
+    interval?: string;
+    precautions?: string;
+  };
+}
+
+export interface DoctorConsultationWorkflowResponseDto {
+  encounterId: string;
+  patientId: number;
+  entries: ClinicalEntryDto[];
+  recordedAt: string;
+}
+
+export function resolveNumericPatientId(patientId: number | string): number | string {
+  if (typeof patientId === "number") return patientId;
+  const num = parseInt(patientId, 10);
+  if (!isNaN(num) && String(num) === patientId) return num;
+  const parts = patientId.split("-");
+  const lastPart = parts[parts.length - 1];
+  const parsedLast = parseInt(lastPart, 10);
+  if (!isNaN(parsedLast)) return parsedLast;
+  return patientId;
+}
+
+export async function getPatientEncounters(
+  patientId: number | string,
+  page = 0,
+  size = 20
+): Promise<PageResponse<EncounterDto>> {
+  const numericId = resolveNumericPatientId(patientId);
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  const url = `${API_BASE_URL}/clinical/v1/patients/${numericId}/encounters?${query.toString()}`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: getAuthHeaders(),
+  });
+
+  if (response.status === 401) {
+    if (typeof window !== "undefined") {
+      window.location.href = "/clinical/login?error=session-expired";
+    }
+    throw new Error("Session expired. Please sign in again.");
+  }
+
+  if (!response.ok) {
+    let msg = `Failed to fetch patient encounters (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function createEncounter(
+  patientId: number | string,
+  payload: CreateEncounterPayload = {}
+): Promise<EncounterDto> {
+  const numericId = resolveNumericPatientId(patientId);
+  const url = `${API_BASE_URL}/clinical/v1/patients/${numericId}/encounters`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+
+  if (response.status === 401) {
+    if (typeof window !== "undefined") {
+      window.location.href = "/clinical/login?error=session-expired";
+    }
+    throw new Error("Session expired. Please sign in again.");
+  }
+
+  if (!response.ok) {
+    let msg = `Failed to create encounter (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function getEncounter(encounterId: string): Promise<EncounterDto> {
+  const url = `${API_BASE_URL}/clinical/v1/encounters/${encounterId}`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: getAuthHeaders(),
+  });
+
+  if (!response.ok) {
+    let msg = `Failed to fetch encounter (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function getEncounterTimeline(
+  encounterId: string,
+  page = 0,
+  size = 50
+): Promise<PageResponse<ClinicalEntryDto>> {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  const url = `${API_BASE_URL}/clinical/v1/encounters/${encounterId}/entries?${query.toString()}`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: getAuthHeaders(),
+  });
+
+  if (!response.ok) {
+    let msg = `Failed to fetch encounter timeline (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function createClinicalEntry(
+  encounterId: string,
+  payload: CreateClinicalEntryPayload
+): Promise<ClinicalEntryDto> {
+  const url = `${API_BASE_URL}/clinical/v1/encounters/${encounterId}/entries`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    let msg = `Failed to create clinical entry (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function createCorrection(
+  rootEntryId: string,
+  payload: CreateCorrectionPayload
+): Promise<ClinicalEntryDto> {
+  const url = `${API_BASE_URL}/clinical/v1/entries/${rootEntryId}/corrections`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    let msg = `Failed to append correction (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function getEncounterFlags(encounterId: string): Promise<ClinicalEntryDto[]> {
+  const url = `${API_BASE_URL}/clinical/v1/encounters/${encounterId}/flags`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: getAuthHeaders(),
+  });
+
+  if (!response.ok) {
+    let msg = `Failed to fetch encounter flags (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function respondToFlag(
+  encounterId: string,
+  flagEntryId: string,
+  payload: DoctorFlagResponsePayload
+): Promise<ClinicalEntryDto> {
+  const url = `${API_BASE_URL}/clinical/v1/encounters/${encounterId}/flags/${flagEntryId}/response`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    let msg = `Failed to respond to flag (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function getFlagResponses(
+  encounterId: string,
+  flagEntryId: string
+): Promise<ClinicalEntryDto[]> {
+  const url = `${API_BASE_URL}/clinical/v1/encounters/${encounterId}/flags/${flagEntryId}/responses`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: getAuthHeaders(),
+  });
+
+  if (!response.ok) {
+    let msg = `Failed to fetch flag responses (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function executeConsultationWorkflow(
+  encounterId: string,
+  payload: DoctorConsultationWorkflowPayload
+): Promise<DoctorConsultationWorkflowResponseDto> {
+  const url = `${API_BASE_URL}/clinical/v1/encounters/${encounterId}/consultation-workflow`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+
+  if (response.status === 401) {
+    if (typeof window !== "undefined") {
+      window.location.href = "/clinical/login?error=session-expired";
+    }
+    throw new Error("Session expired. Please sign in again.");
+  }
+
+  if (response.status === 403) {
+    throw new Error("Access forbidden. Only clinicians with the DOCTOR role may record an initial consultation.");
+  }
+
+  if (!response.ok) {
+    let msg = `Failed to record consultation workflow (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export interface VitalsMeasurementPayload {
+  measurementType: string;
+  numericValue: number;
+  unit: string;
+  observedAt?: string;
+}
+
+export interface MedicationAdministrationPayload {
+  medicationDisplay: string;
+  doseValue: number;
+  doseUnit: string;
+  route: string;
+  administeredAt?: string;
+  prescriptionItemId?: string;
+}
+
+export interface FluidIoPayload {
+  category: string;
+  amount: number;
+  unit: string;
+  recordedAt?: string;
+  notes?: string;
+}
+
+export interface IncidentPayload {
+  incidentType: string;
+  description: string;
+  occurredAt?: string;
+  severity?: string;
+}
+
+export interface HandoverPayload {
+  summary: string;
+  concerns?: string;
+  pendingActions?: string;
+}
+
+export interface FlagForDoctorPayload {
+  message: string;
+  priority?: "ROUTINE" | "URGENT" | "STAT" | string;
+  referencedEntryId?: string;
+}
+
+export interface NurseWorkflowRequestPayload {
+  vitals?: {
+    measurements: VitalsMeasurementPayload[];
+  };
+  medicationAdministration?: MedicationAdministrationPayload;
+  nursingNote?: {
+    note: string;
+  };
+  fluidIo?: FluidIoPayload;
+  incident?: IncidentPayload;
+  handover?: HandoverPayload;
+  flagForDoctor?: FlagForDoctorPayload;
+}
+
+export interface NurseWorkflowResponseDto {
+  encounterId: string;
+  patientId: number;
+  entries: ClinicalEntryDto[];
+  recordedAt: string;
+}
+
+export async function executeNursingWorkflow(
+  encounterId: string,
+  payload: NurseWorkflowRequestPayload
+): Promise<NurseWorkflowResponseDto> {
+  const url = `${API_BASE_URL}/clinical/v1/encounters/${encounterId}/nursing-workflow`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+
+  if (response.status === 401) {
+    if (typeof window !== "undefined") {
+      window.location.href = "/clinical/login?error=session-expired";
+    }
+    throw new Error("Session expired. Please sign in again.");
+  }
+
+  if (response.status === 403) {
+    throw new Error("Access forbidden. Only clinicians with the NURSE role may record nursing workflow activities.");
+  }
+
+  if (!response.ok) {
+    let msg = `Failed to record nursing workflow (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+
+

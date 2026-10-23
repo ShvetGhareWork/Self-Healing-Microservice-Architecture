@@ -148,6 +148,18 @@ public class PatientService {
         return mapToPatientResponse(patient);
     }
 
+    public PatientResponse getPatientByIdOrPatientId(String identifier) {
+        try {
+            Long numericId = Long.parseLong(identifier);
+            java.util.Optional<Patient> p = patientRepository.findById(numericId);
+            if (p.isPresent()) return mapToPatientResponse(p.get());
+        } catch (NumberFormatException ignored) {
+        }
+        Patient patient = patientRepository.findByPatientId(identifier)
+                .orElseThrow(() -> new IllegalArgumentException("Patient not found with ID: " + identifier));
+        return mapToPatientResponse(patient);
+    }
+
     public PatientResponse mapToPatientResponse(Patient patient) {
         Long doctorId = patient.getAttendingDoctor() != null ? patient.getAttendingDoctor().getId() : null;
         String doctorName = patient.getAttendingDoctor() != null ? patient.getAttendingDoctor().getFullName() : null;
