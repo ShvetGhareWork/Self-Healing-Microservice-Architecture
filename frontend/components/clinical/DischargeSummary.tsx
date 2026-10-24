@@ -254,7 +254,7 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
   const handleSubmitDischarge = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEncounterId) {
-      setErrorMessage("Please select a clinical encounter first.");
+      setErrorMessage("Please select a clinical visit first.");
       return;
     }
 
@@ -374,9 +374,9 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
               </div>
             </div>
 
-            {/* Encounter Selector */}
+            {/* Visit Selector */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium">Active Encounter:</span>
+              <span className="text-xs text-slate-500 font-medium">Active Visit:</span>
               {encounters.length > 0 ? (
                 <select
                   value={selectedEncounterId || ""}
@@ -385,7 +385,7 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
                 >
                   {encounters.map((enc, idx) => (
                     <option key={enc.encounterId} value={enc.encounterId}>
-                      Encounter #{idx + 1} ({formatDateTime(enc.createdAt)})
+                      Visit #{idx + 1} ({formatDateTime(enc.createdAt)})
                     </option>
                   ))}
                 </select>
@@ -397,7 +397,7 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#006a61] hover:bg-[#00524b] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
-                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Encounter"}
+                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Visit"}
                 </button>
               )}
             </div>
@@ -472,7 +472,7 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
                         onClick={handleImportRealDiagnoses}
                         className="text-[11px] text-[#006a61] hover:underline font-semibold flex items-center gap-1"
                       >
-                        <Sparkles className="w-3 h-3" /> Import encounter diagnoses
+                        <Sparkles className="w-3 h-3" /> Import visit diagnoses
                       </button>
                     )}
                   </div>
@@ -619,7 +619,7 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
                 <h4 className="font-bold text-xs text-[#0b1c30]">Episode Diagnoses ({recordedDiagnoses.length})</h4>
               </div>
               {recordedDiagnoses.length === 0 ? (
-                <p className="text-xs text-slate-400 italic">No previous diagnoses recorded in encounter.</p>
+                <p className="text-xs text-slate-400 italic">No previous diagnoses recorded in visit.</p>
               ) : (
                 <div className="space-y-2">
                   {recordedDiagnoses.map((d) => (
@@ -639,7 +639,7 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
                 <h4 className="font-bold text-xs text-[#0b1c30]">Active Orders ({recordedPrescriptions.length})</h4>
               </div>
               {recordedPrescriptions.length === 0 ? (
-                <p className="text-xs text-slate-400 italic">No prescription orders in this encounter.</p>
+                <p className="text-xs text-slate-400 italic">No prescription orders in this visit.</p>
               ) : (
                 <div className="space-y-2">
                   {recordedPrescriptions.map((p) => (
@@ -659,7 +659,7 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
                 <h4 className="font-bold text-xs text-[#0b1c30]">Diagnostics / Procedures ({recordedProcedures.length})</h4>
               </div>
               {recordedProcedures.length === 0 ? (
-                <p className="text-xs text-slate-400 italic">No procedures recorded in this encounter.</p>
+                <p className="text-xs text-slate-400 italic">No procedures recorded in this visit.</p>
               ) : (
                 <div className="space-y-2">
                   {recordedProcedures.map((proc) => (

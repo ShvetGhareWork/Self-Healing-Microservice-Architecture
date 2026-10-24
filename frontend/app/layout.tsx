@@ -16,9 +16,28 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "MediCore | Healthcare Infrastructure",
+  metadataBase: new URL("http://localhost:3000"),
+  title: {
+    default: "MediCore | Hospital Platform & Clinical Infrastructure",
+    template: "%s | MediCore Healthcare",
+  },
   description:
-      "A modern healthcare platform connecting patients, clinicians, departments and operations.",
+    "A mission-critical healthcare platform connecting patients, clinicians, departments, and bedside inpatient operations with real-time sync.",
+  keywords: [
+    "Healthcare",
+    "Clinical Station",
+    "Hospital Management",
+    "Inpatient Admissions",
+    "Electronic Medical Records",
+    "Pharmacy & Prescriptions",
+  ],
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: [{ url: "/icon.svg" }],
+  },
 };
 
 export default function RootLayout({

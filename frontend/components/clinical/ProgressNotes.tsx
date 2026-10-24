@@ -153,7 +153,7 @@ export default function ProgressNotes({ patientId }: ProgressNotesProps) {
   const handleSubmitSoapNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEncounterId) {
-      setErrorMessage("No active clinical encounter selected.");
+      setErrorMessage("No active clinical visit selected.");
       return;
     }
     if (!isDoctor) {
@@ -310,9 +310,9 @@ export default function ProgressNotes({ patientId }: ProgressNotesProps) {
               </div>
             </div>
 
-            {/* Encounter Selector */}
+            {/* Visit Selector */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium">Active Encounter:</span>
+              <span className="text-xs text-slate-500 font-medium">Active Visit:</span>
               {encounters.length > 0 ? (
                 <select
                   value={selectedEncounterId || ""}
@@ -321,7 +321,7 @@ export default function ProgressNotes({ patientId }: ProgressNotesProps) {
                 >
                   {encounters.map((enc, idx) => (
                     <option key={enc.encounterId} value={enc.encounterId}>
-                      Encounter #{idx + 1} ({formatDateTime(enc.createdAt)})
+                      Visit #{idx + 1} ({formatDateTime(enc.createdAt)})
                     </option>
                   ))}
                 </select>
@@ -333,7 +333,7 @@ export default function ProgressNotes({ patientId }: ProgressNotesProps) {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#006a61] hover:bg-[#00524b] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
-                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Encounter"}
+                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Visit"}
                 </button>
               )}
             </div>
@@ -499,7 +499,7 @@ export default function ProgressNotes({ patientId }: ProgressNotesProps) {
           {notesEntries.length === 0 ? (
             <div className="p-8 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200 space-y-2">
               <Activity className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-xs font-semibold">No progress notes recorded for this encounter yet.</p>
+              <p className="text-xs font-semibold">No progress notes recorded for this visit yet.</p>
             </div>
           ) : (
             <div className="space-y-4">

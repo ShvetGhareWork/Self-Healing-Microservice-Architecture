@@ -13,6 +13,9 @@ import {
   ClinicalEntryDto,
   NurseWorkflowRequestPayload,
   VitalsMeasurementPayload,
+  getMedicineById,
+  searchMedicines,
+  MedicineDetail,
 } from "@/lib/api/clinicalApi";
 import ClinicalAppShell from "./ClinicalAppShell";
 import PatientWorkspaceTabBar from "./PatientWorkspaceTabBar";
@@ -86,6 +89,8 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
   const [medDoseValue, setMedDoseValue] = useState<string>("");
   const [medDoseUnit, setMedDoseUnit] = useState<string>("mg");
   const [medRoute, setMedRoute] = useState<string>("ORAL");
+  const [selectedMedSafetyInfo, setSelectedMedSafetyInfo] = useState<MedicineDetail | null>(null);
+  const [isLoadingSafetyInfo, setIsLoadingSafetyInfo] = useState<boolean>(false);
 
   // --- 3. Nursing Note State ---
   const [nursingNote, setNursingNote] = useState<string>("");
@@ -190,6 +195,7 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
     const items: Array<{
       prescriptionItemId?: string;
       medicationDisplay: string;
+      catalogCode?: string;
       doseValue: number;
       doseUnit: string;
       route: string;
@@ -205,6 +211,7 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
           items.push({
             prescriptionItemId: it.prescriptionItemId ? String(it.prescriptionItemId) : undefined,
             medicationDisplay: String(it.medicationDisplay || "Medication"),
+            catalogCode: it.catalogCode ? String(it.catalogCode) : undefined,
             doseValue: Number(it.doseValue || 0),
             doseUnit: String(it.doseUnit || "mg"),
             route: String(it.route || "ORAL"),
@@ -220,7 +227,7 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
   }, [timelineEntries]);
 
   // Auto-fill administration form when selecting prescription item
-  const handleSelectRxItem = (itemId: string) => {
+  const handleSelectRxItem = async (itemId: string) => {
     setSelectedPrescriptionItemId(itemId);
     const found = activePrescriptionItems.find((it) => it.prescriptionItemId === itemId);
     if (found) {
@@ -228,6 +235,34 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
       setMedDoseValue(String(found.doseValue));
       setMedDoseUnit(found.doseUnit);
       setMedRoute(found.route);
+
+      // Fetch clinical knowledge / side effects
+      setIsLoadingSafetyInfo(true);
+      try {
+        if (found.catalogCode && found.catalogCode.startsWith("MED-")) {
+          const medId = parseInt(found.catalogCode.replace("MED-", ""), 10);
+          if (!isNaN(medId)) {
+            const detail = await getMedicineById(medId);
+            setSelectedMedSafetyInfo(detail);
+            return;
+          }
+        }
+        // Fallback search by medication name
+        const matches = await searchMedicines(found.medicationDisplay, 1);
+        if (matches.length > 0) {
+          const detail = await getMedicineById(matches[0].medicineId);
+          setSelectedMedSafetyInfo(detail);
+        } else {
+          setSelectedMedSafetyInfo(null);
+        }
+      } catch (err) {
+        console.error("Failed to load medication safety info:", err);
+        setSelectedMedSafetyInfo(null);
+      } finally {
+        setIsLoadingSafetyInfo(false);
+      }
+    } else {
+      setSelectedMedSafetyInfo(null);
     }
   };
 
@@ -265,7 +300,7 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
   const handleSubmitNursingActivity = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEncounterId) {
-      setErrorMessage("No active clinical encounter selected.");
+      setErrorMessage("No active clinical visit selected.");
       return;
     }
     if (!isNurse) {
@@ -491,9 +526,9 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
               </div>
             </div>
 
-            {/* Encounter Selector */}
+            {/* Visit Selector */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium">Active Encounter:</span>
+              <span className="text-xs text-slate-500 font-medium">Active Visit:</span>
               {encounters.length > 0 ? (
                 <select
                   value={selectedEncounterId || ""}
@@ -502,7 +537,7 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
                 >
                   {encounters.map((enc, idx) => (
                     <option key={enc.encounterId} value={enc.encounterId}>
-                      Encounter #{idx + 1} ({formatDateTime(enc.createdAt)})
+                      Visit #{idx + 1} ({formatDateTime(enc.createdAt)})
                     </option>
                   ))}
                 </select>
@@ -514,7 +549,7 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#006a61] hover:bg-[#00524b] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
-                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Encounter"}
+                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Visit"}
                 </button>
               )}
             </div>
@@ -780,6 +815,63 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
                     </select>
                   </div>
                 </div>
+
+                {/* Clinical Safety & Side-Effect Advisory */}
+                {isLoadingSafetyInfo && (
+                  <div className="p-3 bg-teal-50/60 border border-teal-100 rounded-xl text-xs text-teal-800 flex items-center gap-2">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-teal-600" />
+                    <span>Retrieving verified pharmacological safety data...</span>
+                  </div>
+                )}
+
+                {selectedMedSafetyInfo && !isLoadingSafetyInfo && (
+                  <div className="p-3.5 bg-gradient-to-r from-teal-50/80 to-emerald-50/80 border border-teal-200/80 rounded-xl space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 font-bold text-teal-900">
+                        <Pill className="w-4 h-4 text-teal-700" />
+                        <span>Clinical Safety Profile: {selectedMedSafetyInfo.name}</span>
+                      </div>
+                      {selectedMedSafetyInfo.habitForming && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200 flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3 text-amber-700" /> Controlled Substance
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-700">
+                      <div>
+                        <span className="font-semibold text-slate-900">Active Salt / Composition:</span>{" "}
+                        <span className="text-slate-600">
+                          {selectedMedSafetyInfo.shortComposition1 || "Standard compound"}
+                          {selectedMedSafetyInfo.shortComposition2 ? ` + ${selectedMedSafetyInfo.shortComposition2}` : ""}
+                        </span>
+                      </div>
+                      {selectedMedSafetyInfo.manufacturerName && (
+                        <div>
+                          <span className="font-semibold text-slate-900">Manufacturer:</span>{" "}
+                          <span className="text-slate-600">{selectedMedSafetyInfo.manufacturerName}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {selectedMedSafetyInfo.sideEffects && (
+                      <div className="bg-white/80 p-2.5 rounded-lg border border-teal-100">
+                        <span className="font-bold text-rose-800 flex items-center gap-1 mb-0.5">
+                          <AlertCircle className="w-3 h-3 text-rose-600" /> Watch for Side Effects / Adverse Reactions:
+                        </span>
+                        <p className="text-slate-700 text-[11px] leading-relaxed">
+                          {selectedMedSafetyInfo.sideEffects}
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedMedSafetyInfo.uses && selectedMedSafetyInfo.uses.length > 0 && (
+                      <div className="text-[11px] text-teal-900">
+                        <span className="font-semibold">Indicated For:</span> {selectedMedSafetyInfo.uses.join(" • ")}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1035,7 +1127,7 @@ export default function NurseWorkspace({ patientId }: NurseWorkspaceProps) {
               <h3 className="font-bold text-sm text-[#0b1c30]">
                 Bedside Nursing Entries Stream ({nursingEntries.length})
               </h3>
-              <p className="text-xs text-slate-500">Chronological nursing activities recorded for this encounter</p>
+              <p className="text-xs text-slate-500">Chronological nursing activities recorded for this visit</p>
             </div>
 
             {/* Filter buttons */}

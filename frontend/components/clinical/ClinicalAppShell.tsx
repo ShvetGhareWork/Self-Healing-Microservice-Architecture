@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { getUserProfile, clearAuthSession, UserProfile } from "@/lib/auth";
 import InactivityLogout from "./InactivityLogout";
@@ -77,9 +78,10 @@ export default function ClinicalAppShell({
       <div className="flex flex-col">
         {/* Logo Header */}
         <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
-          <div
-            onClick={() => navigateTo("/clinical/dashboard")}
+          <Link
+            href="/"
             className="flex items-center gap-3 cursor-pointer hover:opacity-90 transition-opacity"
+            aria-label="Return to Homepage"
           >
             <div className="w-8 h-8 bg-teal-600 rounded-lg flex items-center justify-center font-bold text-white shadow-sm shrink-0">
               M
@@ -92,7 +94,7 @@ export default function ClinicalAppShell({
                 CLINICAL TERMINAL
               </span>
             </div>
-          </div>
+          </Link>
           <button
             onClick={() => setIsMobileMenuOpen(false)}
             className="text-slate-400 hover:text-white p-1 lg:hidden cursor-pointer rounded-lg hover:bg-slate-800/60 transition-colors"

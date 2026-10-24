@@ -512,5 +512,72 @@ export async function executeNursingWorkflow(
   return response.json();
 }
 
+export interface MedicineSearchResult {
+  medicineId: number;
+  name: string;
+  price?: number;
+  isDiscontinued: boolean;
+  manufacturerName?: string;
+  type?: string;
+  packSizeLabel?: string;
+  shortComposition1?: string;
+  shortComposition2?: string;
+  therapeuticClass?: string;
+  actionClass?: string;
+  habitForming: boolean;
+}
+
+export interface MedicineDetail extends MedicineSearchResult {
+  substitutes: string[];
+  sideEffects?: string;
+  uses: string[];
+  chemicalClass?: string;
+}
+
+export async function searchMedicines(
+  query: string,
+  limit: number = 20
+): Promise<MedicineSearchResult[]> {
+  if (!query || query.trim().length < 2) {
+    return [];
+  }
+
+  const url = `${API_BASE_URL}/clinical/v1/medicines?q=${encodeURIComponent(query.trim())}&limit=${limit}`;
+  const response = await fetch(url, {
+    method: "GET",
+    headers: getAuthHeaders(),
+  });
+
+  if (!response.ok) {
+    let msg = `Failed to search medicines (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function getMedicineById(medicineId: number): Promise<MedicineDetail> {
+  const url = `${API_BASE_URL}/clinical/v1/medicines/${medicineId}`;
+  const response = await fetch(url, {
+    method: "GET",
+    headers: getAuthHeaders(),
+  });
+
+  if (!response.ok) {
+    let msg = `Failed to get medicine details (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
 
 

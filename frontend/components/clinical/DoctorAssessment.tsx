@@ -38,6 +38,12 @@ import {
   Check,
   Stethoscope
 } from "lucide-react";
+import {
+  parseEntryContent,
+  highlightClinicalTerms,
+  ClinicalFormattedText,
+  ClinicalSectionRow,
+} from "./ClinicalTextFormatter";
 
 interface DoctorAssessmentProps {
   patientId: string | number;
@@ -159,7 +165,7 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
   const handleSubmitAssessment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEncounterId) {
-      setErrorMessage("No active clinical encounter selected. Please select or create an encounter first.");
+      setErrorMessage("No active clinical visit selected. Please select or create a visit first.");
       return;
     }
     if (!isDoctor) {
@@ -327,9 +333,9 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
               </div>
             </div>
 
-            {/* Encounter Selector */}
+            {/* Visit Selector */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium">Active Encounter:</span>
+              <span className="text-xs text-slate-500 font-medium">Active Visit:</span>
               {encounters.length > 0 ? (
                 <select
                   value={selectedEncounterId || ""}
@@ -338,7 +344,7 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                 >
                   {encounters.map((enc, idx) => (
                     <option key={enc.encounterId} value={enc.encounterId}>
-                      Encounter #{idx + 1} ({formatDateTime(enc.createdAt)})
+                      Visit #{idx + 1} ({formatDateTime(enc.createdAt)})
                     </option>
                   ))}
                 </select>
@@ -350,7 +356,7 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#006a61] hover:bg-[#00524b] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
-                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Encounter"}
+                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Visit"}
                 </button>
               )}
             </div>
@@ -669,13 +675,13 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
               <History className="w-4 h-4 text-[#006a61]" />
               <h3 className="font-bold text-sm text-[#0b1c30]">
-                Attested Assessment Entries in this Encounter ({pastAssessmentEntries.length})
+                Attested Assessment Entries in this Visit ({pastAssessmentEntries.length})
               </h3>
             </div>
 
             <div className="space-y-3">
               {pastAssessmentEntries.map((entry) => {
-                const content = typeof entry.content === "object" && entry.content !== null ? (entry.content as Record<string, unknown>) : {};
+                const content = parseEntryContent(entry.content);
 
                 return (
                   <div
@@ -696,11 +702,116 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                       </span>
                     </div>
 
-                    <div className="text-slate-700 leading-relaxed pt-1">
-                      {Boolean(content.chiefComplaint) && <div><strong>Chief Complaint:</strong> {String(content.chiefComplaint)}</div>}
-                      {Boolean(content.diagnosis) && <div><strong>Diagnosis:</strong> {String(content.diagnosis)}</div>}
-                      {Boolean(content.plan) && <div><strong>Plan:</strong> {String(content.plan)}</div>}
-                      {Boolean(content.clinicalFindings) && <div><strong>Findings:</strong> {String(content.clinicalFindings)}</div>}
+                    <div className="text-slate-700 leading-relaxed pt-1 space-y-2.5">
+                      {/* CONSULTATION */}
+                      {Boolean(content.chiefComplaint) && (
+                        <ClinicalSectionRow label="Chief Complaint" badgeColor="teal">
+                          <ClinicalFormattedText text={String(content.chiefComplaint)} />
+                        </ClinicalSectionRow>
+                      )}
+                      {Boolean(content.historyOfPresentIllness) && (
+                        <ClinicalSectionRow label="HPI" badgeColor="slate">
+                          <ClinicalFormattedText text={String(content.historyOfPresentIllness)} />
+                        </ClinicalSectionRow>
+                      )}
+                      {Boolean(content.relevantHistory) && (
+                        <ClinicalSectionRow label="History" badgeColor="slate">
+                          <ClinicalFormattedText text={String(content.relevantHistory)} />
+                        </ClinicalSectionRow>
+                      )}
+
+                      {/* FINDINGS */}
+                      {Boolean(content.clinicalFindings) && (
+                        <ClinicalSectionRow label="Findings" badgeColor="teal">
+                          <ClinicalFormattedText text={String(content.clinicalFindings)} />
+                        </ClinicalSectionRow>
+                      )}
+                      {Boolean(content.examinationNotes) && (
+                        <ClinicalSectionRow label="Exam Notes" badgeColor="teal">
+                          <ClinicalFormattedText text={String(content.examinationNotes)} />
+                        </ClinicalSectionRow>
+                      )}
+
+                      {/* DIAGNOSIS */}
+                      {Boolean(content.diagnosis) && (
+                        <ClinicalSectionRow label="Diagnosis" badgeColor="teal">
+                          <div className="font-bold text-[#006a61] text-xs">
+                            {highlightClinicalTerms(String(content.diagnosis))}
+                          </div>
+                        </ClinicalSectionRow>
+                      )}
+                      {Boolean(content.clinicalReasoning) && (
+                        <ClinicalSectionRow label="Reasoning" badgeColor="slate">
+                          <ClinicalFormattedText text={String(content.clinicalReasoning)} />
+                        </ClinicalSectionRow>
+                      )}
+
+                      {/* DIFFERENTIAL */}
+                      {Boolean(content.diagnoses) && (
+                        <ClinicalSectionRow label="Differential" badgeColor="amber">
+                          {Array.isArray(content.diagnoses) ? (
+                            <ul className="space-y-1">
+                              {content.diagnoses.map((diag: any, idx: number) => (
+                                <li key={idx} className="flex items-start gap-2 text-xs text-amber-950">
+                                  <span className="w-4 h-4 rounded bg-white border border-amber-300 text-amber-800 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
+                                    {idx + 1}
+                                  </span>
+                                  <span className="flex-1">{highlightClinicalTerms(String(diag))}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <ClinicalFormattedText text={String(content.diagnoses)} ordered />
+                          )}
+                        </ClinicalSectionRow>
+                      )}
+                      {Boolean(content.reasoning) && (
+                        <ClinicalSectionRow label="Rationale" badgeColor="slate">
+                          <ClinicalFormattedText text={String(content.reasoning)} />
+                        </ClinicalSectionRow>
+                      )}
+
+                      {/* TREATMENT_PLAN */}
+                      {Boolean(content.plan) && (
+                        <ClinicalSectionRow label="Management Plan" badgeColor="emerald">
+                          <ClinicalFormattedText text={String(content.plan)} ordered />
+                        </ClinicalSectionRow>
+                      )}
+                      {Boolean(content.instructions && entry.type === "TREATMENT_PLAN") && (
+                        <ClinicalSectionRow label="Instructions" badgeColor="emerald">
+                          <ClinicalFormattedText text={String(content.instructions)} />
+                        </ClinicalSectionRow>
+                      )}
+
+                      {/* FOLLOW_UP */}
+                      {Boolean(content.instructions && entry.type === "FOLLOW_UP") && (
+                        <ClinicalSectionRow label="Follow-Up" badgeColor="sky">
+                          <ClinicalFormattedText text={String(content.instructions)} />
+                        </ClinicalSectionRow>
+                      )}
+                      {Boolean(content.interval) && (
+                        <div className="text-[11px] text-slate-600 flex items-center gap-1.5 pl-1">
+                          <span className="font-semibold text-slate-500">Interval:</span>
+                          <span className="font-bold text-sky-950">{String(content.interval)}</span>
+                        </div>
+                      )}
+                      {Boolean(content.precautions) && (
+                        <div className="bg-amber-50/80 p-2.5 rounded-lg border border-amber-200 text-xs text-amber-900 mt-1">
+                          <span className="font-bold block mb-0.5 text-amber-950">Precautions:</span>
+                          <ClinicalFormattedText text={String(content.precautions)} />
+                        </div>
+                      )}
+                      {Boolean(content.followUpDate) && (
+                        <div className="text-[11px] text-slate-600 flex items-center gap-1.5 pl-1">
+                          <span className="font-semibold text-slate-500">Date:</span>
+                          <span className="font-bold text-slate-800">{String(content.followUpDate)}</span>
+                        </div>
+                      )}
+
+                      {/* Generic fallback note */}
+                      {Boolean(content.note && !content.chiefComplaint && !content.diagnosis && !content.plan && !content.clinicalFindings) && (
+                        <ClinicalFormattedText text={String(content.note)} />
+                      )}
                     </div>
                   </div>
                 );

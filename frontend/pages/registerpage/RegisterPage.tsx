@@ -1,20 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-    HeartPulse,
-    Shield,
-    RefreshCw,
-    User,
-    Phone,
-    Mail,
-    Lock,
     Eye,
-    CheckCircle2,
-    Circle,
     ArrowRight,
-    GitBranchPlusIcon,
 } from "lucide-react";
 
 import { API_BASE_URL } from "@/lib/api/config";
@@ -72,46 +63,44 @@ export default function RegisterPage() {
     return (
         <div className="h-screen w-full overflow-hidden flex flex-col lg:flex-row font-sans text-slate-900 bg-white">
             {/* Left Panel - Branding & Information */}
-            <div className="w-full lg:w-[45%] h-[10vh] lg:h-full bg-gradient-to-br from-blue-50 via-blue-100/60 to-cyan-100 p-4 lg:p-12 flex flex-row lg:flex-col justify-between items-center lg:items-start border-b lg:border-b-0 lg:border-r border-blue-200/50">
-                <div className="flex items-center gap-2">
-                    <HeartPulse className="w-5 h-5 lg:w-6 lg:h-6 text-slate-900"/>
-                    <span className="text-lg lg:text-xl font-bold tracking-tight">
-            MediCore
-          </span>
-                </div>
+            <div className="w-full lg:w-[45%] h-[10vh] lg:h-full bg-[#f8fafc] p-4 lg:p-12 flex flex-row lg:flex-col justify-between items-center lg:items-start border-b lg:border-b-0 lg:border-r border-slate-200">
+                <Link href="/" className="flex items-center gap-2 hover:opacity-85 transition-opacity cursor-pointer" aria-label="Return to Homepage">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#0f172a] text-white">
+                        <span className="text-sm font-bold">M</span>
+                    </div>
+                    <span className="text-lg lg:text-xl font-bold tracking-tight text-[#0f172a]">
+                        MediCore
+                    </span>
+                </Link>
 
                 {/* Hidden on mobile to save vertical space */}
                 <div className="hidden lg:block space-y-6 w-full max-w-md">
-                    <h1 className="text-3xl lg:text-4xl font-bold tracking-tight leading-tight">
+                    <h1 className="text-3xl lg:text-4xl font-bold tracking-tight leading-tight text-[#0f172a]">
                         Modern Healthcare Infrastructure
                     </h1>
-                    <p className="text-slate-600 text-sm leading-relaxed">
+                    <p className="text-slate-500 text-sm leading-relaxed">
                         Connecting patients, doctors, departments, and hospital operations
                         through one secure platform.
                     </p>
 
-                    <div className="space-y-4 pt-2">
-                        <div className="flex items-center gap-4">
-                            <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center shadow-sm">
-                                <Shield className="w-4 h-4 text-emerald-600"/>
-                            </div>
-                            <span className="text-sm font-semibold text-slate-700">
-                Enterprise-grade Security
-              </span>
+                    <div className="space-y-3 pt-2">
+                        <div className="flex items-start gap-3">
+                            <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-[#0f766e] shrink-0 mt-2"></span>
+                            <span className="text-sm text-slate-600">
+                                Role-based access control and encrypted storage keep patient data secure.
+                            </span>
                         </div>
-                        <div className="flex items-center gap-4">
-                            <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center shadow-sm">
-                                <RefreshCw className="w-4 h-4 text-emerald-600"/>
-                            </div>
-                            <span className="text-sm font-semibold text-slate-700">
-                Real-time Data Sync
-              </span>
+                        <div className="flex items-start gap-3">
+                            <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-[#0f766e] shrink-0 mt-2"></span>
+                            <span className="text-sm text-slate-600">
+                                Records sync instantly across all wards and care teams.
+                            </span>
                         </div>
                     </div>
                 </div>
 
-                <div className="hidden lg:block text-[11px] text-slate-500 font-medium">
-                    © 2024 MediCore Systems Inc.
+                <div className="hidden lg:block text-[11px] text-slate-400 font-medium">
+                    © {new Date().getFullYear()} MediCore Systems Inc.
                 </div>
             </div>
 
@@ -139,16 +128,13 @@ export default function RegisterPage() {
                             <label className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
                                 Full Name
                             </label>
-                            <div className="relative">
-                                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"/>
-                                <input
-                                    type="text"
-                                    name="fullName"
-                                    placeholder="Enter your full name"
-                                    className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all placeholder:text-slate-400"
-                                    required
-                                />
-                            </div>
+                            <input
+                                type="text"
+                                name="fullName"
+                                placeholder="Your full name"
+                                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all placeholder:text-slate-400"
+                                required
+                            />
                         </div>
 
                         {/* Contact Number */}
@@ -156,16 +142,13 @@ export default function RegisterPage() {
                             <label className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
                                 Contact Number
                             </label>
-                            <div className="relative">
-                                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"/>
-                                <input
-                                    type="tel"
-                                    name="contactNumber"
-                                    placeholder="Enter your contact number"
-                                    className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all placeholder:text-slate-400"
-                                    required
-                                />
-                            </div>
+                            <input
+                                type="tel"
+                                name="contactNumber"
+                                placeholder="Your phone number"
+                                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all placeholder:text-slate-400"
+                                required
+                            />
                         </div>
 
                         {/* Email */}
@@ -173,16 +156,13 @@ export default function RegisterPage() {
                             <label className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
                                 Email Address
                             </label>
-                            <div className="relative">
-                                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"/>
-                                <input
-                                    type="email"
-                                    name="email"
-                                    placeholder="Enter your email address"
-                                    className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all placeholder:text-slate-400"
-                                    required
-                                />
-                            </div>
+                            <input
+                                type="email"
+                                name="email"
+                                placeholder="your@email.com"
+                                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all placeholder:text-slate-400"
+                                required
+                            />
                         </div>
 
                         {/* Password */}
@@ -191,38 +171,23 @@ export default function RegisterPage() {
                                 Password
                             </label>
                             <div className="relative">
-                                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"/>
                                 <input
                                     type={showPassword ? "text" : "password"}
                                     name="password"
                                     placeholder="Create a strong password"
-                                    className="w-full pl-9 pr-9 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all placeholder:text-slate-400"
+                                    className="w-full pl-3 pr-9 py-2.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all placeholder:text-slate-400"
                                     required
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
                                     <Eye className="w-4 h-4"/>
                                 </button>
                             </div>
-
-                            {/* Password Requirements */}
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
-                                <div className="flex items-center gap-1 text-[10px] text-slate-600 font-medium">
-                                    <CheckCircle2 className="w-3 h-3 text-slate-900"/> 8+ chars
-                                </div>
-                                <div className="flex items-center gap-1 text-[10px] text-slate-600 font-medium">
-                                    <CheckCircle2 className="w-3 h-3 text-slate-900"/> Uppercase
-                                </div>
-                                <div className="flex items-center gap-1 text-[10px] text-slate-600 font-medium">
-                                    <Circle className="w-3 h-3 text-slate-400"/> Number
-                                </div>
-                                <div className="flex items-center gap-1 text-[10px] text-slate-600 font-medium">
-                                    <Circle className="w-3 h-3 text-slate-400"/> Special
-                                </div>
-                            </div>
+                            <p className="text-[10px] text-slate-400 pt-0.5">Minimum 8 characters, one uppercase, one number.</p>
                         </div>
 
                         {/* Terms Checkbox */}
@@ -239,13 +204,13 @@ export default function RegisterPage() {
                                 className="text-[11px] sm:text-xs text-slate-600 leading-snug"
                             >
                                 I agree to the{" "}
-                                <a href="#" className="font-semibold text-slate-900 hover:underline">
+                                <Link href="/" className="font-semibold text-slate-900 hover:underline">
                                     Terms of Service
-                                </a>{" "}
+                                </Link>{" "}
                                 and{" "}
-                                <a href="#" className="font-semibold text-slate-900 hover:underline">
+                                <Link href="/" className="font-semibold text-slate-900 hover:underline">
                                     Privacy Policy
-                                </a>
+                                </Link>
                                 .
                             </label>
                         </div>
@@ -307,10 +272,10 @@ export default function RegisterPage() {
                                 type="button"
                                 className="flex items-center justify-center gap-2 px-3 py-2 border border-slate-300 rounded-lg bg-white hover:bg-slate-50 transition-colors cursor-pointer"
                             >
-                                <GitBranchPlusIcon className="w-3.5 h-3.5 text-slate-900"/>
-                                <span className="text-xs font-semibold text-slate-700">
-                  GitHub
-                </span>
+                                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+                                </svg>
+                                <span className="text-xs font-semibold text-slate-700">GitHub</span>
                             </button>
                         </div>
                     </div>

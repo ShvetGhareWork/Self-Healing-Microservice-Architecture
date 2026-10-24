@@ -12,7 +12,9 @@ import {
   EncounterDto,
   ClinicalEntryDto,
   PrescriptionItemDto,
+  MedicineSearchResult,
 } from "@/lib/api/clinicalApi";
+import MedicineSearchAutocomplete from "./MedicineSearchAutocomplete";
 import ClinicalAppShell from "./ClinicalAppShell";
 import PatientWorkspaceTabBar from "./PatientWorkspaceTabBar";
 import InactivityLogout from "./InactivityLogout";
@@ -198,11 +200,30 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
     });
   };
 
+  const handleSelectCatalogMedicine = (
+    index: number,
+    med: MedicineSearchResult,
+    inferred: { route: string; doseValue: string; doseUnit: string; catalogCode: string }
+  ) => {
+    setRxItems((prev) => {
+      const copy = [...prev];
+      copy[index] = {
+        ...copy[index],
+        medicationDisplay: med.name,
+        catalogCode: inferred.catalogCode,
+        route: inferred.route || copy[index].route,
+        doseValue: inferred.doseValue || copy[index].doseValue,
+        doseUnit: inferred.doseUnit || copy[index].doseUnit,
+      };
+      return copy;
+    });
+  };
+
   // Submit Prescription
   const handleSubmitPrescription = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEncounterId) {
-      setErrorMessage("No active clinical encounter selected.");
+      setErrorMessage("No active clinical visit selected.");
       return;
     }
     if (!isDoctor) {
@@ -284,7 +305,7 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
   const handleSubmitDiagnostic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEncounterId) {
-      setErrorMessage("No active clinical encounter selected.");
+      setErrorMessage("No active clinical visit selected.");
       return;
     }
     if (!isDoctor) {
@@ -397,9 +418,9 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
               </div>
             </div>
 
-            {/* Encounter Selector */}
+            {/* Visit Selector */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium">Active Encounter:</span>
+              <span className="text-xs text-slate-500 font-medium">Active Visit:</span>
               {encounters.length > 0 ? (
                 <select
                   value={selectedEncounterId || ""}
@@ -408,7 +429,7 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
                 >
                   {encounters.map((enc, idx) => (
                     <option key={enc.encounterId} value={enc.encounterId}>
-                      Encounter #{idx + 1} ({formatDateTime(enc.createdAt)})
+                      Visit #{idx + 1} ({formatDateTime(enc.createdAt)})
                     </option>
                   ))}
                 </select>
@@ -420,7 +441,7 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#006a61] hover:bg-[#00524b] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
-                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Encounter"}
+                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Visit"}
                 </button>
               )}
             </div>
@@ -534,14 +555,12 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
                         <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
                           Medication Name <span className="text-rose-500">*</span>
                         </label>
-                        <input
-                          type="text"
-                          placeholder="e.g. Amoxicillin / Clavulanate"
+                        <MedicineSearchAutocomplete
                           value={item.medicationDisplay}
-                          onChange={(e) => handleUpdateRxItem(idx, "medicationDisplay", e.target.value)}
+                          onChange={(val) => handleUpdateRxItem(idx, "medicationDisplay", val)}
+                          onSelectMedicine={(med, inferred) => handleSelectCatalogMedicine(idx, med, inferred)}
                           disabled={!isDoctor || isSubmitting}
-                          required
-                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#006a61]"
+                          placeholder="Search medicine (e.g. Augmentin, Allegra, Paracetamol)..."
                         />
                       </div>
                       <div>
@@ -746,7 +765,7 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
               <h3 className="font-bold text-sm text-[#0b1c30]">
                 Active Orders History ({ordersEntries.length})
               </h3>
-              <p className="text-xs text-slate-500">Authorized orders and requisitions for this encounter</p>
+              <p className="text-xs text-slate-500">Authorized orders and requisitions for this visit</p>
             </div>
 
             {/* Filter buttons */}

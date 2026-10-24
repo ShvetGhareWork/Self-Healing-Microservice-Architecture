@@ -43,6 +43,12 @@ import {
   Check,
   Bed
 } from "lucide-react";
+import {
+  parseEntryContent,
+  highlightClinicalTerms,
+  ClinicalFormattedText,
+  ClinicalSectionRow,
+} from "./ClinicalTextFormatter";
 
 interface PatientOverviewProps {
   patientId: string | number;
@@ -416,9 +422,9 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Layers className="w-4 h-4 text-[#006a61]" />
-              <h3 className="font-bold text-sm text-[#0b1c30]">Clinical Encounters</h3>
+              <h3 className="font-bold text-sm text-[#0b1c30]">Clinical Visits</h3>
               <span className="text-[11px] font-mono text-[#006a61] bg-[#eff4ff] px-2 py-0.5 rounded font-bold">
-                {encounters.length} Episode{encounters.length === 1 ? "" : "s"}
+                {encounters.length} Visit{encounters.length === 1 ? "" : "s"}
               </span>
             </div>
 
@@ -427,14 +433,14 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
                 onClick={() => setIsNewEncounterModalOpen(true)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#006a61] hover:bg-[#005a52] text-white font-semibold text-xs shadow-xs transition-all"
               >
-                <PlusCircle className="w-3.5 h-3.5" /> Start New Encounter
+                <PlusCircle className="w-3.5 h-3.5" /> Start New Visit
               </button>
 
               <button
                 onClick={loadEncounters}
                 disabled={isLoadingEncounters}
                 className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-all disabled:opacity-50"
-                title="Refresh Encounters"
+                title="Refresh Visits"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isLoadingEncounters ? "animate-spin text-[#006a61]" : ""}`} />
               </button>
@@ -457,15 +463,15 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
               <div className="w-12 h-12 rounded-xl bg-[#eff4ff] text-[#006a61] mx-auto flex items-center justify-center">
                 <History className="w-6 h-6" />
               </div>
-              <h4 className="text-sm font-bold text-[#0b1c30]">No Clinical Encounters on Record</h4>
+              <h4 className="text-sm font-bold text-[#0b1c30]">No Clinical Visits on Record</h4>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                This patient does not have an active bedside clinical encounter in Clinical Service yet. Start an encounter to begin documenting care, recording vitals, and authoring notes.
+                This patient does not have an active bedside clinical visit on record yet. Start a visit to begin documenting care, recording vitals, and authoring notes.
               </p>
               <button
                 onClick={() => setIsNewEncounterModalOpen(true)}
                 className="px-4 py-2 rounded-xl bg-[#006a61] hover:bg-[#005a52] text-white font-semibold text-xs shadow-xs transition-all"
               >
-                Initialize Clinical Encounter
+                Start Clinical Visit
               </button>
             </div>
           ) : (
@@ -488,7 +494,7 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
                     <div className={`w-2 h-2 rounded-full ${isSelected ? "bg-[#006a61]" : "bg-slate-300"}`} />
                     <div className="text-left">
                       <div className="flex items-center gap-1.5">
-                        <span className={isSelected ? "text-[#006a61]" : "text-slate-800"}>Encounter #{idx + 1}</span>
+                        <span className={isSelected ? "text-[#006a61]" : "text-slate-800"}>Visit #{idx + 1}</span>
                         {idx === 0 && (
                           <span className="text-[9px] uppercase px-1.5 py-0.2 bg-[#86f2e4] text-[#006f66] rounded font-mono font-bold">
                             Latest
@@ -522,8 +528,8 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
               {diagnosesEntries.length > 0 ? (
                 <div className="space-y-1.5 pt-1">
                   {diagnosesEntries.slice(0, 3).map((d) => {
-                    const contentObj = typeof d.content === "object" && d.content !== null ? (d.content as Record<string, unknown>) : {};
-                    const title = String(contentObj.diagnosis || contentObj.condition || contentObj.chiefComplaint || "Clinical Finding");
+                    const contentObj = parseEntryContent(d.content);
+                    const title = String(contentObj.diagnosis || contentObj.primaryDiagnosis || contentObj.condition || contentObj.chiefComplaint || "Clinical Finding");
                     return (
                       <div key={d.entryId} className="text-xs text-slate-700 font-medium truncate flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#006a61] shrink-0" />
@@ -534,7 +540,7 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
                 </div>
               ) : (
                 <p className="text-xs text-slate-400 pt-1 italic">
-                  No diagnosis entries recorded in this encounter yet.
+                  No diagnosis entries recorded in this visit yet.
                 </p>
               )}
             </div>
@@ -552,25 +558,37 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
               {latestVitals ? (
                 <div className="pt-1 text-xs text-slate-700 space-y-1">
                   {(() => {
-                    const content = typeof latestVitals.content === "object" && latestVitals.content !== null
-                      ? (latestVitals.content as Record<string, unknown>)
-                      : {};
-                    const bp = content.bloodPressure || (content.systolic ? `${content.systolic}/${content.diastolic} mmHg` : null);
-                    const hr = content.heartRate || content.pulse;
-                    const spo2 = content.spo2 || content.spO2;
+                    const content = parseEntryContent(latestVitals.content);
+                    let bp = content.bloodPressure || (content.systolic ? `${content.systolic}/${content.diastolic} mmHg` : null);
+                    let hr = content.heartRate || content.pulse;
+                    let spo2 = content.spo2 || content.spO2;
+                    let temp = content.temperature;
+                    if (Array.isArray(content.measurements)) {
+                      let sys: any = null, dia: any = null;
+                      for (const m of content.measurements) {
+                        const t = String(m.measurementType || "").toLowerCase();
+                        if (t.includes("systolic")) sys = m.numericValue;
+                        else if (t.includes("diastolic")) dia = m.numericValue;
+                        else if (t.includes("heart") || t.includes("pulse")) hr = m.numericValue;
+                        else if (t.includes("spo2") || t.includes("oxygen")) spo2 = m.numericValue;
+                        else if (t.includes("temp")) temp = m.numericValue;
+                      }
+                      if (sys && dia) bp = `${sys}/${dia} mmHg`;
+                    }
                     return (
                       <>
                         {bp && <div>BP: <strong className="text-slate-900">{String(bp)}</strong></div>}
                         {hr && <div>Pulse: <strong className="text-slate-900">{String(hr)} bpm</strong></div>}
                         {spo2 && <div>SpO2: <strong className="text-slate-900">{String(spo2)}%</strong></div>}
-                        {!bp && !hr && !spo2 && <div className="truncate text-slate-500">Vitals logged at {formatDateTime(latestVitals.recordedAt)}</div>}
+                        {!bp && !hr && !spo2 && temp && <div>Temp: <strong className="text-slate-900">{String(temp)}°C</strong></div>}
+                        {!bp && !hr && !spo2 && !temp && <div className="truncate text-slate-500">Vitals logged at {formatDateTime(latestVitals.recordedAt)}</div>}
                       </>
                     );
                   })()}
                 </div>
               ) : (
                 <p className="text-xs text-slate-400 pt-1 italic">
-                  No vitals entries recorded in this encounter yet.
+                  No vitals entries recorded in this visit yet.
                 </p>
               )}
             </div>
@@ -588,8 +606,9 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
               {prescriptionEntries.length > 0 ? (
                 <div className="space-y-1.5 pt-1">
                   {prescriptionEntries.slice(0, 3).map((p) => {
-                    const content = typeof p.content === "object" && p.content !== null ? (p.content as Record<string, unknown>) : {};
-                    const title = String(content.medicationDisplay || content.orderType || content.testName || p.type);
+                    const content = parseEntryContent(p.content);
+                    const item0 = Array.isArray(content.items) && content.items.length > 0 ? content.items[0] : null;
+                    const title = String(content.medicationDisplay || item0?.medicationDisplay || content.requestedItem || content.orderType || content.testName || p.type);
                     return (
                       <div key={p.entryId} className="text-xs text-slate-700 font-medium truncate flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" />
@@ -600,7 +619,7 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
                 </div>
               ) : (
                 <p className="text-xs text-slate-400 pt-1 italic">
-                  No active orders recorded in this encounter yet.
+                  No active orders recorded in this visit yet.
                 </p>
               )}
             </div>
@@ -620,7 +639,7 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
               <p className="text-xs text-slate-500 pt-1 leading-relaxed">
                 {flags.length > 0
                   ? `${flags.length} nurse flag${flags.length === 1 ? "" : "s"} require clinical review.`
-                  : "No urgent nurse flags pending for this encounter."}
+                  : "No urgent nurse flags pending for this visit."}
               </p>
             </div>
           </div>
@@ -732,7 +751,7 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
               <div>
                 <h3 className="font-bold text-base text-[#0b1c30]">Clinical Entry Stream</h3>
                 <p className="text-xs text-slate-500">
-                  Append-only immutable record for selected encounter #{selectedEncounterId.slice(0, 8)}
+                  Append-only immutable record for selected visit #{selectedEncounterId.slice(0, 8)}
                 </p>
               </div>
 
@@ -779,7 +798,7 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
             ) : (
               <div className="space-y-4">
                 {filteredTimeline.map((entry) => {
-                  const content = typeof entry.content === "object" && entry.content !== null ? (entry.content as Record<string, unknown>) : {};
+                  const content = parseEntryContent(entry.content);
                   const isDoc = entry.author?.role === "DOCTOR";
 
                   return (
@@ -809,46 +828,454 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
 
                       {/* Content representation */}
                       <div className="text-xs text-slate-700 space-y-2 leading-relaxed">
-                        {entry.type === "VITALS" && (
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                            {Boolean(content.systolic) && <div><span className="text-slate-400">BP:</span> <strong>{String(content.systolic)}/{String(content.diastolic)}</strong> mmHg</div>}
-                            {Boolean(content.heartRate) && <div><span className="text-slate-400">Heart Rate:</span> <strong>{String(content.heartRate)}</strong> bpm</div>}
-                            {Boolean(content.spo2) && <div><span className="text-slate-400">SpO2:</span> <strong>{String(content.spo2)}</strong>%</div>}
-                            {Boolean(content.temperature) && <div><span className="text-slate-400">Temp:</span> <strong>{String(content.temperature)}</strong>°C</div>}
+                        {/* 1. CONSULTATION */}
+                        {entry.type === "CONSULTATION" && (
+                          <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 space-y-3.5 divide-y divide-slate-200/60">
+                            {Boolean(content.chiefComplaint) && (
+                              <ClinicalSectionRow label="Chief Complaint" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.chiefComplaint)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.historyOfPresentIllness) && (
+                              <ClinicalSectionRow label="History of Present Illness (HPI)" badgeColor="slate">
+                                <ClinicalFormattedText text={String(content.historyOfPresentIllness)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.relevantHistory) && (
+                              <ClinicalSectionRow label="Relevant Medical / Surgical History" badgeColor="slate">
+                                <ClinicalFormattedText text={String(content.relevantHistory)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.reason && !content.chiefComplaint) && (
+                              <ClinicalSectionRow label="Reason / Indication" badgeColor="slate">
+                                <ClinicalFormattedText text={String(content.reason)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.response) && (
+                              <ClinicalSectionRow label="Clinical Response" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.response)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.note) && (
+                              <ClinicalSectionRow label="Clinical Notes" badgeColor="slate">
+                                <ClinicalFormattedText text={String(content.note)} />
+                              </ClinicalSectionRow>
+                            )}
                           </div>
                         )}
 
+                        {/* 2. FINDINGS */}
+                        {entry.type === "FINDINGS" && (
+                          <div className="bg-teal-50/40 p-4 rounded-xl border border-teal-200/70 space-y-3.5 divide-y divide-teal-200/40">
+                            {Boolean(content.clinicalFindings || content.physicalExam) && (
+                              <ClinicalSectionRow label="Physical Examination Findings" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.clinicalFindings || content.physicalExam)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.examinationNotes) && (
+                              <ClinicalSectionRow label="Exam Notes & Observations" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.examinationNotes)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.note && !content.clinicalFindings && !content.physicalExam) && (
+                              <ClinicalSectionRow label="Findings" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.note)} />
+                              </ClinicalSectionRow>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 3. DIAGNOSIS */}
                         {entry.type === "DIAGNOSIS" && (
-                          <div className="bg-[#eff4ff] p-3 rounded-lg border border-[#006a61]/20 space-y-1">
-                            <div className="font-bold text-[#006a61]">{String(content.diagnosis || "Clinical Diagnosis")}</div>
-                            {Boolean(content.clinicalReasoning) && <div className="text-slate-600 text-[11px]">{String(content.clinicalReasoning)}</div>}
+                          <div className="bg-[#eff4ff]/80 p-4 rounded-xl border border-[#006a61]/20 space-y-3 divide-y divide-[#006a61]/10">
+                            <ClinicalSectionRow label="Primary Diagnosis" badgeColor="teal">
+                              <div className="font-bold text-[#006a61] text-sm leading-snug">
+                                {highlightClinicalTerms(String(content.diagnosis || content.primaryDiagnosis || "Clinical Diagnosis"))}
+                              </div>
+                            </ClinicalSectionRow>
+                            {Boolean(content.clinicalReasoning) && (
+                              <ClinicalSectionRow label="Clinical Reasoning & Evidence" badgeColor="slate">
+                                <ClinicalFormattedText text={String(content.clinicalReasoning)} />
+                              </ClinicalSectionRow>
+                            )}
                           </div>
                         )}
 
+                        {/* 4. DIFFERENTIAL */}
+                        {entry.type === "DIFFERENTIAL" && (
+                          <div className="bg-amber-50/50 p-4 rounded-xl border border-amber-200/70 space-y-3 divide-y divide-amber-200/50">
+                            <ClinicalSectionRow label="Differential Diagnoses Considered" badgeColor="amber">
+                              {Array.isArray(content.diagnoses) ? (
+                                <ul className="space-y-1.5 pt-0.5">
+                                  {content.diagnoses.map((diag: any, idx: number) => (
+                                    <li key={idx} className="flex items-start gap-2.5 text-xs text-amber-950 font-medium">
+                                      <span className="w-4.5 h-4.5 rounded-md bg-white border border-amber-300 text-amber-800 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5 shadow-2xs">
+                                        {idx + 1}
+                                      </span>
+                                      <span className="flex-1 pt-0.5">{highlightClinicalTerms(String(diag))}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : Boolean(content.diagnoses) ? (
+                                <ClinicalFormattedText text={String(content.diagnoses)} ordered />
+                              ) : null}
+                            </ClinicalSectionRow>
+                            {Boolean(content.reasoning) && (
+                              <ClinicalSectionRow label="Differential Rationale" badgeColor="slate">
+                                <ClinicalFormattedText text={String(content.reasoning)} />
+                              </ClinicalSectionRow>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 5. TREATMENT_PLAN */}
+                        {entry.type === "TREATMENT_PLAN" && (
+                          <div className="bg-emerald-50/40 p-4 rounded-xl border border-emerald-200/70 space-y-3 divide-y divide-emerald-200/50">
+                            {Boolean(content.plan || content.response) && (
+                              <ClinicalSectionRow label="Immediate Management Plan" badgeColor="emerald">
+                                <ClinicalFormattedText text={String(content.plan || content.response)} ordered />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.instructions) && (
+                              <ClinicalSectionRow label="Care Instructions" badgeColor="emerald">
+                                <ClinicalFormattedText text={String(content.instructions)} />
+                              </ClinicalSectionRow>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 6. FOLLOW_UP */}
+                        {entry.type === "FOLLOW_UP" && (
+                          <div className="bg-sky-50/50 p-4 rounded-xl border border-sky-200/70 space-y-3 divide-y divide-sky-200/50">
+                            {Boolean(content.instructions || content.response) && (
+                              <ClinicalSectionRow label="Follow-Up Instructions" badgeColor="sky">
+                                <ClinicalFormattedText text={String(content.instructions || content.response)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.interval || content.followUpDate) && (
+                              <div className="flex flex-wrap items-center gap-4 pt-2">
+                                {Boolean(content.interval) && (
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Interval:</span>
+                                    <span className="font-semibold text-xs text-sky-950 bg-white px-2 py-0.5 rounded border border-sky-200 shadow-2xs">
+                                      {String(content.interval)}
+                                    </span>
+                                  </div>
+                                )}
+                                {Boolean(content.followUpDate) && (
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Date:</span>
+                                    <span className="font-semibold text-xs text-sky-950 bg-white px-2 py-0.5 rounded border border-sky-200 shadow-2xs">
+                                      {String(content.followUpDate)}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                            {Boolean(content.precautions) && (
+                              <div className="bg-amber-50/90 p-3.5 rounded-xl border border-amber-200/80 space-y-1.5 mt-2 shadow-2xs">
+                                <div className="flex items-center gap-1.5 text-amber-900 font-bold text-xs">
+                                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                                  <span>Warning Signs & Precautions (Red Flags)</span>
+                                </div>
+                                <div className="pl-5">
+                                  <ClinicalFormattedText text={String(content.precautions)} />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 7. SOAP_NOTE */}
+                        {entry.type === "SOAP_NOTE" && (
+                          <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 space-y-3 divide-y divide-slate-200/60">
+                            {Boolean(content.subjective) && (
+                              <ClinicalSectionRow label="Subjective (S)" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.subjective)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.objective) && (
+                              <ClinicalSectionRow label="Objective (O)" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.objective)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.assessment) && (
+                              <ClinicalSectionRow label="Assessment (A)" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.assessment)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.plan) && (
+                              <ClinicalSectionRow label="Plan (P)" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.plan)} ordered />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.note) && (
+                              <ClinicalSectionRow label="Notes" badgeColor="slate">
+                                <ClinicalFormattedText text={String(content.note)} />
+                              </ClinicalSectionRow>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 8. PRESCRIPTION */}
                         {entry.type === "PRESCRIPTION" && (
-                          <div className="bg-purple-50/60 p-3 rounded-lg border border-purple-200 space-y-1">
-                            <div className="font-bold text-purple-900">{String(content.medicationDisplay || "Prescription Order")}</div>
-                            <div className="text-slate-600 text-[11px]">
-                              Dose: {String(content.doseValue || "")} {String(content.doseUnit || "")} • Route: {String(content.route || "")} • Freq: {String(content.frequency || "")}
+                          <div className="bg-purple-50/60 p-4 rounded-xl border border-purple-200/80 space-y-2.5">
+                            {Array.isArray(content.items) && content.items.length > 0 ? (
+                              <div className="space-y-2 divide-y divide-purple-200/50">
+                                {content.items.map((item: any, idx: number) => (
+                                  <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs pt-2 first:pt-0">
+                                    <div className="space-y-1">
+                                      <div className="flex items-center gap-2">
+                                        <span className="w-4 h-4 rounded bg-purple-100 text-purple-800 font-bold text-[10px] flex items-center justify-center shrink-0">
+                                          {idx + 1}
+                                        </span>
+                                        <strong className="text-purple-950 font-bold text-sm">
+                                          {highlightClinicalTerms(String(item.medicationDisplay || "Medication"))}
+                                        </strong>
+                                      </div>
+                                      <div className="text-slate-600 text-[11px] pl-6 flex flex-wrap gap-2">
+                                        {item.doseValue && (
+                                          <span className="bg-white px-2 py-0.5 rounded border border-purple-200 shadow-2xs">
+                                            Dose: <strong>{String(item.doseValue)} {String(item.doseUnit || "")}</strong>
+                                          </span>
+                                        )}
+                                        {item.route && (
+                                          <span className="bg-white px-2 py-0.5 rounded border border-purple-200 shadow-2xs">
+                                            Route: <strong>{String(item.route)}</strong>
+                                          </span>
+                                        )}
+                                        {item.frequency && (
+                                          <span className="bg-white px-2 py-0.5 rounded border border-purple-200 shadow-2xs">
+                                            Freq: <strong>{String(item.frequency)}</strong>
+                                          </span>
+                                        )}
+                                        {item.duration && (
+                                          <span className="bg-white px-2 py-0.5 rounded border border-purple-200 shadow-2xs">
+                                            Duration: <strong>{String(item.duration)}</strong>
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                    {item.catalogCode && (
+                                      <span className="font-mono text-[10px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded self-start sm:self-center">
+                                        {String(item.catalogCode)}
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div>
+                                <div className="font-bold text-purple-900 text-sm">
+                                  {highlightClinicalTerms(String(content.medicationDisplay || "Prescription Order"))}
+                                </div>
+                                <div className="text-slate-600 text-xs mt-1.5 flex flex-wrap gap-2">
+                                  {content.doseValue && (
+                                    <span className="bg-white px-2 py-0.5 rounded border border-purple-200 shadow-2xs">
+                                      Dose: <strong>{String(content.doseValue)} {String(content.doseUnit || "")}</strong>
+                                    </span>
+                                  )}
+                                  {content.route && (
+                                    <span className="bg-white px-2 py-0.5 rounded border border-purple-200 shadow-2xs">
+                                      Route: <strong>{String(content.route)}</strong>
+                                    </span>
+                                  )}
+                                  {content.frequency && (
+                                    <span className="bg-white px-2 py-0.5 rounded border border-purple-200 shadow-2xs">
+                                      Freq: <strong>{String(content.frequency)}</strong>
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 9. ORDERS & REFERRALS */}
+                        {["LAB_ORDER", "IMAGING_ORDER", "PROCEDURE_ORDER", "REFERRAL"].includes(entry.type) && (
+                          <div className="bg-blue-50/60 p-4 rounded-xl border border-blue-200/80 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-blue-950 text-sm">
+                                {highlightClinicalTerms(String(content.requestedItem || content.orderKind || entry.type.replace(/_/g, " ")))}
+                              </span>
+                              {Boolean(content.priority) && (
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded font-mono ${
+                                    String(content.priority).toUpperCase() === "STAT"
+                                      ? "bg-rose-100 text-rose-700 border border-rose-200"
+                                      : "bg-blue-100 text-blue-700"
+                                  }`}
+                                >
+                                  {String(content.priority)}
+                                </span>
+                              )}
+                            </div>
+                            {Boolean(content.indication) && (
+                              <div className="text-xs text-slate-600">
+                                <strong className="text-slate-700">Indication:</strong>{" "}
+                                {highlightClinicalTerms(String(content.indication))}
+                              </div>
+                            )}
+                            {Boolean(content.catalogCode) && (
+                              <div className="text-[11px] font-mono text-slate-500">
+                                Code: {String(content.catalogCode)}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 10. VITALS */}
+                        {entry.type === "VITALS" && (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                            {Array.isArray(content.measurements) && content.measurements.length > 0 ? (
+                              content.measurements.map((m: any, idx: number) => (
+                                <div key={idx} className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-2xs">
+                                  <span className="text-slate-400 text-[10px] uppercase font-bold block tracking-wider">
+                                    {String(m.measurementType || "Vital").replace(/_/g, " ")}
+                                  </span>
+                                  <span className="font-bold text-slate-900 text-base">{String(m.numericValue)}</span>{" "}
+                                  <span className="text-[11px] text-slate-500 font-medium">{String(m.unit || "")}</span>
+                                </div>
+                              ))
+                            ) : (
+                              <>
+                                {Boolean(content.systolic) && (
+                                  <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-2xs">
+                                    <span className="text-slate-400 text-[10px] uppercase font-bold block tracking-wider">Blood Pressure</span>
+                                    <span className="font-bold text-slate-900 text-base">{String(content.systolic)}/{String(content.diastolic || "")}</span>{" "}
+                                    <span className="text-[11px] text-slate-500 font-medium">mmHg</span>
+                                  </div>
+                                )}
+                                {Boolean(content.heartRate || content.pulse) && (
+                                  <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-2xs">
+                                    <span className="text-slate-400 text-[10px] uppercase font-bold block tracking-wider">Heart Rate</span>
+                                    <span className="font-bold text-slate-900 text-base">{String(content.heartRate || content.pulse)}</span>{" "}
+                                    <span className="text-[11px] text-slate-500 font-medium">bpm</span>
+                                  </div>
+                                )}
+                                {Boolean(content.spo2 || content.spO2) && (
+                                  <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-2xs">
+                                    <span className="text-slate-400 text-[10px] uppercase font-bold block tracking-wider">Oxygen Sat (SpO2)</span>
+                                    <span className="font-bold text-slate-900 text-base">{String(content.spo2 || content.spO2)}</span>{" "}
+                                    <span className="text-[11px] text-slate-500 font-medium">%</span>
+                                  </div>
+                                )}
+                                {Boolean(content.temperature) && (
+                                  <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-2xs">
+                                    <span className="text-slate-400 text-[10px] uppercase font-bold block tracking-wider">Temperature</span>
+                                    <span className="font-bold text-slate-900 text-base">{String(content.temperature)}</span>{" "}
+                                    <span className="text-[11px] text-slate-500 font-medium">°C</span>
+                                  </div>
+                                )}
+                                {Boolean(content.respiratoryRate) && (
+                                  <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-2xs">
+                                    <span className="text-slate-400 text-[10px] uppercase font-bold block tracking-wider">Resp Rate</span>
+                                    <span className="font-bold text-slate-900 text-base">{String(content.respiratoryRate)}</span>{" "}
+                                    <span className="text-[11px] text-slate-500 font-medium">/min</span>
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 11. MEDICATION_ADMINISTRATION */}
+                        {entry.type === "MEDICATION_ADMINISTRATION" && (
+                          <div className="bg-emerald-50/50 p-4 rounded-xl border border-emerald-200/70 space-y-1">
+                            <div className="font-bold text-emerald-950 text-sm">
+                              {highlightClinicalTerms(String(content.medicationDisplay || "Administered Medication"))}
+                            </div>
+                            <div className="text-slate-600 text-xs">
+                              Administered: <strong>{String(content.doseValue || "")} {String(content.doseUnit || "")}</strong> via <strong>{String(content.route || "specified route")}</strong>
+                              {content.administeredAt && ` at ${formatDateTime(String(content.administeredAt))}`}
                             </div>
                           </div>
                         )}
 
-                        {["SOAP_NOTE", "NURSING_NOTE", "CONSULTATION", "DISCHARGE"].includes(entry.type) && (
-                          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5">
-                            {Boolean(content.chiefComplaint) && <div><strong className="text-slate-800">Chief Complaint:</strong> {String(content.chiefComplaint)}</div>}
-                            {Boolean(content.subjective) && <div><strong className="text-slate-800">S:</strong> {String(content.subjective)}</div>}
-                            {Boolean(content.objective) && <div><strong className="text-slate-800">O:</strong> {String(content.objective)}</div>}
-                            {Boolean(content.assessment) && <div><strong className="text-slate-800">A:</strong> {String(content.assessment)}</div>}
-                            {Boolean(content.plan) && <div><strong className="text-slate-800">P:</strong> {String(content.plan)}</div>}
-                            {Boolean(content.note) && <div>{String(content.note)}</div>}
-                            {Boolean(content.clinicalCourseSummary) && <div><strong className="text-slate-800">Summary:</strong> {String(content.clinicalCourseSummary)}</div>}
+                        {/* 12. NURSING_NOTE */}
+                        {entry.type === "NURSING_NOTE" && (
+                          <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200">
+                            <ClinicalSectionRow label="Nursing Progress Note" badgeColor="purple">
+                              <ClinicalFormattedText text={String(content.note || content.message || "")} />
+                            </ClinicalSectionRow>
                           </div>
                         )}
 
+                        {/* 13. FLUID_IO */}
+                        {entry.type === "FLUID_IO" && (
+                          <div className="bg-cyan-50/50 p-4 rounded-xl border border-cyan-200/70 flex items-center justify-between">
+                            <div>
+                              <strong className="text-cyan-950">{String(content.category || content.type || "Fluid I/O")}:</strong>{" "}
+                              <span className="text-slate-800 font-bold text-sm">{String(content.amount || content.volume || 0)} {String(content.unit || "ml")}</span>
+                            </div>
+                            {Boolean(content.notes) && <span className="text-xs text-slate-500">({String(content.notes)})</span>}
+                          </div>
+                        )}
+
+                        {/* 14. INCIDENT & HANDOVER */}
+                        {["INCIDENT", "HANDOVER"].includes(entry.type) && (
+                          <div className="bg-rose-50/50 p-4 rounded-xl border border-rose-200/70 space-y-1.5">
+                            <div className="font-bold text-rose-950 text-xs uppercase tracking-wide">
+                              {String(content.incidentType || content.type || entry.type)}
+                            </div>
+                            <ClinicalFormattedText text={String(content.description || content.summary || "")} />
+                          </div>
+                        )}
+
+                        {/* 15. DISCHARGE */}
+                        {entry.type === "DISCHARGE" && (
+                          <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 space-y-3 divide-y divide-slate-200/60">
+                            {Boolean(content.clinicalCourseSummary || content.summary) && (
+                              <ClinicalSectionRow label="Hospital Course Summary" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.clinicalCourseSummary || content.summary)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.dischargeDiagnosis) && (
+                              <ClinicalSectionRow label="Discharge Diagnosis" badgeColor="teal">
+                                <ClinicalFormattedText text={String(content.dischargeDiagnosis)} />
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.dischargeDisposition) && (
+                              <ClinicalSectionRow label="Disposition" badgeColor="slate">
+                                <div className="text-xs font-semibold text-slate-800">
+                                  {String(content.dischargeDisposition)}
+                                </div>
+                              </ClinicalSectionRow>
+                            )}
+                            {Boolean(content.dischargeInstructions) && (
+                              <ClinicalSectionRow label="Discharge Instructions" badgeColor="emerald">
+                                <ClinicalFormattedText text={String(content.dischargeInstructions)} ordered />
+                              </ClinicalSectionRow>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 16. FLAG_FOR_DOCTOR */}
                         {entry.type === "FLAG_FOR_DOCTOR" && (
-                          <div className="bg-amber-50 p-3 rounded-lg border border-amber-200 text-amber-900">
-                            <strong>Flag:</strong> {String(content.message || content.note || "Alert")}
+                          <div className="bg-amber-50/90 p-4 rounded-xl border border-amber-200 text-amber-900 space-y-1">
+                            <span className="font-bold uppercase tracking-wider text-[10px] bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
+                              Clinical Alert Flag
+                            </span>
+                            <div className="pt-1">
+                              <ClinicalFormattedText text={String(content.message || content.reason || content.note || "Alert")} />
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 17. Universal Fallback */}
+                        {!([
+                          "CONSULTATION", "FINDINGS", "DIAGNOSIS", "DIFFERENTIAL", "TREATMENT_PLAN",
+                          "FOLLOW_UP", "SOAP_NOTE", "PRESCRIPTION", "LAB_ORDER", "IMAGING_ORDER",
+                          "PROCEDURE_ORDER", "REFERRAL", "VITALS", "MEDICATION_ADMINISTRATION",
+                          "NURSING_NOTE", "FLUID_IO", "INCIDENT", "HANDOVER", "DISCHARGE", "FLAG_FOR_DOCTOR"
+                        ].includes(entry.type)) && (
+                          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs text-slate-700 space-y-1">
+                            {Object.entries(content).map(([k, v]) => (
+                              <div key={k}>
+                                <strong className="capitalize text-slate-800">{k.replace(/([A-Z])/g, " $1")}:</strong>{" "}
+                                <span>{typeof v === "object" ? JSON.stringify(v) : String(v)}</span>
+                              </div>
+                            ))}
                           </div>
                         )}
                       </div>
@@ -861,12 +1288,12 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
         )}
       </div>
 
-      {/* Modal: Start New Encounter */}
+      {/* Modal: Start New Visit */}
       {isNewEncounterModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg text-[#0b1c30]">Start Clinical Encounter</h3>
+              <h3 className="font-bold text-lg text-[#0b1c30]">Start Clinical Visit</h3>
               <button
                 onClick={() => setIsNewEncounterModalOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
@@ -922,7 +1349,7 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
                   disabled={isCreatingEncounter}
                   className="px-5 py-2.5 rounded-xl bg-[#006a61] hover:bg-[#005a52] text-white text-xs font-semibold shadow-xs disabled:opacity-50"
                 >
-                  {isCreatingEncounter ? "Initializing..." : "Create Encounter"}
+                  {isCreatingEncounter ? "Initializing..." : "Create Visit"}
                 </button>
               </div>
             </form>
