@@ -41,6 +41,7 @@
 		<module>admin-analytics-service</module>
 		<module>clinical-service</module>
 		<module>api-gateway</module>
+		<module>watcher</module>
 	</modules>
 
 	<dependencyManagement>

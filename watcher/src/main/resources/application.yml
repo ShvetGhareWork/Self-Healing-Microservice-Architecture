@@ -1,0 +1,50 @@
+server:
+  port: ${SERVER_PORT:8088}
+
+spring:
+  application:
+    name: watcher
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      show-details: always
+
+ml:
+  service:
+    base-url: ${ML_SERVICE_URL:http://localhost:8000}
+    connect-timeout: ${ML_CONNECT_TIMEOUT:2s}
+    read-timeout: ${ML_READ_TIMEOUT:5s}
+
+watcher:
+  policy:
+    policy-version: "v1.0"
+    default-persistence-window: 3
+    default-cooldown: 5m
+    default-max-recoveries-per-window: 3
+    recovery-window: 30m
+    recovery-enabled: false
+    dry-run: true
+    services:
+      patient-service:
+        eligible: true
+        stateless: true
+        criticality: STANDARD
+        allowed-actions:
+          - RESTART_POD
+        persistence-window: 3
+        cooldown: 5m
+        max-recoveries-per-window: 3
+      billing-service:
+        eligible: true
+        stateless: false
+        criticality: CRITICAL
+        allowed-actions:
+          - RESTART_POD
+        persistence-window: 3
+        cooldown: 10m
+        max-recoveries-per-window: 1
