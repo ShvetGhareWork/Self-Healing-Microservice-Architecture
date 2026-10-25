@@ -177,6 +177,113 @@ npm run dev
 ```
 Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) to view the staff management dashboard and interactive multi-step drawer.
 
+#### 3. Start ML Anomaly Detection Service
+```bash
+cd ml-anomaly-detector
+python -m pip install -r requirements.txt
+
+# (Optional) Generate data and train the Isolation Forest model
+python scripts/generate_data.py --output data/synthetic_telemetry.csv
+python scripts/train.py --data data/synthetic_telemetry.csv
+python scripts/evaluate.py --data data/synthetic_telemetry.csv
+
+# Launch the FastAPI inference runtime (port 8000)
+uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+```
+
+#### 4. Start Java Watcher & Decision Engine
+```bash
+# In the root repository directory
+./mvnw spring-boot:run -pl watcher
+# Or on Windows:
+.\mvnw.cmd spring-boot:run -pl watcher
+```
+Watcher runs on port `8088` and connects to the ML Anomaly Detector on port `8000`.
+
+#### 5. Run End-to-End Verification Pipeline
+With both services running, execute the verification script to validate normal telemetry, anomaly persistence, dry-run recovery, cooldown suppression, in-flight transaction safety, and audit logs:
+```bash
+python scripts/verify_e2e_pipeline.py --ml-url http://localhost:8000 --watcher-url http://localhost:8088
+```
+
+---
+
+## Watcher & Decision Engine API
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/health` | `GET` | Watcher service health status |
+| `/api/v1/watcher/health/detector` | `GET` | Health check of connected ML detector |
+| `/api/v1/watcher/analyze` | `POST` | Get raw ML anomaly prediction for telemetry |
+| `/api/v1/watcher/evaluate` | `POST` | Full pipeline: ML prediction → policy evaluation → recovery execution |
+| `/api/v1/watcher/decisions` | `GET` | Audit trail of all Decision Engine records |
+| `/api/v1/watcher/recoveries` | `GET` | Audit trail of all recovery execution attempts (dry-run & live) |
+| `/api/v1/watcher/policy` | `GET` | Current active YAML service recovery policies |
+
+### Sample Telemetry Payload (`POST /api/v1/watcher/evaluate`)
+```json
+{
+  "serviceName": "patient-service",
+  "cpuUsage": 95.5,
+  "memoryUsage": 92.0,
+  "requestRate": 480.0,
+  "latencyMs": 1250.0,
+  "errorRate": 16.5,
+  "kafkaLag": 8500.0,
+  "instanceId": "patient-service-pod-0",
+  "transactionInFlight": false
+}
+```
+
+### Policy Configuration (`application.yml`)
+Policies are declarative, per-service, and support safe defaults:
+```yaml
+watcher:
+  policy:
+    policy-version: "v1.0"
+    default-persistence-window: 3
+    default-cooldown: 5m
+    default-max-recoveries-per-window: 3
+    recovery-window: 30m
+    recovery-enabled: false
+    dry-run: true
+    services:
+      patient-service:
+        eligible: true
+        stateless: true
+        criticality: STANDARD
+        allowed-actions: [RESTART_POD]
+        persistence-window: 3
+        cooldown: 5m
+        max-recoveries-per-window: 3
+      billing-service:
+        eligible: true
+        stateless: false
+        criticality: CRITICAL
+        allowed-actions: [RESTART_POD]
+        persistence-window: 3
+        cooldown: 10m
+        max-recoveries-per-window: 1
+```
+
+---
+
+## Running Automated Tests
+
+### Python ML Pipeline Tests (25 tests)
+```bash
+cd ml-anomaly-detector
+python -m pytest tests/ -v
+```
+
+### Java Watcher & Decision Engine Tests (36 tests)
+```bash
+# In the root repository directory
+.\mvnw.cmd test -f watcher/pom.xml
+# Or on Linux/macOS:
+./mvnw test -f watcher/pom.xml
+```
+
 ### Deploying to Kubernetes
 ```bash
 kubectl apply -f k8s/
@@ -203,11 +310,12 @@ The system is benchmarked against a traditional reactive-only baseline (Kubernet
 
 ## Roadmap
 
-- [ ] Core microservices with Actuator-based health checkpoints
-- [ ] Kafka/Redis telemetry pipeline into Prometheus
-- [ ] Anomaly detector (baseline: rolling z-score → later: Isolation Forest)
-- [ ] Decision Engine with auto-heal / alert-only classification
-- [ ] Recovery Executor via Kubernetes Java Client
+- [x] Core microservices with Actuator-based health checkpoints
+- [x] Kafka/Redis telemetry pipeline into Prometheus
+- [x] ML Anomaly detector (Rolling Z-Score comparison baseline + Isolation Forest)
+- [x] Deterministic Decision Engine with 11 safety rules and auto-heal / alert-only classification
+- [x] Recovery Executor with dry-run mode, audit trails, and pluggable action handlers
+- [x] Watcher integration with end-to-end evaluation API and incident deduplication
 - [ ] Chaos-engineering test suite and MTTD/MTTR benchmarking
 - [ ] Grafana dashboard for live demo
 - [ ] IEEE paper writeup

@@ -196,3 +196,34 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  ml-anomaly-detector:
+    build: ./ml-anomaly-detector
+    container_name: ml-anomaly-detector
+    ports:
+      - "8000:8000"
+    networks:
+      - hospital-network
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  watcher:
+    build:
+      context: .
+      dockerfile: ./watcher/Dockerfile
+    container_name: watcher
+    ports:
+      - "8088:8088"
+    environment:
+      - SERVER_PORT=8088
+      - ML_SERVICE_URL=http://ml-anomaly-detector:8000
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+    depends_on:
+      ml-anomaly-detector:
+        condition: service_healthy
+    networks:
+      - hospital-network
