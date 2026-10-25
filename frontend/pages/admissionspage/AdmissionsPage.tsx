@@ -290,118 +290,96 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
     };
 
     const stepVariants = {
-        enter: (dir: number) => ({
-            x: dir > 0 ? 30 : -30,
-            opacity: 0
-        }),
-        center: {
-            x: 0,
-            opacity: 1
+        enter: {
+            opacity: 0,
+            y: 4
         },
-        exit: (dir: number) => ({
-            x: dir > 0 ? -30 : 30,
-            opacity: 0
-        })
+        center: {
+            opacity: 1,
+            y: 0
+        },
+        exit: {
+            opacity: 0,
+            y: -4
+        }
     };
 
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[100] flex justify-end overflow-hidden">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5 bg-black/40 overflow-y-auto">
                     {/* BACKDROP OVERLAY */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.25, ease: 'easeOut' }}
-                        className="fixed inset-0 bg-slate-950/40 backdrop-blur-[2px] cursor-pointer"
+                    <div
+                        className="fixed inset-0 cursor-pointer"
                         onClick={onClose}
                     />
 
-                    {/* DRAWER PANEL */}
+                    {/* CENTERED FLOATING MODAL DIALOG */}
                     <motion.div
-                        initial={{ x: '100%' }}
-                        animate={{ x: 0 }}
-                        exit={{ x: '100%' }}
-                        transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-                        className="relative z-10 w-full max-w-xl md:w-[580px] lg:w-[640px] bg-white h-full shadow-2xl flex flex-col justify-between border-l border-slate-200 overflow-hidden"
+                        initial={{ opacity: 0, scale: 0.98 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.98 }}
+                        transition={{ duration: 0.15, ease: 'easeOut' }}
+                        className="relative z-10 w-full max-w-4xl bg-white border border-[#D1D5DB] rounded-[3px] shadow-xl flex flex-col h-[82vh] min-h-[580px] max-h-[800px] overflow-hidden my-auto"
                     >
                         {/* 1. TOP HEADER */}
-                        <div className="px-6 pt-5 pb-4 border-b border-slate-100 flex-shrink-0 bg-white">
-                            <div className="flex items-center justify-between mb-2">
-                                <div className="flex items-center gap-2 text-slate-500">
-                                    <div className="w-5 h-5 rounded flex items-center justify-center text-teal-700">
-                                        <Bed size={16} strokeWidth={2.2} />
-                                    </div>
-                                    <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                                        Patient Admission Workflow
-                                    </span>
-                                </div>
+                        <div className="px-6 pt-5 pb-3 border-b border-[#E5E7EB] shrink-0 bg-white">
+                            <div className="flex items-center justify-between mb-1">
+                                <span className="text-[10px] font-mono tracking-wider text-[#6B7280] uppercase">
+                                    MEDICORE HOSPITAL INFORMATION SYSTEM • PATIENT ADMISSION
+                                </span>
                                 <button
                                     onClick={onClose}
-                                    className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-                                    aria-label="Close drawer"
+                                    className="text-[#6B7280] hover:text-[#111827] p-1 rounded-[3px] hover:bg-[#F3F4F6] transition-colors cursor-pointer"
+                                    aria-label="Close dialog"
                                 >
-                                    <X size={18} />
+                                    <X size={16} />
                                 </button>
                             </div>
 
-                            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">New Patient Admission</h2>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <h2 className="text-[17px] font-bold text-[#111827]">New Patient Admission</h2>
+                            <p className="text-[12px] text-[#6B7280] mt-0.5">
                                 Step {step} of 4 — {steps[step - 1].title}
                             </p>
 
-                            {/* Step Progress Indicators */}
-                            <div className="mt-5">
-                                <div className="grid grid-cols-4 gap-2 relative">
-                                    <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-slate-100 -translate-y-1/2 -z-0" />
-
-                                    {steps.map((s) => {
-                                        const isActive = step === s.id;
-                                        const isCompleted = step > s.id;
-                                        return (
-                                            <button
-                                                key={s.id}
-                                                onClick={() => {
-                                                    if (s.id < step) {
-                                                        setDirection(-1);
-                                                        setStep(s.id);
-                                                    }
-                                                }}
-                                                disabled={s.id > step}
-                                                className={`relative z-10 flex items-center gap-1.5 py-1.5 px-2 rounded-full text-xs font-medium transition-all text-left ${
-                                                    isActive
-                                                        ? 'bg-teal-700 text-white shadow-sm ring-2 ring-teal-700/20'
-                                                        : isCompleted
-                                                            ? 'bg-teal-50 text-teal-800 border border-teal-200/80 cursor-pointer hover:bg-teal-100/70'
-                                                            : 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-75'
-                                                }`}
-                                            >
-                                                <span
-                                                    className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
-                                                        isActive
-                                                            ? 'bg-white text-teal-800'
-                                                            : isCompleted
-                                                                ? 'bg-teal-600 text-white'
-                                                                : 'bg-slate-200 text-slate-500'
-                                                    }`}
-                                                >
-                                                    {isCompleted ? <Check size={10} strokeWidth={3} /> : s.id}
-                                                </span>
-                                                <span className="truncate text-[11px] font-semibold">{s.label}</span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
+                            {/* Step Stepper Tabs */}
+                            <div className="mt-3.5 border-b border-[#E5E7EB] flex items-center gap-5 overflow-x-auto pb-0.5">
+                                {steps.map((s) => {
+                                    const isActive = step === s.id;
+                                    const isCompleted = step > s.id;
+                                    return (
+                                        <button
+                                            key={s.id}
+                                            type="button"
+                                            onClick={() => {
+                                                if (s.id < step) {
+                                                    setDirection(-1);
+                                                    setStep(s.id);
+                                                }
+                                            }}
+                                            disabled={s.id > step}
+                                            className={`pb-2 text-[12px] font-medium whitespace-nowrap transition-colors border-b-2 cursor-pointer ${
+                                                isActive
+                                                    ? 'border-[#2563EB] text-[#2563EB] font-semibold'
+                                                    : isCompleted
+                                                        ? 'border-[#D1D5DB] text-[#374151] hover:text-[#111827]'
+                                                        : 'border-transparent text-[#9CA3AF] cursor-not-allowed'
+                                            }`}
+                                        >
+                                            <span className="font-mono mr-1">[{s.id}]</span>
+                                            {s.label}
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
 
                         {/* 2. SCROLLABLE STEP FORM BODY */}
-                        <div className="flex-1 overflow-y-auto px-6 py-5 bg-white relative">
+                        <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-5 bg-white text-[13px]">
                             {errorMessage && (
-                                <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-medium flex items-center justify-between">
+                                <div className="mb-3 p-2.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-[3px] text-[#DC2626] text-[12px] flex items-center justify-between">
                                     <span>{errorMessage}</span>
-                                    <button onClick={() => setErrorMessage(null)} className="text-rose-500 hover:text-rose-800">
+                                    <button onClick={() => setErrorMessage(null)} className="text-[#DC2626] hover:underline cursor-pointer">
                                         <X size={14} />
                                     </button>
                                 </div>
@@ -411,33 +389,33 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                 {isSuccess ? (
                                     <motion.div
                                         key="success"
-                                        initial={{ opacity: 0, scale: 0.95 }}
+                                        initial={{ opacity: 0, scale: 0.98 }}
                                         animate={{ opacity: 1, scale: 1 }}
-                                        className="h-full flex flex-col items-center justify-center text-center p-6 space-y-4"
+                                        className="py-6 flex flex-col items-center justify-center text-center space-y-3"
                                     >
-                                        <div className="w-16 h-16 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center ring-8 ring-teal-50/50 animate-bounce">
-                                            <CheckCircle2 size={36} />
+                                        <div className="w-12 h-12 rounded-full bg-[#F0FDF4] border border-[#86EFAC] text-[#16A34A] flex items-center justify-center">
+                                            <CheckCircle2 size={28} />
                                         </div>
                                         <div>
-                                            <h3 className="text-xl font-bold text-slate-900">Admission Authorized!</h3>
-                                            <p className="text-sm text-slate-500 mt-1 max-w-xs">
-                                                Patient <b>{formData.fullName}</b> has been admitted and assigned to <b>{formData.ward}</b>.
+                                            <h3 className="text-[16px] font-bold text-[#111827]">Patient Admission Authorized</h3>
+                                            <p className="text-[12px] text-[#6B7280] mt-0.5">
+                                                Patient <strong>{formData.fullName}</strong> admitted and assigned to <strong>{formData.ward}</strong>.
                                             </p>
                                         </div>
 
                                         {createdResult && (
-                                            <div className="p-4 rounded-xl border border-teal-200 bg-teal-50/40 text-left w-full space-y-2 text-xs">
+                                            <div className="p-3 rounded-[3px] border border-[#E5E7EB] bg-[#F9FAFB] text-left w-full max-w-md space-y-1.5 text-[12px]">
                                                 <div className="flex items-center justify-between">
-                                                    <span className="font-semibold text-slate-500 uppercase tracking-wider">Patient MRN ID</span>
-                                                    <span className="font-mono font-bold text-teal-800">{createdResult.id}</span>
+                                                    <span className="text-[#6B7280]">Patient MRN ID:</span>
+                                                    <span className="font-mono font-bold text-[#111827]">{createdResult.id}</span>
                                                 </div>
-                                                <div className="flex items-center justify-between pt-1 border-t border-teal-200/60">
-                                                    <span className="font-semibold text-slate-500 uppercase tracking-wider">Ward / Bed Allocation</span>
-                                                    <span className="font-semibold text-slate-900">{createdResult.bedNo}</span>
+                                                <div className="flex items-center justify-between pt-1 border-t border-[#E5E7EB]">
+                                                    <span className="text-[#6B7280]">Ward / Bed Allocation:</span>
+                                                    <span className="font-semibold text-[#111827]">{createdResult.ward} • {createdResult.bedNo}</span>
                                                 </div>
-                                                <div className="flex items-center justify-between pt-1 border-t border-teal-200/60">
-                                                    <span className="font-semibold text-slate-500 uppercase tracking-wider">Attending Physician</span>
-                                                    <span className="font-semibold text-slate-900">{createdResult.attendingDoctor}</span>
+                                                <div className="flex items-center justify-between pt-1 border-t border-[#E5E7EB]">
+                                                    <span className="text-[#6B7280]">Attending Physician:</span>
+                                                    <span className="text-[#111827]">{createdResult.attendingDoctor}</span>
                                                 </div>
                                             </div>
                                         )}
@@ -450,54 +428,51 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                         initial="enter"
                                         animate="center"
                                         exit="exit"
-                                        transition={{ duration: 0.22, ease: 'easeInOut' }}
-                                        className="space-y-5"
+                                        transition={{ duration: 0.15, ease: 'easeInOut' }}
+                                        className="space-y-4"
                                     >
                                         {/* STEP 1: DEMOGRAPHICS & EMERGENCY CONTACT */}
                                         {step === 1 && (
-                                            <div className="space-y-5">
-                                                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-3">
-                                                    <User size={18} className="text-teal-700 shrink-0" />
-                                                    <p className="text-xs text-slate-600">
-                                                        Enter legal patient demographics and primary emergency contact for hospital record registration.
-                                                    </p>
+                                            <div className="space-y-3">
+                                                <div className="p-2.5 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[3px] text-[12px] text-[#4B5563]">
+                                                    Enter legal patient demographics and primary emergency contact for hospital record registration.
                                                 </div>
 
                                                 {/* Full Name */}
                                                 <div>
-                                                    <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-                                                        Patient Legal Name <span className="text-rose-500">*</span>
+                                                    <label className="block text-[12px] font-semibold text-[#374151] mb-1">
+                                                        Patient Legal Name <span className="text-[#DC2626]">*</span>
                                                     </label>
                                                     <input
                                                         type="text"
                                                         value={formData.fullName}
                                                         onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                                                         placeholder="e.g. Eleanor Vance"
-                                                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+                                                        className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
                                                     />
                                                 </div>
 
                                                 {/* DOB, Gender & Contact */}
                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                                     <div>
-                                                        <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-                                                            Date of Birth <span className="text-rose-500">*</span>
+                                                        <label className="block text-[12px] font-semibold text-[#374151] mb-1">
+                                                            Date of Birth <span className="text-[#DC2626]">*</span>
                                                         </label>
                                                         <input
                                                             type="date"
                                                             value={formData.dob}
                                                             onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
-                                                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+                                                            className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
                                                         />
                                                     </div>
                                                     <div>
-                                                        <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-                                                            Gender <span className="text-rose-500">*</span>
+                                                        <label className="block text-[12px] font-semibold text-[#374151] mb-1">
+                                                            Gender <span className="text-[#DC2626]">*</span>
                                                         </label>
                                                         <select
                                                             value={formData.gender}
                                                             onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                                                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all cursor-pointer"
+                                                            className="w-full h-[32px] px-2 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB] cursor-pointer"
                                                         >
                                                             <option value="Female">Female</option>
                                                             <option value="Male">Male</option>
@@ -505,43 +480,47 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                         </select>
                                                     </div>
                                                     <div>
-                                                        <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-                                                            Contact Phone <span className="text-rose-500">*</span>
+                                                        <label className="block text-[12px] font-semibold text-[#374151] mb-1">
+                                                            Contact Phone <span className="text-[#DC2626]">*</span>
                                                         </label>
                                                         <input
                                                             type="text"
                                                             value={formData.phone}
                                                             onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                                                             placeholder="+1 (555) 000-0000"
-                                                            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+                                                            className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
                                                         />
                                                     </div>
                                                 </div>
 
                                                 {/* Address */}
                                                 <div>
-                                                    <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                                                    <label className="block text-[12px] font-semibold text-[#374151] mb-1">
                                                         Residential Address
                                                     </label>
                                                     <input
                                                         type="text"
                                                         value={formData.address}
                                                         onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+<<<<<<< Updated upstream
                                                         placeholder="742 Evergreen Terrace, Central District"
                                                         className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+=======
+                                                        placeholder="Residential street address..."
+                                                        className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
+>>>>>>> Stashed changes
                                                     />
                                                 </div>
 
                                                 {/* Emergency Contact Header */}
-                                                <div className="pt-3 border-t border-slate-200">
-                                                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                                                        <Phone size={14} className="text-teal-700" />
+                                                <div className="pt-2 border-t border-[#E5E7EB]">
+                                                    <div className="text-[12px] font-semibold text-[#111827] mb-2">
                                                         Emergency Contact & Next-of-Kin
-                                                    </h4>
+                                                    </div>
 
                                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                                        <div className="sm:col-span-1">
-                                                            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                                                        <div>
+                                                            <label className="block text-[12px] font-semibold text-[#374151] mb-1">
                                                                 Contact Name
                                                             </label>
                                                             <input
@@ -549,17 +528,17 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                                 value={formData.emergencyName}
                                                                 onChange={(e) => setFormData({ ...formData, emergencyName: e.target.value })}
                                                                 placeholder="e.g. Arthur Vance"
-                                                                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+                                                                className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
                                                             />
                                                         </div>
                                                         <div>
-                                                            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                                                            <label className="block text-[12px] font-semibold text-[#374151] mb-1">
                                                                 Relationship
                                                             </label>
                                                             <select
                                                                 value={formData.emergencyRelationship}
                                                                 onChange={(e) => setFormData({ ...formData, emergencyRelationship: e.target.value })}
-                                                                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all cursor-pointer"
+                                                                className="w-full h-[32px] px-2 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB] cursor-pointer"
                                                             >
                                                                 <option value="Spouse">Spouse</option>
                                                                 <option value="Parent">Parent</option>
@@ -569,7 +548,7 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                             </select>
                                                         </div>
                                                         <div>
-                                                            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                                                            <label className="block text-[12px] font-semibold text-[#374151] mb-1">
                                                                 Emergency Phone
                                                             </label>
                                                             <input
@@ -577,7 +556,7 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                                 value={formData.emergencyPhone}
                                                                 onChange={(e) => setFormData({ ...formData, emergencyPhone: e.target.value })}
                                                                 placeholder="+1 (555) 890-1234"
-                                                                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+                                                                className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
                                                             />
                                                         </div>
                                                     </div>
@@ -587,49 +566,68 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
 
                                         {/* STEP 2: CLINICAL TRIAGE & ASSESSMENT */}
                                         {step === 2 && (
-                                            <div className="space-y-5">
+                                            <div className="space-y-3">
                                                 {/* Initial Vital Signs */}
                                                 <div>
-                                                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                                                        <HeartPulse size={15} className="text-teal-700" />
-                                                        Initial Vital Signs Assessment
-                                                    </h4>
+                                                    <div className="text-[12px] font-semibold text-[#111827] mb-1.5">
+                                                        Initial Bedside Vital Signs
+                                                    </div>
 
-                                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                                        <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-                                                            <span className="text-[10px] font-bold text-slate-400 block uppercase">Blood Pressure</span>
+                                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                        <div>
+                                                            <label className="block text-[11px] font-medium text-[#6B7280] mb-0.5">Blood Pressure</label>
                                                             <input
                                                                 type="text"
                                                                 value={formData.bp}
                                                                 onChange={(e) => setFormData({ ...formData, bp: e.target.value })}
+<<<<<<< Updated upstream
                                                                 className="w-full mt-1 bg-white border border-slate-200 px-2 py-1 rounded text-xs font-bold text-slate-900"
+=======
+                                                                placeholder="120/80"
+                                                                className="w-full h-[32px] px-2 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] font-mono text-[#111827] outline-none focus:border-[#2563EB]"
+>>>>>>> Stashed changes
                                                             />
                                                         </div>
-                                                        <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-                                                            <span className="text-[10px] font-bold text-slate-400 block uppercase">Heart Rate</span>
+                                                        <div>
+                                                            <label className="block text-[11px] font-medium text-[#6B7280] mb-0.5">Heart Rate (bpm)</label>
                                                             <input
                                                                 type="text"
                                                                 value={formData.hr}
                                                                 onChange={(e) => setFormData({ ...formData, hr: e.target.value })}
+<<<<<<< Updated upstream
                                                                 className="w-full mt-1 bg-white border border-slate-200 px-2 py-1 rounded text-xs font-bold text-slate-900"
+=======
+                                                                placeholder="75"
+                                                                className="w-full h-[32px] px-2 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] font-mono text-[#111827] outline-none focus:border-[#2563EB]"
+>>>>>>> Stashed changes
                                                             />
                                                         </div>
-                                                        <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-                                                            <span className="text-[10px] font-bold text-slate-400 block uppercase">Temperature</span>
+                                                        <div>
+                                                            <label className="block text-[11px] font-medium text-[#6B7280] mb-0.5">Temp (°F / °C)</label>
                                                             <input
                                                                 type="text"
                                                                 value={formData.temp}
                                                                 onChange={(e) => setFormData({ ...formData, temp: e.target.value })}
+<<<<<<< Updated upstream
                                                                 className="w-full mt-1 bg-white border border-slate-200 px-2 py-1 rounded text-xs font-bold text-slate-900"
+=======
+                                                                placeholder="98.6"
+                                                                className="w-full h-[32px] px-2 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] font-mono text-[#111827] outline-none focus:border-[#2563EB]"
+>>>>>>> Stashed changes
                                                             />
                                                         </div>
-                                                        <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-                                                            <span className="text-[10px] font-bold text-slate-400 block uppercase">SpO2 Oxygen</span>
+                                                        <div>
+                                                            <label className="block text-[11px] font-medium text-[#6B7280] mb-0.5">SpO2 Oxygen (%)</label>
                                                             <input
                                                                 type="text"
                                                                 value={formData.spo2}
                                                                 onChange={(e) => setFormData({ ...formData, spo2: e.target.value })}
+<<<<<<< Updated upstream
                                                                 className="w-full mt-1 bg-white border border-slate-200 px-2 py-1 rounded text-xs font-bold text-slate-900"
+=======
+                                                                placeholder="98"
+                                                                className="w-full h-[32px] px-2 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] font-mono text-[#111827] outline-none focus:border-[#2563EB]"
+>>>>>>> Stashed changes
                                                             />
                                                         </div>
                                                     </div>
@@ -637,28 +635,28 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
 
                                                 {/* Chief Complaint */}
                                                 <div>
-                                                    <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-                                                        Chief Complaint & Symptoms <span className="text-rose-500">*</span>
+                                                    <label className="block text-[12px] font-semibold text-[#374151] mb-1">
+                                                        Chief Complaint & Clinical Presentation <span className="text-[#DC2626]">*</span>
                                                     </label>
                                                     <textarea
                                                         rows={2}
                                                         value={formData.chiefComplaint}
                                                         onChange={(e) => setFormData({ ...formData, chiefComplaint: e.target.value })}
-                                                        placeholder="Describe primary symptoms on presentation..."
-                                                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all resize-none"
+                                                        placeholder="Describe primary symptoms on hospital presentation..."
+                                                        className="w-full px-2.5 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
                                                     />
                                                 </div>
 
                                                 {/* Triage Level & Diagnosis */}
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                     <div>
-                                                        <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-                                                            Triage Severity (ESI Scale) <span className="text-rose-500">*</span>
+                                                        <label className="block text-[12px] font-semibold text-[#374151] mb-1">
+                                                            Triage Severity (ESI Scale) <span className="text-[#DC2626]">*</span>
                                                         </label>
                                                         <select
                                                             value={formData.triageLevel}
                                                             onChange={(e) => setFormData({ ...formData, triageLevel: e.target.value })}
-                                                            className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all cursor-pointer"
+                                                            className="w-full h-[32px] px-2 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB] cursor-pointer"
                                                         >
                                                             <option value="ESI Level 1 (Resuscitation)">ESI Level 1 - Immediate Resuscitation</option>
                                                             <option value="ESI Level 2 (Emergent)">ESI Level 2 - Emergent / High Risk</option>
@@ -669,19 +667,20 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                     </div>
 
                                                     <div>
-                                                        <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-                                                            Admitting Diagnosis <span className="text-rose-500">*</span>
+                                                        <label className="block text-[12px] font-semibold text-[#374151] mb-1">
+                                                            Admitting Diagnosis <span className="text-[#DC2626]">*</span>
                                                         </label>
                                                         <input
                                                             type="text"
                                                             value={formData.admittingDiagnosis}
                                                             onChange={(e) => setFormData({ ...formData, admittingDiagnosis: e.target.value })}
                                                             placeholder="Initial clinical diagnosis..."
-                                                            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+                                                            className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
                                                         />
                                                     </div>
                                                 </div>
 
+<<<<<<< Updated upstream
                                                 {/* Attending Physician Selection */}
                                                 <div className="pt-2 border-t border-slate-200">
                                                     <label className="block text-xs font-semibold text-slate-800 mb-1.5">
@@ -719,29 +718,112 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                             );
                                                         })}
                                                     </div>
+=======
+                                                {/* Attending Physician Selection from Database */}
+                                                <div className="pt-2 border-t border-[#E5E7EB]">
+                                                    <div className="flex items-center justify-between mb-1">
+                                                        <label className="block text-[12px] font-semibold text-[#374151]">
+                                                            Assigned Attending Doctor <span className="text-[#DC2626]">*</span>
+                                                        </label>
+                                                        {doctors.length > 0 && (
+                                                            <span className="text-[11px] text-[#6B7280]">
+                                                                {filteredDoctors.length} of {doctors.length} available
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Doctor Search Bar */}
+                                                    <div className="relative mb-2">
+                                                        <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] pointer-events-none" />
+                                                        <input
+                                                            type="text"
+                                                            value={doctorSearch}
+                                                            onChange={(e) => setDoctorSearch(e.target.value)}
+                                                            placeholder="Search doctor by name, specialty, or department..."
+                                                            className="w-full h-[32px] pl-8 pr-7 bg-white border border-[#D1D5DB] rounded-[3px] text-[12px] text-[#111827] placeholder-[#9CA3AF] outline-none focus:border-[#2563EB]"
+                                                        />
+                                                        {doctorSearch && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setDoctorSearch('')}
+                                                                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#111827] text-xs px-1 cursor-pointer"
+                                                                title="Clear search"
+                                                            >
+                                                                ✕
+                                                            </button>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Doctors Grid / Empty States */}
+                                                    {isLoadingDoctors ? (
+                                                        <div className="p-4 border border-[#E5E7EB] rounded-[3px] bg-[#F9FAFB] text-center text-[12px] text-[#6B7280]">
+                                                            <RefreshCw size={14} className="animate-spin mx-auto text-[#2563EB] mb-1" />
+                                                            Loading attending doctors from registry...
+                                                        </div>
+                                                    ) : doctors.length === 0 ? (
+                                                        <div className="p-3 rounded-[3px] border border-[#FCD34D] bg-[#FFFBEB] text-center text-[12px]">
+                                                            <p className="font-semibold text-[#92400E]">No doctors found in database</p>
+                                                            <p className="text-[11px] text-[#B45309] mt-0.5">
+                                                                Add a doctor in Staff Directory with role Doctor first.
+                                                            </p>
+                                                        </div>
+                                                    ) : filteredDoctors.length === 0 ? (
+                                                        <div className="p-3 border border-[#E5E7EB] rounded-[3px] bg-[#F9FAFB] text-center text-[12px] text-[#6B7280]">
+                                                            No doctor found matching &quot;{doctorSearch}&quot;
+                                                        </div>
+                                                    ) : (
+                                                        <div className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">
+                                                            {filteredDoctors.map((doc) => {
+                                                                const isSelected = formData.attendingDoctor === doc.name || (formData.attendingDoctorId && formData.attendingDoctorId === doc.id);
+                                                                return (
+                                                                    <button
+                                                                        key={`${doc.id}-${doc.name}`}
+                                                                        type="button"
+                                                                        onClick={() => setFormData({
+                                                                            ...formData,
+                                                                            attendingDoctor: doc.name,
+                                                                            attendingDoctorId: typeof doc.id === 'number' ? doc.id : null,
+                                                                            doctorSpecialty: doc.specialty || doc.department || 'General'
+                                                                        })}
+                                                                        className={`p-2 rounded-[3px] border text-left transition-colors cursor-pointer ${
+                                                                            isSelected
+                                                                                ? 'border-[#2563EB] bg-[#EFF6FF] text-[#111827]'
+                                                                                : 'border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] text-[#374151]'
+                                                                        }`}
+                                                                    >
+                                                                        <div className="flex items-center justify-between">
+                                                                            <span className="text-[12px] font-semibold truncate">{doc.name}</span>
+                                                                            {isSelected && (
+                                                                                <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+                                                                            )}
+                                                                        </div>
+                                                                        <span className="text-[10px] text-[#6B7280] block truncate mt-0.5">{doc.specialty || doc.department}</span>
+                                                                    </button>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
+>>>>>>> Stashed changes
                                                 </div>
                                             </div>
                                         )}
 
                                         {/* STEP 3: WARD, BED & FINANCIAL CLEARANCE */}
                                         {step === 3 && (
-                                            <div className="space-y-5">
-                                                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-3">
-                                                    <Bed size={18} className="text-teal-700 shrink-0" />
-                                                    <p className="text-xs text-slate-600">
-                                                        Select target ward, room/bay, and confirm insurance pre-authorization details.
-                                                    </p>
+                                            <div className="space-y-3">
+                                                <div className="p-2.5 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[3px] text-[12px] text-[#4B5563]">
+                                                    Select target ward, room/bay, and confirm insurance pre-authorization details.
                                                 </div>
 
                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                                     <div>
-                                                        <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-                                                            Ward Allocation <span className="text-rose-500">*</span>
+                                                        <label className="block text-[12px] font-semibold text-[#374151] mb-1">
+                                                            Ward Allocation <span className="text-[#DC2626]">*</span>
                                                         </label>
                                                         <select
                                                             value={formData.ward}
                                                             onChange={(e) => setFormData({ ...formData, ward: e.target.value })}
-                                                            className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all cursor-pointer"
+                                                            className="w-full h-[32px] px-2 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB] cursor-pointer"
                                                         >
                                                             <option value="ICU">Intensive Care Unit (ICU)</option>
                                                             <option value="Emergency">Emergency Care (ER)</option>
@@ -752,7 +834,7 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                     </div>
 
                                                     <div>
-                                                        <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                                                        <label className="block text-[12px] font-semibold text-[#374151] mb-1">
                                                             Room / Bay Title
                                                         </label>
                                                         <input
@@ -760,52 +842,56 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                             value={formData.roomOrBay}
                                                             onChange={(e) => setFormData({ ...formData, roomOrBay: e.target.value })}
                                                             placeholder="Bay #ICU-02"
-                                                            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+                                                            className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
                                                         />
                                                     </div>
 
                                                     <div>
-                                                        <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-                                                            Bed Number <span className="text-rose-500">*</span>
+                                                        <label className="block text-[12px] font-semibold text-[#374151] mb-1">
+                                                            Bed Number <span className="text-[#DC2626]">*</span>
                                                         </label>
                                                         <input
                                                             type="text"
                                                             value={formData.bedNo}
                                                             onChange={(e) => setFormData({ ...formData, bedNo: e.target.value })}
+<<<<<<< Updated upstream
                                                             placeholder="Bed #ICU-04"
                                                             className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+=======
+                                                            placeholder="Bed #01"
+                                                            className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
+>>>>>>> Stashed changes
                                                         />
                                                     </div>
                                                 </div>
 
                                                 <div>
-                                                    <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                                                    <label className="block text-[12px] font-semibold text-[#374151] mb-1">
                                                         Estimated Discharge Date
                                                     </label>
                                                     <input
                                                         type="date"
                                                         value={formData.expectedDischargeDate}
                                                         onChange={(e) => setFormData({ ...formData, expectedDischargeDate: e.target.value })}
-                                                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+                                                        className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
                                                     />
                                                 </div>
 
                                                 {/* Insurance Header */}
-                                                <div className="pt-3 border-t border-slate-200">
-                                                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                                                        <ShieldCheck size={14} className="text-teal-700" />
+                                                <div className="pt-2 border-t border-[#E5E7EB]">
+                                                    <div className="text-[12px] font-semibold text-[#111827] mb-2">
                                                         Insurance & Financial Clearance
-                                                    </h4>
+                                                    </div>
 
                                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                                         <div>
-                                                            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                                                            <label className="block text-[12px] font-semibold text-[#374151] mb-1">
                                                                 Insurance Provider
                                                             </label>
                                                             <select
                                                                 value={formData.insuranceProvider}
                                                                 onChange={(e) => setFormData({ ...formData, insuranceProvider: e.target.value })}
-                                                                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all cursor-pointer"
+                                                                className="w-full h-[32px] px-2 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB] cursor-pointer"
                                                             >
                                                                 <option value="BlueCross Health">BlueCross Health</option>
                                                                 <option value="Medicare Prime">Medicare Prime</option>
@@ -815,27 +901,37 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                             </select>
                                                         </div>
                                                         <div>
-                                                            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                                                            <label className="block text-[12px] font-semibold text-[#374151] mb-1">
                                                                 Policy / Member ID
                                                             </label>
                                                             <input
                                                                 type="text"
                                                                 value={formData.policyNumber}
                                                                 onChange={(e) => setFormData({ ...formData, policyNumber: e.target.value })}
+<<<<<<< Updated upstream
                                                                 placeholder="BC-99042-881"
                                                                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+=======
+                                                                placeholder="Policy / Member ID"
+                                                                className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
+>>>>>>> Stashed changes
                                                             />
                                                         </div>
                                                         <div>
-                                                            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                                                            <label className="block text-[12px] font-semibold text-[#374151] mb-1">
                                                                 Pre-Auth Code
                                                             </label>
                                                             <input
                                                                 type="text"
                                                                 value={formData.authorizationCode}
                                                                 onChange={(e) => setFormData({ ...formData, authorizationCode: e.target.value })}
+<<<<<<< Updated upstream
                                                                 placeholder="AUTH-2026-X81"
                                                                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+=======
+                                                                placeholder="Pre-auth code"
+                                                                className="w-full h-[32px] px-2.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[13px] text-[#111827] outline-none focus:border-[#2563EB]"
+>>>>>>> Stashed changes
                                                             />
                                                         </div>
                                                     </div>
@@ -845,6 +941,7 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
 
                                         {/* STEP 4: REVIEW & CONSENT */}
                                         {step === 4 && (
+<<<<<<< Updated upstream
                                             <div className="space-y-5">
                                                 {/* Patient Admission Digital Badge Preview Card */}
                                                 <div className="p-4 rounded-xl border border-teal-200 bg-gradient-to-br from-teal-50/70 via-white to-slate-50 relative overflow-hidden shadow-sm">
@@ -869,43 +966,64 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                     </div>
                                                 </div>
 
+=======
+                                            <div className="space-y-3">
+>>>>>>> Stashed changes
                                                 {/* Summary Grid */}
-                                                <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-200/80 divide-y divide-slate-200/60 text-xs">
-                                                    <div className="pb-2.5 flex justify-between">
-                                                        <span className="text-slate-400 font-medium">Chief Complaint</span>
-                                                        <span className="text-slate-900 font-semibold text-right max-w-[260px] truncate">{formData.chiefComplaint}</span>
+                                                <div className="border border-[#E5E7EB] rounded-[3px] overflow-hidden text-[12px]">
+                                                    <div className="bg-[#F9FAFB] px-3 py-1.5 border-b border-[#E5E7EB] font-semibold text-[#111827] flex items-center justify-between">
+                                                        <span>Admission Record Summary</span>
+                                                        <span className="font-mono text-[11px] text-[#2563EB]">[{formData.ward}]</span>
                                                     </div>
-                                                    <div className="py-2.5 flex justify-between">
-                                                        <span className="text-slate-400 font-medium">Triage Severity</span>
-                                                        <span className="text-teal-700 font-semibold">{formData.triageLevel}</span>
-                                                    </div>
-                                                    <div className="py-2.5 flex justify-between">
-                                                        <span className="text-slate-400 font-medium">Attending Physician</span>
-                                                        <span className="text-slate-900 font-semibold">{formData.attendingDoctor} ({formData.doctorSpecialty})</span>
-                                                    </div>
-                                                    <div className="py-2.5 flex justify-between">
-                                                        <span className="text-slate-400 font-medium">Insurance Provider</span>
-                                                        <span className="text-slate-900 font-semibold">{formData.insuranceProvider}</span>
-                                                    </div>
-                                                    <div className="pt-2.5 flex justify-between">
-                                                        <span className="text-slate-400 font-medium">Emergency Contact</span>
-                                                        <span className="text-slate-900 font-semibold">{formData.emergencyName} ({formData.emergencyRelationship})</span>
+                                                    <div className="divide-y divide-[#E5E7EB] bg-white">
+                                                        <div className="px-3 py-1.5 flex justify-between">
+                                                            <span className="text-[#6B7280]">Patient Legal Name:</span>
+                                                            <span className="font-semibold text-[#111827]">{formData.fullName || "N/A"}</span>
+                                                        </div>
+                                                        <div className="px-3 py-1.5 flex justify-between">
+                                                            <span className="text-[#6B7280]">DOB & Gender:</span>
+                                                            <span className="text-[#111827]">{formData.dob || "N/A"} • {formData.gender}</span>
+                                                        </div>
+                                                        <div className="px-3 py-1.5 flex justify-between">
+                                                            <span className="text-[#6B7280]">Chief Complaint:</span>
+                                                            <span className="text-[#111827] text-right max-w-[260px] truncate">{formData.chiefComplaint || "N/A"}</span>
+                                                        </div>
+                                                        <div className="px-3 py-1.5 flex justify-between">
+                                                            <span className="text-[#6B7280]">Triage Severity:</span>
+                                                            <span className="font-semibold text-[#2563EB]">{formData.triageLevel}</span>
+                                                        </div>
+                                                        <div className="px-3 py-1.5 flex justify-between">
+                                                            <span className="text-[#6B7280]">Attending Physician:</span>
+                                                            <span className="text-[#111827]">{formData.attendingDoctor || "Unassigned"} ({formData.doctorSpecialty})</span>
+                                                        </div>
+                                                        <div className="px-3 py-1.5 flex justify-between">
+                                                            <span className="text-[#6B7280]">Ward & Bed:</span>
+                                                            <span className="font-semibold text-[#111827]">{formData.ward} • {formData.bedNo || "Unassigned"}</span>
+                                                        </div>
+                                                        <div className="px-3 py-1.5 flex justify-between">
+                                                            <span className="text-[#6B7280]">Insurance Provider:</span>
+                                                            <span className="text-[#111827]">{formData.insuranceProvider}</span>
+                                                        </div>
+                                                        <div className="px-3 py-1.5 flex justify-between">
+                                                            <span className="text-[#6B7280]">Emergency Contact:</span>
+                                                            <span className="text-[#111827]">{formData.emergencyName || "N/A"} ({formData.emergencyRelationship})</span>
+                                                        </div>
                                                     </div>
                                                 </div>
 
                                                 {/* Verification Checkbox */}
-                                                <label className="flex items-start gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100/70 transition-colors">
+                                                <label className="flex items-start gap-2.5 p-2.5 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[3px] cursor-pointer">
                                                     <input
                                                         type="checkbox"
                                                         checked={formData.confirmed}
                                                         onChange={(e) => setFormData({ ...formData, confirmed: e.target.checked })}
-                                                        className="mt-0.5 w-4 h-4 text-teal-700 rounded border-slate-300 focus:ring-teal-600 cursor-pointer"
+                                                        className="mt-0.5 rounded-[3px] border-[#D1D5DB] text-[#2563EB] cursor-pointer"
                                                     />
-                                                    <div className="text-xs">
-                                                        <span className="font-semibold text-slate-900 block">
+                                                    <div className="text-[12px]">
+                                                        <span className="font-medium text-[#111827] block">
                                                             I confirm patient identity, clinical assessment, and signed admission consent forms
                                                         </span>
-                                                        <span className="text-slate-500 mt-0.5 block leading-relaxed">
+                                                        <span className="text-[11px] text-[#6B7280] block mt-0.5">
                                                             Complies with HIPAA hospital admission standards and bed allocation protocols.
                                                         </span>
                                                     </div>
@@ -919,12 +1037,12 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
 
                         {/* 3. FIXED BOTTOM FOOTER ACTIONS */}
                         {!isSuccess && (
-                            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between flex-shrink-0">
+                            <div className="px-6 py-3.5 border-t border-[#E5E7EB] bg-[#F9FAFB] flex items-center justify-between shrink-0">
                                 {step > 1 ? (
                                     <button
                                         type="button"
                                         onClick={handleBack}
-                                        className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg hover:bg-slate-200/60 transition-colors flex items-center gap-1.5 cursor-pointer"
+                                        className="h-[32px] px-3 border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-[#374151] text-[12px] font-medium rounded-[3px] flex items-center gap-1.5 cursor-pointer"
                                     >
                                         <ArrowLeft size={14} /> Back
                                     </button>
@@ -936,7 +1054,7 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                     <button
                                         type="button"
                                         onClick={handleNext}
-                                        className="bg-teal-800 hover:bg-teal-900 text-white font-semibold text-xs px-5 py-2.5 rounded-lg transition-all shadow-sm flex items-center gap-1.5 hover:shadow cursor-pointer active:scale-95"
+                                        className="h-[32px] px-4 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12px] font-medium rounded-[3px] flex items-center gap-1.5 cursor-pointer"
                                     >
                                         Next: {steps[step].label}
                                         <ArrowRight size={14} />
@@ -946,21 +1064,9 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                         type="button"
                                         onClick={handleFinalSubmit}
                                         disabled={!formData.confirmed || isSubmitting}
-                                        className={`font-semibold text-xs px-5 py-2.5 rounded-lg transition-all shadow-sm flex items-center gap-2 ${
-                                            formData.confirmed && !isSubmitting
-                                                ? 'bg-teal-800 hover:bg-teal-900 text-white cursor-pointer active:scale-95'
-                                                : 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                                        }`}
+                                        className="h-[32px] px-4 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12px] font-medium rounded-[3px] disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                                     >
-                                        {isSubmitting ? (
-                                            <>
-                                                <Sparkles size={14} className="animate-spin" /> Authorizing Admission...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Check size={14} strokeWidth={2.5} /> Process Patient Admission
-                                            </>
-                                        )}
+                                        {isSubmitting ? "Authorizing Admission..." : "Process Patient Admission"}
                                     </button>
                                 )}
                             </div>
@@ -1045,16 +1151,55 @@ export default function AdmissionsPage() {
 
     const totalAdmittedCount = admissionsList.filter(a => a.admissionStatus === 'Admitted').length + 124;
 
+    // Real Data Visualization 1: Ward Capacity & Occupancy Breakdown
+    const wardStats = useMemo(() => {
+        const map: Record<string, number> = {};
+        admissionsList.forEach((a) => {
+            const w = a.ward || 'General';
+            map[w] = (map[w] || 0) + 1;
+        });
+        const total = admissionsList.length || 1;
+        return Object.entries(map)
+            .map(([ward, count]) => ({
+                ward,
+                count,
+                pct: ((count / total) * 100).toFixed(1),
+            }))
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 5);
+    }, [admissionsList]);
+
+    // Real Data Visualization 2: Clinical Triage Acuity Breakdown
+    const triageStats = useMemo(() => {
+        const map: Record<string, number> = {};
+        admissionsList.forEach((a) => {
+            const t = a.triageLevel || 'ESI Level 3';
+            map[t] = (map[t] || 0) + 1;
+        });
+        const total = admissionsList.length || 1;
+        return Object.entries(map)
+            .map(([triage, count]) => ({
+                triage,
+                count,
+                pct: ((count / total) * 100).toFixed(1),
+            }))
+            .sort((a, b) => b.count - a.count);
+    }, [admissionsList]);
+
     return (
+<<<<<<< Updated upstream
         <div className="flex h-screen bg-slate-50 font-sans overflow-hidden text-slate-900">
+=======
+        <div className="space-y-3 font-sans text-[13px] text-[#111827]">
+>>>>>>> Stashed changes
             {/* TOAST NOTIFICATION */}
             {toastMessage && (
-                <div className="fixed bottom-6 right-6 z-[120] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
-                    <Sparkles size={18} className="text-teal-400" />
-                    <span className="text-xs font-medium">{toastMessage}</span>
+                <div className="fixed top-12 right-4 z-50 p-2.5 bg-[#111827] text-white rounded-[3px] text-[12px] shadow-none flex items-center gap-2">
+                    <span>{toastMessage}</span>
                 </div>
             )}
 
+<<<<<<< Updated upstream
             {/* MOBILE OVERLAY */}
             {isSidebarOpen && (
                 <div
@@ -1186,26 +1331,100 @@ export default function AdmissionsPage() {
                             <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
                                 Manage inpatient admissions, clinical triage levels, ward and bed allocation, attending doctor links, and discharge tracking.
                             </p>
+=======
+            {/* Page Title & Actions */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5E7EB] pb-2">
+                <div>
+                    <h2 className="text-[15px] font-bold text-[#111827] uppercase tracking-wide">
+                        Patient Admissions & Bed Allocation Roster
+                    </h2>
+                    <p className="text-[12px] text-[#6B7280]">
+                        Administrative intake register, clinical triage status, and attending physician assignments
+                    </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                    <button
+                        onClick={loadData}
+                        disabled={isLoadingAdmissions}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[12px] font-medium text-[#374151] hover:bg-[#F9FAFB] cursor-pointer disabled:opacity-50"
+                    >
+                        <RefreshCw size={13} className={isLoadingAdmissions ? 'animate-spin' : ''} />
+                        Refresh
+                    </button>
+                    <button
+                        onClick={handleExport}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[12px] font-medium text-[#374151] hover:bg-[#F9FAFB] cursor-pointer"
+                    >
+                        <Download size={13} /> Export JSON
+                    </button>
+                    <button
+                        onClick={() => setIsAddModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[3px] text-[12px] font-medium cursor-pointer"
+                    >
+                        <Plus size={14} /> New Admission
+                    </button>
+                </div>
+            </div>
+
+            {/* Top KPI Stat Summary Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="p-3 bg-white border border-[#D1D5DB] rounded-[3px]">
+                    <span className="block text-[11px] font-semibold text-[#6B7280] uppercase">Active Inpatients</span>
+                    <span className="font-mono text-[18px] font-bold text-[#111827]">{admittedCount}</span>
+                </div>
+                <div className="p-3 bg-white border border-[#D1D5DB] rounded-[3px]">
+                    <span className="block text-[11px] font-semibold text-[#6B7280] uppercase">Pending Bed Prep</span>
+                    <span className={`font-mono text-[18px] font-bold ${pendingCount > 0 ? 'text-[#D97706]' : 'text-[#111827]'}`}>{pendingCount}</span>
+                </div>
+                <div className="p-3 bg-white border border-[#D1D5DB] rounded-[3px]">
+                    <span className="block text-[11px] font-semibold text-[#6B7280] uppercase">ICU Occupancy</span>
+                    <span className={`font-mono text-[18px] font-bold ${icuCount > 0 ? 'text-[#DC2626]' : 'text-[#111827]'}`}>{icuCount}</span>
+                </div>
+                <div className="p-3 bg-white border border-[#D1D5DB] rounded-[3px]">
+                    <span className="block text-[11px] font-semibold text-[#6B7280] uppercase">Discharged</span>
+                    <span className="font-mono text-[18px] font-bold text-[#059669]">{dischargedCount}</span>
+                </div>
+            </div>
+
+            {/* REAL-DATA VISUALIZATIONS: Ward Capacity & Triage Acuity Meters */}
+            {admissionsList.length > 0 && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                    {/* Ward Capacity Meter */}
+                    <div className="p-3.5 bg-white border border-[#D1D5DB] rounded-[3px] space-y-2.5">
+                        <div className="border-b border-[#E5E7EB] pb-2 flex items-center justify-between">
+                            <span className="font-bold text-[13px] text-[#111827]">
+                                Ward & Unit Bed Allocation (Real Distribution)
+                            </span>
+                            <span className="font-mono text-[11px] text-[#6B7280]">
+                                {wardStats.length} hospital units
+                            </span>
+>>>>>>> Stashed changes
                         </div>
+                        <div className="space-y-2">
+                            {wardStats.map((item, idx) => {
+                                const isIcu = item.ward.toLowerCase().includes('icu');
+                                const colors = ['bg-[#2563EB]', 'bg-[#059669]', 'bg-[#7C3AED]', 'bg-[#D97706]', 'bg-[#4B5563]'];
+                                const color = isIcu ? 'bg-[#DC2626]' : colors[idx % colors.length];
 
-                        <div className="flex items-center gap-2.5">
-                            <button
-                                onClick={handleExport}
-                                className="px-3.5 py-2 border border-slate-200 bg-white text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs flex items-center gap-2 cursor-pointer"
-                            >
-                                <Download size={14} className="text-slate-500" />
-                                Export Directory
-                            </button>
-
-                            <button
-                                onClick={() => setIsAddModalOpen(true)}
-                                className="px-3.5 py-2 bg-[#111827] hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-all shadow-xs flex items-center gap-2 cursor-pointer active:scale-95"
-                            >
-                                <Plus size={15} strokeWidth={2.5} /> New Admission
-                            </button>
+                                return (
+                                    <div key={item.ward} className="space-y-1">
+                                        <div className="flex justify-between items-center text-[12px]">
+                                            <span className="font-medium text-[#111827]">{item.ward}</span>
+                                            <span className="font-mono text-[#4B5563]">
+                                                <strong>{item.count}</strong> patients ({item.pct}%)
+                                            </span>
+                                        </div>
+                                        <div className="w-full h-1.5 bg-[#F3F4F6] border border-[#E5E7EB] rounded-[1px] overflow-hidden">
+                                            <div className={`h-full ${color}`} style={{ width: `${item.pct}%` }} />
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
 
+<<<<<<< Updated upstream
                     {/* Top KPI Stat Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <StatCard
@@ -1249,8 +1468,24 @@ export default function AdmissionsPage() {
                                 placeholder="Search by patient name, patient ID, ward..."
                                 className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-600"
                             />
+=======
+                    {/* Triage Acuity Meter */}
+                    <div className="p-3.5 bg-white border border-[#D1D5DB] rounded-[3px] space-y-2.5">
+                        <div className="border-b border-[#E5E7EB] pb-2 flex items-center justify-between">
+                            <span className="font-bold text-[13px] text-[#111827]">
+                                Clinical Triage Acuity Spread (Emergency Severity Index)
+                            </span>
+                            <span className="font-mono text-[11px] text-[#6B7280]">
+                                {triageStats.length} triage tiers
+                            </span>
+>>>>>>> Stashed changes
                         </div>
+                        <div className="space-y-2">
+                            {triageStats.map((item) => {
+                                const isEmergent = item.triage.includes('1') || item.triage.includes('2') || item.triage.toLowerCase().includes('emergent') || item.triage.toLowerCase().includes('resuscitation');
+                                const color = isEmergent ? 'bg-[#DC2626]' : 'bg-[#2563EB]';
 
+<<<<<<< Updated upstream
                         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
                             {/* All Wards Dropdown */}
                             <div className="relative">
@@ -1314,22 +1549,117 @@ export default function AdmissionsPage() {
                             >
                                 <Filter size={14} />
                             </button>
+=======
+                                return (
+                                    <div key={item.triage} className="space-y-1">
+                                        <div className="flex justify-between items-center text-[12px]">
+                                            <span className="font-mono font-medium text-[#111827] truncate max-w-[200px]">
+                                                {item.triage}
+                                            </span>
+                                            <span className="font-mono text-[#4B5563]">
+                                                <strong>{item.count}</strong> ({item.pct}%)
+                                            </span>
+                                        </div>
+                                        <div className="w-full h-1.5 bg-[#F3F4F6] border border-[#E5E7EB] rounded-[1px] overflow-hidden">
+                                            <div className={`h-full ${color}`} style={{ width: `${item.pct}%` }} />
+                                        </div>
+                                    </div>
+                                );
+                            })}
+>>>>>>> Stashed changes
                         </div>
                     </div>
+                </div>
+            )}
 
-                    {/* Data Table matching image.png */}
-                    <div className="bg-white border border-slate-200 rounded-b-xl shadow-2xs overflow-x-auto">
-                        <table className="w-full text-left border-collapse min-w-[900px]">
-                            <thead>
-                                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                                    <th className="p-4 py-3">Patient</th>
-                                    <th className="p-4 py-3">Attending Doctor</th>
-                                    <th className="p-4 py-3">Ward / Bed No.</th>
-                                    <th className="p-4 py-3">Admission Status</th>
-                                    <th className="p-4 py-3">Admission Date</th>
-                                    <th className="p-4 py-3">Expected Discharge</th>
-                                    <th className="p-4 py-3 text-right">Actions</th>
+            {/* Filter & Search Toolbar */}
+            <div className="p-2.5 bg-white border border-[#D1D5DB] rounded-[3px] flex flex-wrap gap-2 items-center justify-between text-[12px]">
+                <div className="relative w-full md:w-72">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" size={14} />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search name, MRN, ward, bed..."
+                        className="w-full pl-8 pr-3 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[12px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#2563EB]"
+                    />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                    <select
+                        value={selectedWard}
+                        onChange={(e) => setSelectedWard(e.target.value)}
+                        className="px-2.5 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[12px] text-[#111827] focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                    >
+                        <option value="All Wards">All Wards</option>
+                        <option value="ICU">ICU</option>
+                        <option value="Emergency">Emergency</option>
+                        <option value="General">General Ward</option>
+                        <option value="Maternity">Maternity</option>
+                    </select>
+
+                    <select
+                        value={selectedStatus}
+                        onChange={(e) => setSelectedStatus(e.target.value)}
+                        className="px-2.5 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[12px] text-[#111827] focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                    >
+                        <option value="All Statuses">All Statuses</option>
+                        <option value="Admitted">Admitted</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Discharged">Discharged</option>
+                        <option value="Transferred">Transferred</option>
+                    </select>
+
+                    <select
+                        value={selectedDoctor}
+                        onChange={(e) => setSelectedDoctor(e.target.value)}
+                        className="px-2.5 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[12px] text-[#111827] focus:outline-none focus:border-[#2563EB] cursor-pointer max-w-[180px]"
+                    >
+                        <option value="Attending Doctor">Attending Doctor</option>
+                        {pageDoctors.map((doc) => (
+                            <option key={`${doc.id}-${doc.name}`} value={doc.name}>{doc.name}</option>
+                        ))}
+                    </select>
+
+                    {(selectedWard !== 'All Wards' || selectedStatus !== 'All Statuses' || selectedDoctor !== 'Attending Doctor' || searchQuery) && (
+                        <button
+                            onClick={handleResetFilters}
+                            className="text-[#2563EB] hover:underline cursor-pointer"
+                        >
+                            Reset filters
+                        </button>
+                    )}
+                </div>
+
+                <div className="text-[#6B7280]">
+                    Showing <span className="font-mono font-semibold text-[#111827]">{filteredAdmissions.length}</span> active intake records
+                </div>
+            </div>
+
+            {/* Admissions Roster Table */}
+            <div className="bg-white border border-[#D1D5DB] rounded-[3px] overflow-hidden">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-[12px]">
+                        <thead>
+                            <tr className="bg-[#F9FAFB] border-b border-[#E5E7EB] text-[11px] font-semibold text-[#6B7280] uppercase tracking-wider">
+                                <th className="px-3 py-2 w-[220px]">Patient & MRN</th>
+                                <th className="px-3 py-2 w-[180px]">Attending Physician</th>
+                                <th className="px-3 py-2 w-[160px]">Ward / Bed No.</th>
+                                <th className="px-3 py-2 w-[100px]">Status</th>
+                                <th className="px-3 py-2 w-[150px]">Admission Time</th>
+                                <th className="px-3 py-2 w-[140px]">Est. Discharge</th>
+                                <th className="px-3 py-2 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E5E7EB]">
+                            {isLoadingAdmissions ? (
+                                <tr>
+                                    <td colSpan={7} className="px-3 py-8 text-center text-[#6B7280]">
+                                        <RefreshCw size={16} className="animate-spin inline-block mr-2 text-[#2563EB]" />
+                                        Loading patient admissions from database...
+                                    </td>
                                 </tr>
+<<<<<<< Updated upstream
                             </thead>
                             <tbody className="divide-y divide-slate-100 text-xs">
                                 {filteredAdmissions.length > 0 ? (
@@ -1382,6 +1712,26 @@ export default function AdmissionsPage() {
                     </div>
                 </div>
             </main>
+=======
+                            ) : filteredAdmissions.length > 0 ? (
+                                filteredAdmissions.map((patient, idx) => (
+                                    <AdmissionTableRow
+                                        key={patient.id + '-' + idx}
+                                        patient={patient}
+                                    />
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan={7} className="px-3 py-8 text-center text-[#6B7280]">
+                                        No patient admissions match the selected filter criteria.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+>>>>>>> Stashed changes
 
             {/* MULTI-STEP NEW ADMISSION MODAL */}
             <AddAdmissionModal
@@ -1393,6 +1743,7 @@ export default function AdmissionsPage() {
     );
 }
 
+<<<<<<< Updated upstream
 /* =========================================
    HELPER COMPONENTS MATCHING DESIGN
    ========================================= */
@@ -1432,98 +1783,66 @@ function StatCard({ title, value, trend, icon, trendStatus = 'good' }: any) {
     );
 }
 
+=======
+>>>>>>> Stashed changes
 function AdmissionTableRow({ patient }: { patient: AdmissionPatient }) {
-    const initials = patient.fullName
-        .split(' ')
-        .map(n => n[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase();
-
-    // Status styling matching image.png
-    const statusConfig: Record<string, { bg: string; text: string; dot: string }> = {
-        Admitted: { bg: 'bg-teal-50', text: 'text-teal-800 font-semibold', dot: 'bg-teal-500' },
-        Pending: { bg: 'bg-amber-50', text: 'text-amber-800 font-semibold', dot: 'bg-amber-500' },
-        Discharged: { bg: 'bg-slate-100', text: 'text-slate-600 font-semibold', dot: 'bg-slate-400' },
-        Transferred: { bg: 'bg-blue-50', text: 'text-blue-700 font-semibold', dot: 'bg-blue-500' }
-    };
-
-    const currentStatus = statusConfig[patient.admissionStatus] || statusConfig['Admitted'];
+    const isAdmitted = patient.admissionStatus === 'Admitted';
+    const isPending = patient.admissionStatus === 'Pending';
+    const isDischarged = patient.admissionStatus === 'Discharged';
 
     return (
-        <tr className="hover:bg-slate-50/80 transition-colors group">
+        <tr className="hover:bg-[#F9FAFB] transition-colors">
             {/* PATIENT COLUMN */}
-            <td className="p-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-teal-50 border border-teal-200/80 flex items-center justify-center text-xs font-bold text-teal-800 shrink-0">
-                        {initials}
-                    </div>
-                    <div>
-                        <p className="font-bold text-slate-900 leading-tight">{patient.fullName}</p>
-                        <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                            {patient.id} • {patient.age}y • {patient.gender}
-                        </p>
-                    </div>
+            <td className="px-3 py-2">
+                <div className="font-semibold text-[#111827]">{patient.fullName}</div>
+                <div className="font-mono text-[11px] text-[#6B7280]">
+                    {patient.id} • {patient.age}y • {patient.gender}
                 </div>
             </td>
 
             {/* ATTENDING DOCTOR */}
-            <td className="p-4">
-                <p className="font-semibold text-slate-900">{patient.attendingDoctor}</p>
-                <p className="text-[11px] text-slate-400">{patient.doctorSpecialty}</p>
+            <td className="px-3 py-2">
+                <div className="font-medium text-[#111827]">{patient.attendingDoctor}</div>
+                <div className="text-[11px] text-[#6B7280]">{patient.doctorSpecialty}</div>
             </td>
 
-            {/* WARD / BED NO. BADGE */}
-            <td className="p-4">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-100/80 border border-slate-200/60 text-slate-700 font-mono">
-                    {patient.ward} • {patient.bedNo}
-                </span>
+            {/* WARD / BED NO. */}
+            <td className="px-3 py-2 font-mono text-[12px] text-[#374151]">
+                <strong>{patient.ward}</strong> — {patient.bedNo}
             </td>
 
             {/* ADMISSION STATUS */}
-            <td className="p-4">
-                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] ${currentStatus.bg} ${currentStatus.text}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${currentStatus.dot}`} />
-                    {patient.admissionStatus}
+            <td className="px-3 py-2">
+                <span
+                    className={`font-mono text-[11px] font-bold ${
+                        isAdmitted
+                            ? 'text-[#059669]'
+                            : isPending
+                            ? 'text-[#D97706]'
+                            : isDischarged
+                            ? 'text-[#6B7280]'
+                            : 'text-[#2563EB]'
+                    }`}
+                >
+                    [{patient.admissionStatus.toUpperCase()}]
                 </span>
             </td>
 
             {/* ADMISSION DATE */}
-            <td className="p-4">
-                <p className="font-semibold text-slate-800">{patient.admissionDate}</p>
-                <p className="text-[11px] text-slate-400">{patient.admissionTime}</p>
+            <td className="px-3 py-2 font-mono text-[#4B5563]">
+                {patient.admissionDate} {patient.admissionTime}
             </td>
 
             {/* EXPECTED DISCHARGE */}
-            <td className="p-4">
-                <p className="font-semibold text-slate-800">{patient.expectedDischargeDate}</p>
-                <p className="text-[11px] text-slate-400">{patient.dischargeDetail}</p>
+            <td className="px-3 py-2 font-mono text-[#6B7280]">
+                {patient.expectedDischargeDate}
             </td>
 
-            {/* ACTIONS MATCHING IMAGE */}
-            <td className="p-4 text-right">
-                {patient.admissionStatus === 'Pending' ? (
-                    <button className="text-xs font-bold text-teal-700 hover:text-teal-900 underline cursor-pointer">
-                        Assign Bed
-                    </button>
-                ) : patient.admissionStatus === 'Discharged' ? (
-                    <span className="text-xs font-semibold text-slate-800 underline cursor-pointer">
-                        Summary logged
-                    </span>
-                ) : patient.admissionStatus === 'Transferred' ? (
-                    <span className="text-xs font-semibold text-slate-800 underline cursor-pointer">
-                        Transfer History
-                    </span>
-                ) : (
-                    <div className="flex items-center justify-end gap-1">
-                        <button className="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-                            Details
-                        </button>
-                        <button className="text-slate-400 hover:text-slate-700 p-1 rounded-md hover:bg-slate-100 cursor-pointer">
-                            <MoreVertical size={15} />
-                        </button>
-                    </div>
-                )}
+            {/* ACTIONS */}
+            <td className="px-3 py-2 text-right">
+                <span className="text-[#2563EB] hover:underline cursor-pointer font-medium text-[12px]">
+                    View Intake
+                </span>
             </td>
         </tr>
     );

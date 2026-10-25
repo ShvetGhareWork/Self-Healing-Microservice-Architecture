@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+<<<<<<< Updated upstream
 import { usePathname } from "next/navigation";
 import { Activity, CalendarDays, LogOut, Settings, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -9,10 +10,23 @@ const links = [
   { href: "/dashboard", label: "Staff directory", icon: Users },
   { href: "/admissions", label: "Admissions", icon: CalendarDays },
   { href: "/activity", label: "Activity", icon: Activity },
+=======
+import { usePathname, useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { clearAuthSession, getUserProfile } from "@/lib/auth";
+import AdminInactivityLogout from "./AdminInactivityLogout";
+import MfaSetupModal from "./MfaSetupModal";
+
+const adminTabs = [
+  { href: "/dashboard", label: "Staff Directory & Personnel" },
+  { href: "/admissions", label: "Patient Admissions & Bed Roster" },
+  { href: "/activity", label: "Audit Logs & System Activity" },
+>>>>>>> Stashed changes
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+<<<<<<< Updated upstream
   const [currentHash, setCurrentHash] = useState("");
 
   useEffect(() => {
@@ -90,5 +104,109 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <main className="">{children}</main>
         </div>
       </div>
+=======
+  const router = useRouter();
+  const [isMfaModalOpen, setIsMfaModalOpen] = useState(false);
+  const [adminName, setAdminName] = useState("Administrator");
+  const [adminStaffId, setAdminStaffId] = useState("");
+
+  useEffect(() => {
+    const profile = getUserProfile();
+    if (profile.fullName) {
+      setAdminName(profile.fullName);
+    }
+    if (profile.staffId) {
+      setAdminStaffId(profile.staffId);
+    }
+  }, []);
+
+  const handleSignOut = () => {
+    clearAuthSession();
+    router.push("/admin/login");
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F3F4F6] text-[#111827] font-sans antialiased flex flex-col">
+      <AdminInactivityLogout timeoutMinutes={15} warningSeconds={60} />
+      <MfaSetupModal isOpen={isMfaModalOpen} onClose={() => setIsMfaModalOpen(false)} />
+
+      {/* Slim Top Hospital System Bar */}
+      <header className="h-10 bg-white border-b border-[#D1D5DB] px-4 flex items-center justify-between text-[12px] shrink-0 select-none">
+        {/* Left: Institution Name */}
+        <div className="flex items-center gap-3">
+          <Link href="/dashboard" className="font-bold text-[#111827] tracking-tight hover:opacity-85">
+            MEDICORE HOSPITAL INFORMATION SYSTEM
+          </Link>
+          <span className="text-[#9CA3AF]">|</span>
+          <span className="text-[11px] font-semibold text-[#4B5563] uppercase tracking-wider">
+            Administrative Operations Console
+          </span>
+        </div>
+
+        {/* Right: Authenticated User & Utility Links */}
+        <div className="flex items-center gap-4 text-[12px]">
+          <div className="text-[#374151]">
+            <span className="font-medium text-[#111827]">{adminName}</span>
+            {adminStaffId && (
+              <span className="font-mono text-[#6B7280] ml-1.5">[{adminStaffId}]</span>
+            )}
+          </div>
+
+          <span className="text-[#D1D5DB]">|</span>
+
+          <button
+            onClick={() => setIsMfaModalOpen(true)}
+            className="text-[#2563EB] hover:underline cursor-pointer"
+          >
+            2FA Security
+          </button>
+
+          <span className="text-[#D1D5DB]">|</span>
+
+          <Link
+            href="/terminal/workspace"
+            className="text-[#4B5563] hover:text-[#111827] hover:underline cursor-pointer"
+          >
+            Clinical Workspace
+          </Link>
+
+          <span className="text-[#D1D5DB]">|</span>
+
+          <button
+            onClick={handleSignOut}
+            className="text-[#DC2626] hover:underline font-medium cursor-pointer"
+          >
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      {/* Horizontal Administrative Navigation Strip */}
+      <nav className="h-9 bg-white border-b border-[#D1D5DB] px-4 flex items-center gap-1 shrink-0 overflow-x-auto select-none">
+        {adminTabs.map((tab) => {
+          const isActive = pathname === tab.href;
+
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`h-full px-3.5 flex items-center text-[12px] font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                isActive
+                  ? "border-[#2563EB] text-[#111827] font-semibold bg-[#F9FAFB]"
+                  : "border-transparent text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6]"
+              }`}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Main Viewport Container */}
+      <main className="flex-1 p-4 max-w-[1700px] w-full mx-auto">
+        {children}
+      </main>
+    </div>
+>>>>>>> Stashed changes
   );
 }

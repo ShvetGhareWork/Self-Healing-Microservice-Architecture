@@ -1,14 +1,16 @@
 'use client';
 
+<<<<<<< Updated upstream
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+=======
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+>>>>>>> Stashed changes
 import {
-    Search, Bell, Plus, Users, ClipboardCheck, Clock, PieChart,
-    ChevronDown, Filter, RefreshCw, MoreVertical, LayoutDashboard,
-    Calendar, Building2, UserPlus, Bed, FileText, Pill, FlaskConical,
-    CreditCard, ShieldCheck, LineChart, Settings, HelpCircle, Menu, X,
-    Download, Sparkles, Edit2, Trash2, Loader2, LogOut
+    Search, Plus, RefreshCw, AlertTriangle, ChevronLeft, ChevronRight,
+    Edit2, Trash2, Send, UserX, UserCheck
 } from 'lucide-react';
 import { AddMedicModal, StaffMember } from '../addmedicformpage/AddMedicFormPage';
+<<<<<<< Updated upstream
 import { getStaffList, deactivateStaff } from '../../lib/api/staffApi';
 
 const INITIAL_STAFF: StaffMember[] = [
@@ -97,17 +99,12 @@ const INITIAL_STAFF: StaffMember[] = [
         initials: 'ER'
     }
 ];
+=======
+import { EditStaffModal } from '../../components/admin/EditStaffModal';
+import { getStaffList, deactivateStaff, deleteStaff, resendStaffCredentials } from '../../lib/api/staffApi';
+>>>>>>> Stashed changes
 
 function mapApiItemToStaffMember(item: any): StaffMember {
-    const roleColorMap: Record<string, string> = {
-        DOCTOR: 'bg-teal-50 text-teal-700 border border-teal-200/60',
-        NURSE: 'bg-indigo-50 text-indigo-700 border border-indigo-200/60',
-        PATHOLOGIST: 'bg-blue-50 text-blue-700 border border-blue-200/60',
-        INSURANCE_COORDINATOR: 'bg-amber-50 text-amber-700 border border-amber-200/60',
-        ADMINISTRATIVE: 'bg-purple-50 text-purple-700 border border-purple-200/60',
-        LAB_TECHNICIAN: 'bg-emerald-50 text-emerald-700 border border-emerald-200/60'
-    };
-
     const roleDisplayMap: Record<string, string> = {
         DOCTOR: 'Doctor',
         NURSE: 'Nurse',
@@ -119,42 +116,52 @@ function mapApiItemToStaffMember(item: any): StaffMember {
         ADMIN: 'Admin'
     };
 
-    const nameParts = (item.fullName || '').replace(/^(Dr\.|Mr\.|Mrs\.|Ms\.|Prof\.)\s*/i, '').trim().split(' ');
-    const initials = nameParts.length >= 2
-        ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase()
-        : (item.fullName || 'ST').slice(0, 2).toUpperCase();
-
     const roleStr = item.role || 'DOCTOR';
     const statusStr = item.status === 'INACTIVE' ? 'Inactive' : item.status === 'PENDING' ? 'Pending' : 'Active';
 
     const formattedDate = item.createdAt
         ? new Date(item.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-        : 'Just Now';
+        : '—';
 
     return {
         name: item.fullName || 'Unknown Staff',
         email: item.email || '',
+<<<<<<< Updated upstream
         id: item.staffId || 'STF-0000',
+=======
+        id: item.staffId || (item.id ? `STF-${item.id}` : 'STF-0000'),
+        dbId: item.id,
+>>>>>>> Stashed changes
         role: roleDisplayMap[roleStr] || roleStr,
-        roleColor: roleColorMap[roleStr] || 'bg-slate-100 text-slate-700',
+        roleColor: '',
         dept: item.department || 'General',
         subDept: item.designation || '',
         status: statusStr,
-        statusColor: statusStr === 'Active' ? 'text-teal-700 bg-teal-50' : 'text-slate-600 bg-slate-100',
-        statusDot: statusStr === 'Active' ? 'bg-teal-500' : 'bg-slate-400',
         date: formattedDate,
+<<<<<<< Updated upstream
         initials: initials,
         avatarUrl: item.photoUrl || undefined
+=======
+        initials: (item.fullName || 'ST').slice(0, 2).toUpperCase(),
+        avatarUrl: item.photoUrl || undefined,
+        createdById: item.createdById,
+        createdByName: item.createdByName,
+        createdByEmail: item.createdByEmail
+>>>>>>> Stashed changes
     };
 }
 
 export default function StaffDashboard() {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [staffList, setStaffList] = useState<StaffMember[]>(INITIAL_STAFF);
-    const [totalElements, setTotalElements] = useState<number>(348);
-    const [totalPages, setTotalPages] = useState<number>(35);
-    const [isLoading, setIsLoading] = useState(false);
+    // STRICT ZERO-MOCK: initialized as empty array, populated strictly by API
+    const [staffList, setStaffList] = useState<StaffMember[]>([]);
+    const [totalElements, setTotalElements] = useState<number>(0);
+    const [totalPages, setTotalPages] = useState<number>(1);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+    // Filter & Search Controls
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [selectedRole, setSelectedRole] = useState('All Roles');
@@ -162,18 +169,21 @@ export default function StaffDashboard() {
     const [selectedStatus, setSelectedStatus] = useState('All Statuses');
     const [activePage, setActivePage] = useState(1);
     const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+    // Edit Modal State
     const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
 
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(searchQuery);
             setActivePage(1);
-        }, 500);
+        }, 400);
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
     const fetchStaffData = useCallback(async () => {
         setIsLoading(true);
+        setErrorMessage(null);
         try {
             const data = await getStaffList({
                 role: selectedRole,
@@ -181,17 +191,25 @@ export default function StaffDashboard() {
                 status: selectedStatus,
                 search: debouncedSearch,
                 page: activePage - 1,
-                size: 10
+                size: 25
             });
 
-            if (data && data.content) {
+            if (data && Array.isArray(data.content)) {
                 const apiMembers = data.content.map(mapApiItemToStaffMember);
                 setStaffList(apiMembers);
-                setTotalElements(data.totalElements || apiMembers.length);
+                setTotalElements(typeof data.totalElements === 'number' ? data.totalElements : apiMembers.length);
                 setTotalPages(data.totalPages || 1);
+            } else {
+                setStaffList([]);
+                setTotalElements(0);
+                setTotalPages(1);
             }
-        } catch (err) {
-            console.warn("API fetch unavailable, using current staff list:", err);
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to retrieve staff directory from database';
+            setErrorMessage(msg);
+            setStaffList([]);
+            setTotalElements(0);
+            setTotalPages(1);
         } finally {
             setIsLoading(false);
         }
@@ -207,9 +225,7 @@ export default function StaffDashboard() {
     };
 
     const handleStaffAdded = (newStaff: StaffMember) => {
-        setStaffList(prev => [newStaff, ...prev]);
-        setTotalElements(prev => prev + 1);
-        showToast(`Staff member "${newStaff.name}" added successfully!`);
+        showToast(`Staff member "${newStaff.name}" added successfully.`);
         fetchStaffData();
     };
 
@@ -218,6 +234,7 @@ export default function StaffDashboard() {
         showToast(`Editing "${staff.name}" — feature coming soon`);
     };
 
+<<<<<<< Updated upstream
     const handleDelete = async (staff: StaffMember) => {
         if (!confirm(`Deactivate "${staff.name}"? This will mark them as inactive.`)) return;
         try {
@@ -227,25 +244,82 @@ export default function StaffDashboard() {
             showToast(`"${staff.name}" has been deactivated.`);
         } catch (err: any) {
             showToast(`Failed to deactivate: ${err.message}`);
+=======
+    const handleStaffUpdated = (updated: StaffMember) => {
+        showToast(`Staff member "${updated.name}" updated successfully.`);
+        fetchStaffData();
+    };
+
+    const handleDeactivate = async (staff: StaffMember) => {
+        const targetId = staff.dbId || staff.id;
+        const confirmMsg = staff.status === 'Inactive'
+            ? `Re-activate staff member "${staff.name}"?`
+            : `Deactivate staff member "${staff.name}"? This revokes clinical workstation access.`;
+        if (!window.confirm(confirmMsg)) return;
+
+        try {
+            await deactivateStaff(targetId);
+            showToast(`Staff status updated for "${staff.name}".`);
+            fetchStaffData();
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Action failed';
+            alert(msg);
         }
     };
 
-    const filteredStaff = useMemo(() => {
-        return staffList.filter(staff => {
-            const matchesSearch =
-                staff.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                staff.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                staff.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                staff.dept.toLowerCase().includes(searchQuery.toLowerCase());
+    const handleResendCredentials = async (staff: StaffMember) => {
+        const targetId = staff.dbId || staff.id;
+        if (!window.confirm(`Resend workstation credentials to ${staff.email}?`)) return;
 
-            const matchesRole = selectedRole === 'All Roles' || staff.role.toLowerCase() === selectedRole.toLowerCase();
-            const matchesDept = selectedDept === 'All Departments' || staff.dept.toLowerCase().includes(selectedDept.toLowerCase());
-            const matchesStatus = selectedStatus === 'All Statuses' || staff.status.toLowerCase() === selectedStatus.toLowerCase();
+        try {
+            await resendStaffCredentials(targetId);
+            showToast(`Credentials resent to ${staff.email}.`);
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to resend credentials';
+            alert(msg);
+>>>>>>> Stashed changes
+        }
+    };
 
-            return matchesSearch && matchesRole && matchesDept && matchesStatus;
+    const handleDelete = async (staff: StaffMember) => {
+        const targetId = staff.dbId || staff.id;
+        if (!window.confirm(`PERMANENT ACTION: Delete record for "${staff.name}" (${staff.id})?`)) return;
+
+        try {
+            await deleteStaff(targetId);
+            showToast(`Record for "${staff.name}" deleted.`);
+            fetchStaffData();
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to delete record';
+            alert(msg);
+        }
+    };
+
+    // Dynamic metrics calculated strictly from real API data
+    const activeCount = useMemo(() => staffList.filter((s) => s.status === 'Active').length, [staffList]);
+    const inactiveCount = useMemo(() => staffList.filter((s) => s.status === 'Inactive').length, [staffList]);
+    const doctorCount = useMemo(() => staffList.filter((s) => s.role.toLowerCase().includes('doctor')).length, [staffList]);
+    const nurseCount = useMemo(() => staffList.filter((s) => s.role.toLowerCase().includes('nurse')).length, [staffList]);
+
+    // Real Data Visualization 1: Department Staff Allocation Breakdown
+    const departmentStats = useMemo(() => {
+        const map: Record<string, number> = {};
+        staffList.forEach((s) => {
+            const d = s.dept || 'General';
+            map[d] = (map[d] || 0) + 1;
         });
-    }, [staffList, searchQuery, selectedRole, selectedDept, selectedStatus]);
+        const total = staffList.length || 1;
+        return Object.entries(map)
+            .map(([dept, count]) => ({
+                dept,
+                count,
+                pct: ((count / total) * 100).toFixed(1),
+            }))
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 6);
+    }, [staffList]);
 
+<<<<<<< Updated upstream
     const handleResetFilters = () => {
         setSearchQuery('');
         setSelectedRole('All Roles');
@@ -265,53 +339,35 @@ export default function StaffDashboard() {
         a.click();
         showToast('Staff directory exported successfully');
     };
+=======
+    // Real Data Visualization 2: Role Composition Breakdown
+    const roleStats = useMemo(() => {
+        const map: Record<string, number> = {};
+        staffList.forEach((s) => {
+            const r = s.role || 'Staff';
+            map[r] = (map[r] || 0) + 1;
+        });
+        const total = staffList.length || 1;
+        return Object.entries(map)
+            .map(([role, count]) => ({
+                role,
+                count,
+                pct: ((count / total) * 100).toFixed(1),
+            }))
+            .sort((a, b) => b.count - a.count);
+    }, [staffList]);
+>>>>>>> Stashed changes
 
     return (
-        <div className="w-full h-full min-h-0 bg-slate-50 font-sans text-slate-900 flex flex-col min-w-0 relative overflow-hidden">
-            <style>{`
-                /* Desktop: slim, auto-hiding scrollbar that only appears on hover/scroll */
-                @media (min-width: 768px) {
-                    .scroll-area {
-                        scrollbar-width: none; /* Firefox: hidden until hover */
-                    }
-                    .scroll-area:hover,
-                    .scroll-area:focus-within {
-                        scrollbar-width: thin;
-                        scrollbar-color: #cbd5e1 transparent;
-                    }
-                    .scroll-area::-webkit-scrollbar { width: 6px; height: 6px; }
-                    .scroll-area::-webkit-scrollbar-track { background: transparent; }
-                    .scroll-area::-webkit-scrollbar-thumb {
-                        background: transparent;
-                        border-radius: 10px;
-                        transition: background 0.2s ease;
-                    }
-                    .scroll-area:hover::-webkit-scrollbar-thumb,
-                    .scroll-area:focus-within::-webkit-scrollbar-thumb {
-                        background: #cbd5e1;
-                    }
-                    .scroll-area::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-                }
-                /* Mobile: keep native touch scrolling, thin visible bar */
-                @media (max-width: 767px) {
-                    .scroll-area::-webkit-scrollbar { width: 4px; height: 4px; }
-                    .scroll-area::-webkit-scrollbar-track { background: transparent; }
-                    .scroll-area::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
-                }
-            `}</style>
-
-            {/* TOAST NOTIFICATION */}
+        <div className="space-y-3 font-sans text-[13px] text-[#111827]">
+            {/* Toast Banner */}
             {toastMessage && (
-                <div
-                    role="status"
-                    aria-live="polite"
-                    className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-[120] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300 sm:max-w-sm"
-                >
-                    <Sparkles size={18} className="text-teal-400 shrink-0" />
-                    <span className="text-xs font-medium">{toastMessage}</span>
+                <div className="fixed top-12 right-4 z-50 p-2.5 bg-[#111827] text-white rounded-[3px] text-[12px] shadow-none flex items-center gap-2">
+                    <span>{toastMessage}</span>
                 </div>
             )}
 
+<<<<<<< Updated upstream
             {/* MOBILE ONLY HEADER */}
             <header className="md:hidden flex items-center justify-between p-4 bg-[#0a0f1c] text-white shrink-0 border-b border-slate-800">
                 <div className="flex items-center gap-3">
@@ -621,15 +677,394 @@ export default function StaffDashboard() {
                             </button>
                         </div>
                     </div>
+=======
+            {/* Title & Actions */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5E7EB] pb-2">
+                <div>
+                    <h2 className="text-[15px] font-bold text-[#111827] uppercase tracking-wide">
+                        Hospital Staff Directory & Department Allocations
+                    </h2>
+                    <p className="text-[12px] text-[#6B7280]">
+                        Administrative roster of credentialed physicians, registered nurses, and clinical operators
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <button
+                        onClick={fetchStaffData}
+                        disabled={isLoading}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[12px] font-medium text-[#374151] hover:bg-[#F9FAFB] cursor-pointer disabled:opacity-50"
+                    >
+                        <RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
+                        Refresh
+                    </button>
+                    <button
+                        onClick={() => setIsAddModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[3px] text-[12px] font-medium cursor-pointer"
+                    >
+                        <Plus size={14} /> Add Staff Member
+                    </button>
+>>>>>>> Stashed changes
                 </div>
             </div>
 
-            {/* MULTI-STEP ADD STAFF MEMBER DRAWER MODAL */}
+            {/* Error Notification */}
+            {errorMessage && (
+                <div className="p-2.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-[3px] text-[#DC2626] text-[12px] flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <AlertTriangle size={15} />
+                        <span>{errorMessage}</span>
+                    </div>
+                    <button onClick={fetchStaffData} className="font-semibold underline cursor-pointer">
+                        Retry
+                    </button>
+                </div>
+            )}
+
+            {/* Real Data Metric Summary Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <div className="p-3 bg-white border border-[#D1D5DB] rounded-[3px]">
+                    <span className="block text-[11px] font-semibold text-[#6B7280] uppercase">Total Staff Records</span>
+                    <span className="font-mono text-[18px] font-bold text-[#111827]">{totalElements.toLocaleString()}</span>
+                </div>
+                <div className="p-3 bg-white border border-[#D1D5DB] rounded-[3px]">
+                    <span className="block text-[11px] font-semibold text-[#6B7280] uppercase">Active on Page</span>
+                    <span className="font-mono text-[18px] font-bold text-[#059669]">{activeCount}</span>
+                </div>
+                <div className="p-3 bg-white border border-[#D1D5DB] rounded-[3px]">
+                    <span className="block text-[11px] font-semibold text-[#6B7280] uppercase">Inactive / Suspended</span>
+                    <span className={`font-mono text-[18px] font-bold ${inactiveCount > 0 ? 'text-[#DC2626]' : 'text-[#6B7280]'}`}>
+                        {inactiveCount}
+                    </span>
+                </div>
+                <div className="p-3 bg-white border border-[#D1D5DB] rounded-[3px]">
+                    <span className="block text-[11px] font-semibold text-[#6B7280] uppercase">Attending Doctors</span>
+                    <span className="font-mono text-[18px] font-bold text-[#111827]">{doctorCount}</span>
+                </div>
+                <div className="p-3 bg-white border border-[#D1D5DB] rounded-[3px]">
+                    <span className="block text-[11px] font-semibold text-[#6B7280] uppercase">Registered Nurses</span>
+                    <span className="font-mono text-[18px] font-bold text-[#111827]">{nurseCount}</span>
+                </div>
+            </div>
+
+            {/* REAL-DATA VISUALIZATIONS: Department Allocations & Role Distribution */}
+            {staffList.length > 0 && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                    {/* Department Allocation Meter */}
+                    <div className="p-3.5 bg-white border border-[#D1D5DB] rounded-[3px] space-y-2.5">
+                        <div className="border-b border-[#E5E7EB] pb-2 flex items-center justify-between">
+                            <span className="font-bold text-[13px] text-[#111827]">
+                                Departmental Staff Allocation (Real Sample)
+                            </span>
+                            <span className="font-mono text-[11px] text-[#6B7280]">
+                                {departmentStats.length} clinical units
+                            </span>
+                        </div>
+                        <div className="space-y-2">
+                            {departmentStats.map((item, idx) => {
+                                const colors = ['bg-[#2563EB]', 'bg-[#059669]', 'bg-[#7C3AED]', 'bg-[#D97706]', 'bg-[#0284C7]', 'bg-[#4B5563]'];
+                                const color = colors[idx % colors.length];
+
+                                return (
+                                    <div key={item.dept} className="space-y-1">
+                                        <div className="flex justify-between items-center text-[12px]">
+                                            <span className="font-medium text-[#111827]">{item.dept}</span>
+                                            <span className="font-mono text-[#4B5563]">
+                                                <strong>{item.count}</strong> staff ({item.pct}%)
+                                            </span>
+                                        </div>
+                                        <div className="w-full h-1.5 bg-[#F3F4F6] border border-[#E5E7EB] rounded-[1px] overflow-hidden">
+                                            <div className={`h-full ${color}`} style={{ width: `${item.pct}%` }} />
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* Role Composition Distribution */}
+                    <div className="p-3.5 bg-white border border-[#D1D5DB] rounded-[3px] space-y-2.5">
+                        <div className="border-b border-[#E5E7EB] pb-2 flex items-center justify-between">
+                            <span className="font-bold text-[13px] text-[#111827]">
+                                Clinical & Operational Role Composition
+                            </span>
+                            <span className="font-mono text-[11px] text-[#6B7280]">
+                                {roleStats.length} roles mapped
+                            </span>
+                        </div>
+                        <div className="space-y-2">
+                            {roleStats.map((item, idx) => {
+                                const colors = ['bg-[#2563EB]', 'bg-[#059669]', 'bg-[#7C3AED]', 'bg-[#D97706]', 'bg-[#4B5563]'];
+                                const color = colors[idx % colors.length];
+
+                                return (
+                                    <div key={item.role} className="space-y-1">
+                                        <div className="flex justify-between items-center text-[12px]">
+                                            <span className="font-mono font-medium text-[#111827]">[{item.role}]</span>
+                                            <span className="font-mono text-[#4B5563]">
+                                                <strong>{item.count}</strong> ({item.pct}%)
+                                            </span>
+                                        </div>
+                                        <div className="w-full h-1.5 bg-[#F3F4F6] border border-[#E5E7EB] rounded-[1px] overflow-hidden">
+                                            <div className={`h-full ${color}`} style={{ width: `${item.pct}%` }} />
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Filter Toolbar */}
+            <div className="p-2.5 bg-white border border-[#D1D5DB] rounded-[3px] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                        <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Search name, Staff ID, email..."
+                            className="pl-8 pr-3 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#2563EB] w-60"
+                        />
+                    </div>
+
+                    <select
+                        value={selectedRole}
+                        onChange={(e) => {
+                            setSelectedRole(e.target.value);
+                            setActivePage(1);
+                        }}
+                        className="px-2.5 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[#111827] focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                    >
+                        <option value="All Roles">All Roles</option>
+                        <option value="Doctor">Doctor</option>
+                        <option value="Nurse">Nurse</option>
+                        <option value="Pathologist">Pathologist</option>
+                        <option value="Insurance Coord.">Insurance Coord.</option>
+                        <option value="Administrative">Administrative</option>
+                        <option value="Lab Technician">Lab Technician</option>
+                    </select>
+
+                    <select
+                        value={selectedDept}
+                        onChange={(e) => {
+                            setSelectedDept(e.target.value);
+                            setActivePage(1);
+                        }}
+                        className="px-2.5 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[#111827] focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                    >
+                        <option value="All Departments">All Departments</option>
+                        <option value="Cardiology">Cardiology</option>
+                        <option value="Emergency Care">Emergency Care</option>
+                        <option value="General Medicine">General Medicine</option>
+                        <option value="Neurology">Neurology</option>
+                        <option value="Orthopedics">Orthopedics</option>
+                        <option value="Pathology & Diagnostics">Pathology & Diagnostics</option>
+                        <option value="Pharmacy">Pharmacy</option>
+                    </select>
+
+                    <select
+                        value={selectedStatus}
+                        onChange={(e) => {
+                            setSelectedStatus(e.target.value);
+                            setActivePage(1);
+                        }}
+                        className="px-2.5 py-1.5 bg-white border border-[#D1D5DB] rounded-[3px] text-[#111827] focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                    >
+                        <option value="All Statuses">All Statuses</option>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Pending">Pending</option>
+                    </select>
+
+                    <label className="flex items-center gap-1.5 text-[#374151] cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            checked={createdByMeOnly}
+                            onChange={(e) => {
+                                setCreatedByMeOnly(e.target.checked);
+                                setActivePage(1);
+                            }}
+                            className="rounded-[2px] border-[#D1D5DB] text-[#2563EB] focus:ring-0"
+                        />
+                        <span>Created by me</span>
+                    </label>
+
+                    {(selectedRole !== 'All Roles' || selectedDept !== 'All Departments' || selectedStatus !== 'All Statuses' || searchQuery || createdByMeOnly) && (
+                        <button
+                            onClick={() => {
+                                setSelectedRole('All Roles');
+                                setSelectedDept('All Departments');
+                                setSelectedStatus('All Statuses');
+                                setSearchQuery('');
+                                setCreatedByMeOnly(false);
+                                setActivePage(1);
+                            }}
+                            className="text-[#2563EB] hover:underline cursor-pointer"
+                        >
+                            Reset filters
+                        </button>
+                    )}
+                </div>
+
+                <div className="text-[#6B7280]">
+                    Showing <span className="font-mono font-semibold text-[#111827]">{staffList.length}</span> of{' '}
+                    <span className="font-mono font-semibold text-[#111827]">{totalElements}</span> registered staff
+                </div>
+            </div>
+
+            {/* Dense Roster Table */}
+            <div className="bg-white border border-[#D1D5DB] rounded-[3px] overflow-hidden">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-[12px]">
+                        <thead>
+                            <tr className="bg-[#F9FAFB] border-b border-[#E5E7EB] text-[11px] font-semibold text-[#6B7280] uppercase tracking-wider">
+                                <th className="px-3 py-2 w-[140px]">Staff ID</th>
+                                <th className="px-3 py-2 w-[220px]">Full Name & Email</th>
+                                <th className="px-3 py-2 w-[130px]">Role</th>
+                                <th className="px-3 py-2 w-[180px]">Department</th>
+                                <th className="px-3 py-2 w-[160px]">Designation</th>
+                                <th className="px-3 py-2 w-[90px]">Status</th>
+                                <th className="px-3 py-2 w-[110px]">Created</th>
+                                <th className="px-3 py-2 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E5E7EB]">
+                            {isLoading ? (
+                                <tr>
+                                    <td colSpan={8} className="px-3 py-8 text-center text-[#6B7280]">
+                                        <RefreshCw size={16} className="animate-spin inline-block mr-2 text-[#2563EB]" />
+                                        Loading real staff records from database...
+                                    </td>
+                                </tr>
+                            ) : staffList.length === 0 ? (
+                                <tr>
+                                    <td colSpan={8} className="px-3 py-8 text-center text-[#6B7280]">
+                                        No staff members match the selected filter criteria.
+                                    </td>
+                                </tr>
+                            ) : (
+                                staffList.map((staff) => {
+                                    const isActive = staff.status === 'Active';
+
+                                    return (
+                                        <tr key={staff.id} className="hover:bg-[#F9FAFB] transition-colors">
+                                            {/* Staff ID */}
+                                            <td className="px-3 py-2 font-mono font-semibold text-[#111827]">
+                                                {staff.id}
+                                            </td>
+
+                                            {/* Name & Email */}
+                                            <td className="px-3 py-2">
+                                                <div className="font-semibold text-[#111827]">{staff.name}</div>
+                                                <div className="text-[11px] font-mono text-[#6B7280]">{staff.email}</div>
+                                            </td>
+
+                                            {/* Role */}
+                                            <td className="px-3 py-2 font-medium text-[#374151]">
+                                                [{staff.role}]
+                                            </td>
+
+                                            {/* Department */}
+                                            <td className="px-3 py-2 text-[#374151]">
+                                                {staff.dept}
+                                            </td>
+
+                                            {/* Designation */}
+                                            <td className="px-3 py-2 text-[#4B5563]">
+                                                {staff.subDept || '—'}
+                                            </td>
+
+                                            {/* Status */}
+                                            <td className="px-3 py-2">
+                                                <span
+                                                    className={`font-mono text-[11px] font-bold ${
+                                                        isActive ? 'text-[#059669]' : 'text-[#DC2626]'
+                                                    }`}
+                                                >
+                                                    [{staff.status.toUpperCase()}]
+                                                </span>
+                                            </td>
+
+                                            {/* Date */}
+                                            <td className="px-3 py-2 font-mono text-[#6B7280]">
+                                                {staff.date}
+                                            </td>
+
+                                            {/* Actions */}
+                                            <td className="px-3 py-2 text-right space-x-2">
+                                                <button
+                                                    onClick={() => handleEdit(staff)}
+                                                    className="text-[#2563EB] hover:underline font-medium cursor-pointer"
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button
+                                                    onClick={() => handleResendCredentials(staff)}
+                                                    className="text-[#4B5563] hover:underline cursor-pointer"
+                                                    title="Resend login credentials"
+                                                >
+                                                    Credentials
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDeactivate(staff)}
+                                                    className={`${
+                                                        isActive ? 'text-[#DC2626]' : 'text-[#059669]'
+                                                    } hover:underline cursor-pointer`}
+                                                >
+                                                    {isActive ? 'Deactivate' : 'Activate'}
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDelete(staff)}
+                                                    className="text-[#9CA3AF] hover:text-[#DC2626] cursor-pointer"
+                                                    title="Delete permanently"
+                                                >
+                                                    <Trash2 size={13} className="inline-block" />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* Pagination Controls */}
+                {totalPages > 1 && (
+                    <div className="px-3 py-2 bg-[#F9FAFB] border-t border-[#E5E7EB] flex items-center justify-between text-[12px] text-[#6B7280]">
+                        <div>
+                            Page <span className="font-mono font-semibold text-[#111827]">{activePage}</span> of{' '}
+                            <span className="font-mono font-semibold text-[#111827]">{totalPages}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                onClick={() => setActivePage((prev) => Math.max(prev - 1, 1))}
+                                disabled={activePage <= 1 || isLoading}
+                                className="px-2.5 py-1 bg-white border border-[#D1D5DB] rounded-[3px] text-[#374151] hover:bg-[#F3F4F6] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
+                            >
+                                <ChevronLeft size={13} /> Prev
+                            </button>
+                            <button
+                                onClick={() => setActivePage((prev) => Math.min(prev + 1, totalPages))}
+                                disabled={activePage >= totalPages || isLoading}
+                                className="px-2.5 py-1 bg-white border border-[#D1D5DB] rounded-[3px] text-[#374151] hover:bg-[#F3F4F6] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
+                            >
+                                Next <ChevronRight size={13} />
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Modals */}
             <AddMedicModal
                 isOpen={isAddModalOpen}
                 onClose={() => setIsAddModalOpen(false)}
                 onStaffAdded={handleStaffAdded}
             />
+<<<<<<< Updated upstream
         </div>
     );
 }
@@ -770,4 +1205,18 @@ function TableRow({
             </td>
         </tr>
     );
+=======
+
+            <EditStaffModal
+                isOpen={isEditModalOpen}
+                staff={editingStaff}
+                onClose={() => {
+                    setIsEditModalOpen(false);
+                    setEditingStaff(null);
+                }}
+                onStaffUpdated={handleStaffUpdated}
+            />
+        </div>
+    );
+>>>>>>> Stashed changes
 }

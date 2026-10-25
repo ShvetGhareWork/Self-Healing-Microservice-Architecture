@@ -190,7 +190,53 @@ public class StaffService {
         user.setStatus(StaffStatusType.INACTIVE);
         user.setBadgeVersion(user.getBadgeVersion() + 1);
         User savedUser = userRepository.save(user);
+<<<<<<< Updated upstream
         return mapToStaffResponse(savedUser);
+=======
+
+        // Transactional Outbox: trigger fresh email credential delivery via Kafka
+        String payload = """
+            {
+              "eventId": "%s",
+              "staffId": "%s",
+              "email": "%s",
+              "fullName": "%s",
+              "role": "%s",
+              "timestamp": "%s"
+            }
+            """.formatted(
+                UUID.randomUUID().toString(),
+                staffId,
+                email,
+                fullName,
+                roleName,
+                LocalDateTime.now()
+        );
+
+        outboxEventRepository.save(new OutboxEvent("staff.created", staffId, payload));
+
+        // Direct async attempt for instant email delivery if email is present
+        if (!email.isBlank()) {
+            CompletableFuture.runAsync(() -> {
+                try {
+                    emailService.sendWelcomeCredentials(
+                            email,
+                            fullName,
+                            staffId,
+                            newBadgeToken,
+                            roleName,
+                            targetStaff.getDesignation(),
+                            targetStaff.getDepartment() != null ? targetStaff.getDepartment().getName() : null
+                    );
+                    log.info("Direct email dispatched for resendCredentials to {}", email);
+                } catch (Exception e) {
+                    log.warn("Direct email delivery failed on resendCredentials ({}), outbox relay will handle: {}", email, e.getMessage());
+                }
+            });
+        }
+
+        return mapToStaffResponse(targetStaff, savedUser);
+>>>>>>> Stashed changes
     }
 
     public StaffResponse mapToStaffResponse(User user) {
