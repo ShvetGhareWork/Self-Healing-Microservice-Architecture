@@ -1,9 +1,0 @@
-# pack-refs with: peeled fully-peeled sorted 
-b0292b9da34b46733050277bd8b9ab33a98325c0 refs/heads/NIKUNJ
-b0292b9da34b46733050277bd8b9ab33a98325c0 refs/heads/PRATHAMESH
-c413e40bc759cf81cf645f6a02a5ececd303c61e refs/heads/SHVET
-e8b03986266ba5fa9fc1f282b1197d0d6ac2dc70 refs/heads/SUMEET
-a2d1d4ce7d62a02d42f117cf85e07eca39aa1433 refs/heads/feat/admin-staff-creation-badge-login-17378707928279614298
-85fd0c283841e6acfb57990950b9656b7716b784 refs/heads/feat/schema-normalization-integration-8954796494694809102
-d6130c9e9515f58ba382198b011963ee2fa2dda9 refs/heads/main
-9731f24578994cd4a3c71062041f278be1f4b90b refs/heads/shvetgharework-hospital-management-frontend
