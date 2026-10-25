@@ -249,6 +249,8 @@ function ClinicalDashboardContent({ initialTab = "all" }: ClinicalDashboardConte
         </div>
       </div>
 
+
+
       {/* Patients Roster Table: Dense 1px Bordered EHR Format */}
       <div className="bg-white border border-[#D1D5DB] rounded-[3px] overflow-hidden">
         <div className="overflow-x-auto w-full">

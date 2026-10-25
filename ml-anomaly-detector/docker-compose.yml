@@ -1,0 +1,20 @@
+version: '3.9'
+
+services:
+  ml-anomaly-detector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ml-anomaly-detector
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: development
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      MODEL_PATH: /app/models/isolation_forest.joblib
+      METADATA_PATH: /app/models/model_metadata.json
+      PREPROCESSING_PATH: /app/models/preprocessing.joblib
+    volumes:
+      - .:/app
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
