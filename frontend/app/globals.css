@@ -4,7 +4,7 @@
   --background: #ffffff;
   --foreground: #111827;
 
-  --font-ui: var(--font-jakarta);
+  --font-ui: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: var(--font-cormorant);
 }
 
@@ -24,9 +24,11 @@ body {
   overflow-x: clip;
   background: #ffffff;
   color: #111827;
-  font-family: var(--font-ui), sans-serif;
+  font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  font-feature-settings: "cv05", "cv08", "tnum";
 }
 
 button,
@@ -53,3 +55,50 @@ input:focus-visible {
   outline: 2px solid #0f766e;
   outline-offset: 2px;
 }
+
+/* Custom theme for all select dropdowns and options */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: #ffffff;
+  color: #1e293b;
+  border: 1px solid #d1d5db;
+  border-radius: 3px;
+  padding: 5px 28px 5px 10px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 8 10 12 14 8'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 14px 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+select:hover {
+  border-color: #94a3b8;
+}
+
+select:focus,
+select:focus-visible {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 1px #1d4ed8;
+}
+
+select option {
+  background-color: #ffffff;
+  color: #0f172a;
+  padding: 8px 12px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+
+select option:hover,
+select option:focus,
+select option:checked {
+  background-color: #eff6ff !important;
+  color: #1d4ed8 !important;
+}

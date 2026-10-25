@@ -15,6 +15,7 @@ function getAuthHeaders(): Record<string, string> {
 
 export interface AdmissionPatient {
     id: string; // e.g. PT-2026-0814
+    patientId?: string;
     fullName: string;
     dob: string;
     age: number;
@@ -60,6 +61,7 @@ export interface CreateAdmissionPayload {
     fullName: string;
     dob: string;
     gender: string;
+    bloodGroup?: string;
     contactNumber: string;
     address?: string;
 
@@ -185,6 +187,7 @@ export async function createAdmission(payload: CreateAdmissionPayload): Promise<
                 contactNumber: payload.contactNumber,
                 dateOfBirth: payload.dob || null,
                 gender: payload.gender,
+                bloodGroup: payload.bloodGroup || 'UNKNOWN',
                 address: payload.address,
                 emergencyContactName: payload.emergencyContactName,
                 emergencyContactPhone: payload.emergencyContactPhone,

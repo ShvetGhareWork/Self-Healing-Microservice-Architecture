@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import AdminShell from "@/components/admin/AdminShell";
+import AdminWorkstationShell from "@/components/admin/AdminWorkstationShell";
 
 export const metadata: Metadata = {
   title: {
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <AdminShell>{children}</AdminShell>;
+  return <AdminWorkstationShell>{children}</AdminWorkstationShell>;
 }

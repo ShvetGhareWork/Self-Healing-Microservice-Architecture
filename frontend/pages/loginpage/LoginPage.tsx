@@ -6,6 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Eye,
   EyeOff,
+  ShieldCheck,
+  Lock,
+  User,
+  ArrowRight,
+  AlertTriangle,
 } from "lucide-react";
 
 import { extractRoles, getRedirectPathForRoles, storeAuthSession } from "@/lib/auth";
@@ -66,157 +71,164 @@ export default function LoginPage() {
   };
 
   return (
-      <div className="min-h-screen lg:h-screen w-full flex flex-col lg:flex-row font-sans text-slate-900 bg-white">
-        {/* Left Panel - Branding */}
-        <div className="w-full lg:w-1/2 bg-[#F8FAFC] p-8 lg:p-16 flex flex-col justify-between min-h-[40vh] lg:min-h-full border-b lg:border-b-0 lg:border-r border-slate-200/60 shrink-0">
-          <Link href="/" className="flex items-center gap-2 hover:opacity-85 transition-opacity cursor-pointer w-fit" aria-label="Return to Homepage">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#0f172a] text-white">
-              <span className="text-sm font-bold">M</span>
-            </div>
-            <span className="text-xl font-bold tracking-tight text-slate-900">
-              MediCore
-            </span>
-          </Link>
-
-          <div className="space-y-10 w-full max-w-lg my-auto pt-12 lg:pt-0">
-            <div className="space-y-4">
-              <h1 className="text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 leading-[1.1]">
-                Modern Healthcare Infrastructure
-              </h1>
-              <p className="text-slate-500 text-sm leading-relaxed max-w-md">
-                Connecting patients, doctors, departments, and hospital operations
-                through one secure platform.
-              </p>
-            </div>
-
-            <div className="space-y-4 pt-2">
-              <div className="flex items-start gap-3">
-                <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#0f766e] shrink-0"></span>
-                <div className="space-y-0.5">
-                  <p className="text-sm font-semibold text-slate-900">Enterprise-grade Security</p>
-                  <p className="text-xs text-slate-500 leading-relaxed">HIPAA compliant architecture designed for maximum data protection.</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#0f766e] shrink-0"></span>
-                <div className="space-y-0.5">
-                  <p className="text-sm font-semibold text-slate-900">Real-time Data Sync</p>
-                  <p className="text-xs text-slate-500 leading-relaxed">Instant updates across all departments and remote care facilities.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="hidden lg:flex flex-wrap gap-3 text-[11px] text-slate-500 font-medium">
-            <Link href="/" className="hover:text-slate-900 transition-colors">
-              Privacy & Compliance
-            </Link>
-            <span>•</span>
-            <Link href="/" className="hover:text-slate-900 transition-colors">
-              Terms of Service
-            </Link>
-            <span>•</span>
-            <span>© {new Date().getFullYear()} MediCore Systems Inc.</span>
-          </div>
+    <div className="min-h-screen bg-[#F3F4F6] text-slate-900 flex flex-col justify-between font-sans">
+      {/* Slim Top Header Bar */}
+      <header className="h-10 bg-white border-b border-[#D1D5DB] px-4 flex items-center justify-between text-xs shrink-0">
+        <div className="flex items-center gap-3">
+          <span className="font-semibold text-slate-800 tracking-tight">
+            MediCore EHR | Hospital Information System
+          </span>
+          <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded-[2px] bg-slate-100 text-slate-700 border border-[#D1D5DB]">
+            Station Gateway
+          </span>
         </div>
 
-        {/* Right Panel - Login Form */}
-        <div className="flex-1 w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-white">
-          <div className="w-full max-w-md space-y-6 lg:space-y-8">
-            <div className="space-y-1.5">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-                Welcome back
-              </h2>
-              <p className="text-slate-500 text-xs sm:text-sm">
-                Sign in to access your hospital management platform.
-              </p>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/clinical/login"
+            className="text-[#1D4ED8] hover:underline text-xs font-semibold"
+          >
+            Clinical Terminal
+          </Link>
+          <span className="text-slate-300">|</span>
+          <Link
+            href="/admin/login"
+            className="text-slate-600 hover:text-slate-900 text-xs font-medium hover:underline"
+          >
+            Admin Console
+          </Link>
+        </div>
+      </header>
+
+      {/* Main Container */}
+      <main className="flex-1 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white border border-[#D1D5DB] rounded-[3px] p-6 shadow-none">
+          {/* Card Header Strip */}
+          <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E5E7EB]">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-800">
+              <ShieldCheck className="size-4 text-[#1D4ED8]" />
+              Hospital Staff & Patient Authentication
             </div>
+            <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[2px] border border-emerald-200">
+              HIPAA Compliant
+            </span>
+          </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
-              {error && (
-                  <div className="p-2.5 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
-                    {error}
-                  </div>
-              )}
+          <div className="space-y-1 mb-4">
+            <h1 className="text-base font-bold text-slate-900 uppercase tracking-tight">
+              Hospital Access Portal
+            </h1>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Sign in with your registered email, username, or staff identifier to access EHR records.
+            </p>
+          </div>
 
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
-                  Email / Staff Identifier
-                </label>
+          <form onSubmit={handleLogin} className="space-y-3.5">
+            {error && (
+              <div className="p-2.5 bg-red-50 text-red-700 text-xs rounded-[3px] border border-red-200 flex items-start gap-2">
+                <AlertTriangle className="size-4 text-red-600 shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block">
+                Email / Staff Identifier / Username
+              </label>
+              <div className="relative">
+                <User className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
                 <input
-                    type="text"
-                    name="username"
-                    placeholder="admin@medicore.org or ADM-2026-0001"
-                    className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all placeholder:text-slate-400"
-                    required
+                  type="text"
+                  name="username"
+                  placeholder="admin@medicore.org, DOC-2026-0001, or patient"
+                  className="w-full pl-8 pr-3 py-1.5 bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px] text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#1D4ED8] font-mono"
+                  required
                 />
               </div>
+            </div>
 
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
-                    Password
-                  </label>
-                  <a
-                      href="mailto:support@medicore.org?subject=MediCore%20Password%20Reset%20Request"
-                      className="text-[11px] font-semibold text-teal-700 hover:text-teal-800 transition-colors"
-                  >
-                    Forgot Password?
-                  </a>
-                </div>
-                <div className="relative">
-                  <input
-                      type={showPassword ? "text" : "password"}
-                      name="password"
-                      placeholder="••••••••"
-                      className="w-full px-3 pr-9 py-2.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all placeholder:text-slate-400 font-mono"
-                      required
-                  />
-                  <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? (
-                        <Eye className="w-4 h-4" />
-                    ) : (
-                        <EyeOff className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block">
+                  Password
+                </label>
+                <a
+                  href="mailto:support@medicore.org?subject=MediCore%20Password%20Reset%20Request"
+                  className="text-[10px] text-[#1D4ED8] hover:underline"
+                >
+                  Forgot Password?
+                </a>
               </div>
+              <div className="relative">
+                <Lock className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  placeholder="••••••••••••"
+                  className="w-full pl-8 pr-8 py-1.5 bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px] text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#1D4ED8] font-mono"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? (
+                    <Eye className="w-3.5 h-3.5" />
+                  ) : (
+                    <EyeOff className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+            </div>
 
-              <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-[#111827] hover:bg-slate-800 text-white text-sm font-semibold py-3 rounded-lg transition-all mt-2 disabled:opacity-50 cursor-pointer"
-              >
-                {loading ? "Signing In..." : "Sign In Directly"}
-              </button>
-            </form>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full mt-2 bg-[#1D4ED8] hover:bg-blue-800 text-white font-semibold text-xs py-2 rounded-[3px] transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-none"
+            >
+              {loading ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                  Authenticating...
+                </span>
+              ) : (
+                <>
+                  Sign In Directly <ArrowRight className="size-3.5" />
+                </>
+              )}
+            </button>
+          </form>
 
-            <p className="text-center text-xs sm:text-sm text-slate-600 pt-3">
-              Don't have an account?{" "}
-              <a
-                  href="/register"
-                  className="font-semibold text-teal-700 hover:text-teal-800 transition-colors"
+          <div className="mt-4 pt-3 border-t border-[#E5E7EB] space-y-2 text-xs">
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Patient self-registration:</span>
+              <Link
+                href="/register"
+                className="font-semibold text-[#1D4ED8] hover:underline"
               >
-                Sign up as Patient
-              </a>
-            </p>
-
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <span>Hospital Administrator?</span>
-              <a
-                href="/admin/login"
-                className="font-semibold text-slate-900 hover:text-teal-700 inline-flex items-center gap-1 transition-colors"
+                Create Patient Account
+              </Link>
+            </div>
+            <div className="flex items-center justify-between text-slate-500 text-[11px]">
+              <span>Clinical Point-of-Care:</span>
+              <Link
+                href="/clinical/login"
+                className="font-medium text-slate-800 hover:underline"
               >
-                Dedicated Admin Portal &rarr;
-              </a>
+                Scan Clinician Badge &rarr;
+              </Link>
             </div>
           </div>
         </div>
-      </div>
+      </main>
+
+      {/* Slim Bottom Footer */}
+      <footer className="h-9 bg-white border-t border-[#D1D5DB] px-4 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+        <div>MediCore EHR Workstation · HIPAA Security Rule Verified</div>
+        <div>© {new Date().getFullYear()} MediCore Healthcare Information Systems</div>
+      </footer>
+    </div>
   );
 }

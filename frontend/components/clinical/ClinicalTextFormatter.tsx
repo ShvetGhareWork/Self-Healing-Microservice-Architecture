@@ -1,4 +1,5 @@
 import React from "react";
+import { ehrTokens } from "@/lib/ehrTokens";
 
 /**
  * Safely parses clinical entry content from object, JSON string, or raw text.
@@ -22,7 +23,8 @@ export function parseEntryContent(content: unknown): Record<string, any> {
 }
 
 /**
- * Highlights clinically important terms, acute conditions, risk factors, and prefixes.
+ * Formats clinical text: clean plain text with bold emphasis and red alert color for critical terms.
+ * NO colored chips, NO badge bubbles, NO glowing borders.
  */
 export function highlightClinicalTerms(text: string): React.ReactNode {
   if (!text || typeof text !== "string") return null;
@@ -52,13 +54,11 @@ export function highlightClinicalTerms(text: string): React.ReactNode {
     const upper = word.toUpperCase();
 
     if (["STAT", "URGENT", "CRITICAL", "EMERGENT", "SEVERE"].includes(upper)) {
+      // Alert red text for urgent conditions (no chip/background)
       parts.push(
-        <span
-          key={match.index}
-          className="font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200/80 inline-block my-0.5"
-        >
+        <strong key={match.index} className="font-bold text-[#DC2626]">
           {word}
-        </span>
+        </strong>
       );
     } else if (
       [
@@ -72,28 +72,22 @@ export function highlightClinicalTerms(text: string): React.ReactNode {
         "EKG",
         "INFARCTION",
         "ISCHEMIA",
+        "HTN",
+        "HLD",
+        "DM",
+        "CAD",
+        "COPD",
+        "PNA",
+        "PE",
+        "PCI",
+        "CABG",
       ].includes(upper)
     ) {
+      // Plain bold emphasis for core clinical terms
       parts.push(
-        <span
-          key={match.index}
-          className="font-bold text-[#006a61] bg-teal-50 px-1.5 py-0.5 rounded border border-teal-200/80 inline-block my-0.5"
-        >
+        <strong key={match.index} className="font-bold text-slate-900">
           {word}
-        </span>
-      );
-    } else if (
-      ["HTN", "HLD", "DM", "CAD", "COPD", "PNA", "PE", "PCI", "CABG"].includes(
-        upper
-      )
-    ) {
-      parts.push(
-        <span
-          key={match.index}
-          className="font-semibold text-slate-900 bg-slate-200/80 px-1 py-0.2 rounded text-[11px]"
-        >
-          {word}
-        </span>
+        </strong>
       );
     } else {
       parts.push(
@@ -112,9 +106,9 @@ export function highlightClinicalTerms(text: string): React.ReactNode {
   return (
     <>
       {prefix && (
-        <span className="font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded text-[11px] mr-2 inline-block shadow-2xs border border-slate-200/60">
+        <strong className="font-bold text-slate-900 mr-1.5">
           {prefix}
-        </span>
+        </strong>
       )}
       {parts}
     </>
@@ -161,21 +155,9 @@ export function extractPointwiseList(text: string): { isList: boolean; items: st
     }
   }
 
-  // 4. Semicolon-separated clinical items (e.g., in medical histories, differential lists)
+  // 4. Semicolon-separated clinical items
   if (trimmed.includes(";")) {
     const parts = trimmed.split(";").map((p) => p.trim()).filter(Boolean);
-    if (parts.length >= 2) {
-      return { isList: true, items: parts };
-    }
-  }
-
-  // 5. System: Finding pattern across sentences (e.g. "Cardiovascular: S1/S2 present. Respiratory: Clear.")
-  const systemMatches = [...trimmed.matchAll(/(?:^|\.\s+)([A-Z][a-zA-Z\s]{2,18}:)/g)];
-  if (systemMatches.length >= 2) {
-    const parts = trimmed
-      .split(/\.\s+(?=[A-Z][a-zA-Z\s]{2,18}:)/)
-      .map((p) => p.trim().replace(/\.$/, ""))
-      .filter(Boolean);
     if (parts.length >= 2) {
       return { isList: true, items: parts };
     }
@@ -185,7 +167,7 @@ export function extractPointwiseList(text: string): { isList: boolean; items: st
 }
 
 /**
- * Visual pointwise text renderer with bullet or numbered indicator and term highlights.
+ * Plain pointwise text renderer with standard bullet or numbering.
  */
 export function ClinicalFormattedText({
   text,
@@ -198,23 +180,19 @@ export function ClinicalFormattedText({
 
   if (!isList) {
     return (
-      <div className="text-xs text-slate-700 leading-relaxed">
+      <div className="text-[13px] text-slate-800 leading-normal">
         {highlightClinicalTerms(text)}
       </div>
     );
   }
 
   return (
-    <ul className="space-y-1.5 pt-0.5">
+    <ul className="space-y-1 my-1">
       {items.map((item, idx) => (
-        <li key={idx} className="flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed">
-          {ordered ? (
-            <span className="w-4.5 h-4.5 rounded-md bg-[#eff4ff] text-[#006a61] border border-[#006a61]/20 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5 shadow-2xs">
-              {idx + 1}
-            </span>
-          ) : (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#006a61] mt-2 shrink-0 shadow-xs" />
-          )}
+        <li key={idx} className="flex items-start gap-1.5 text-[13px] text-slate-800 leading-normal">
+          <span className="text-slate-500 font-mono text-xs select-none shrink-0">
+            {ordered ? `${idx + 1}.` : "•"}
+          </span>
           <span className="flex-1">{highlightClinicalTerms(item)}</span>
         </li>
       ))}
@@ -223,37 +201,332 @@ export function ClinicalFormattedText({
 }
 
 /**
- * Formatted section row with aligned category badge and structured content.
+ * Formatted section row with simple bold title and thin rule.
+ * No colored badges, no shadow, no pill bubbles.
  */
 export function ClinicalSectionRow({
   label,
   children,
-  badgeColor = "slate",
 }: {
   label: string;
   children: React.ReactNode;
-  badgeColor?: "slate" | "teal" | "amber" | "emerald" | "sky" | "rose" | "purple";
+  badgeColor?: string; // Kept for backwards compatibility
 }) {
-  const badgeStyles = {
-    slate: "bg-slate-100 text-slate-700 border-slate-200",
-    teal: "bg-teal-50 text-[#006a61] border-teal-200/80",
-    amber: "bg-amber-50 text-amber-800 border-amber-200/80",
-    emerald: "bg-emerald-50 text-emerald-800 border-emerald-200/80",
-    sky: "bg-sky-50 text-sky-800 border-sky-200/80",
-    rose: "bg-rose-50 text-rose-800 border-rose-200/80",
-    purple: "bg-purple-50 text-purple-800 border-purple-200/80",
-  }[badgeColor];
-
   return (
-    <div className="space-y-1.5 py-1.5 first:pt-0 last:pb-0">
-      <div className="flex items-center gap-2">
-        <span
-          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border shadow-2xs ${badgeStyles}`}
-        >
-          {label}
-        </span>
+    <div className="py-1">
+      <div className="font-bold text-[12px] text-slate-900 uppercase tracking-tight mb-0.5">
+        {label}
       </div>
-      <div className="pl-0.5">{children}</div>
+      <div className="text-[13px] text-slate-800 leading-normal">{children}</div>
     </div>
   );
 }
+
+function formatCamelCase(key: string): string {
+  return key
+    .replace(/([A-Z])/g, " $1")
+    .replace(/_/g, " ")
+    .trim()
+    .replace(/^./, (str) => str.toUpperCase());
+}
+
+/**
+ * Universal Clinical Entry Renderer: Formats any clinical entry (FINDINGS, DIAGNOSIS,
+ * DIFFERENTIAL, TREATMENT_PLAN, FOLLOW_UP, VITALS, PRESCRIPTION, etc.) into clean human-readable EHR text.
+ * Never dumps raw JSON strings.
+ */
+export function ClinicalEntryContentRenderer({
+  type,
+  content: rawContent,
+}: {
+  type: string;
+  content: unknown;
+}) {
+  const content = parseEntryContent(rawContent);
+
+  // 1. Physical Examination & Clinical Findings
+  if (type === "FINDINGS" || content.clinicalFindings || content.examinationNotes) {
+    const text = content.clinicalFindings || content.examinationNotes || content.findings || content.text;
+    return (
+      <div className="space-y-1">
+        <div className="font-bold text-[12px] text-slate-900 uppercase">Physical Examination & Findings</div>
+        <ClinicalFormattedText text={String(text || "")} />
+      </div>
+    );
+  }
+
+  // 2. Primary Clinical Diagnosis
+  if (type === "DIAGNOSIS" || content.diagnosis) {
+    const diag = typeof content.diagnosis === "object" ? content.diagnosis.diagnosis : content.diagnosis;
+    const reasoning = content.clinicalReasoning || content.reasoning;
+    return (
+      <div className="space-y-1">
+        <div className="font-bold text-[12px] text-slate-900 uppercase">Primary Diagnosis</div>
+        <div className="font-semibold text-slate-900">{highlightClinicalTerms(String(diag || ""))}</div>
+        {reasoning && (
+          <div className="text-xs text-slate-700">
+            <span className="font-semibold text-slate-800">Reasoning: </span>
+            {highlightClinicalTerms(String(reasoning))}
+          </div>
+        )}
+        {content.icd10Code && (
+          <div className="text-[11px] font-mono text-slate-500">ICD-10: {content.icd10Code}</div>
+        )}
+      </div>
+    );
+  }
+
+  // 3. Differential Diagnosis
+  if (type === "DIFFERENTIAL" || content.diagnoses) {
+    const diagnoses = Array.isArray(content.diagnoses) ? content.diagnoses : [content.diagnoses].filter(Boolean);
+    const reasoning = content.reasoning || content.clinicalReasoning;
+    return (
+      <div className="space-y-1">
+        <div className="font-bold text-[12px] text-slate-900 uppercase">Differential Diagnoses</div>
+        {diagnoses.length > 0 && (
+          <ul className="space-y-0.5 list-disc list-inside text-xs text-slate-800">
+            {diagnoses.map((d: any, i: number) => (
+              <li key={i}>{highlightClinicalTerms(String(d))}</li>
+            ))}
+          </ul>
+        )}
+        {reasoning && (
+          <div className="text-xs text-slate-700 mt-1">
+            <span className="font-semibold text-slate-800">Clinical Evaluation: </span>
+            {highlightClinicalTerms(String(reasoning))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 4. Treatment Plan
+  if (type === "TREATMENT_PLAN" || content.plan) {
+    const plan = typeof content.plan === "object" ? content.plan.plan : (content.plan || content.treatmentPlan || content.text);
+    return (
+      <div className="space-y-1">
+        <div className="font-bold text-[12px] text-slate-900 uppercase">Treatment & Management Plan</div>
+        <ClinicalFormattedText text={String(plan || "")} />
+        {content.instructions && (
+          <div className="text-xs text-slate-700 mt-1">
+            <span className="font-semibold text-slate-800">Nursing / Care Instructions: </span>
+            {highlightClinicalTerms(String(content.instructions))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 5. Follow-Up
+  if (type === "FOLLOW_UP" || content.interval || content.followUpDate) {
+    return (
+      <div className="space-y-1 text-xs">
+        <div className="font-bold text-[12px] text-slate-900 uppercase">Follow-Up & Post-Care</div>
+        {content.interval && (
+          <div>
+            <span className="font-semibold text-slate-800">Interval: </span>
+            <span>{content.interval}</span>
+          </div>
+        )}
+        {content.instructions && (
+          <div>
+            <span className="font-semibold text-slate-800">Instructions: </span>
+            <span>{highlightClinicalTerms(String(content.instructions))}</span>
+          </div>
+        )}
+        {content.precautions && (
+          <div className="text-[#DC2626]">
+            <span className="font-semibold">Precautions: </span>
+            <span>{String(content.precautions)}</span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 6. Bedside Vitals
+  if (type === "VITALS" || content.systolic || content.heartRate) {
+    return (
+      <div className="space-y-1">
+        <div className="font-bold text-[12px] text-slate-900 uppercase">Bedside Vitals</div>
+        <div className="font-mono text-xs text-slate-900">
+          {[
+            content.systolic && content.diastolic ? `BP: ${content.systolic}/${content.diastolic} mmHg` : null,
+            content.heartRate ? `HR: ${content.heartRate} bpm` : null,
+            content.spo2 ? `SpO2: ${content.spo2}%` : null,
+            content.temperature ? `Temp: ${content.temperature} °C` : null,
+            content.respiratoryRate ? `RR: ${content.respiratoryRate} /min` : null,
+          ].filter(Boolean).join("  |  ")}
+        </div>
+      </div>
+    );
+  }
+
+  // 7. Prescription Orders
+  if (type === "PRESCRIPTION" || Array.isArray(content.items)) {
+    return (
+      <div className="space-y-1">
+        <div className="font-bold text-[12px] text-slate-900 uppercase">Prescription Orders</div>
+        {Array.isArray(content.items) ? (
+          <ul className="space-y-0.5">
+            {content.items.map((it: any, idx: number) => (
+              <li key={idx} className="flex items-center gap-1.5 text-xs">
+                <span className="text-slate-400">•</span>
+                <strong className="font-semibold text-slate-900">{it.medicationDisplay}</strong>
+                <span className="text-slate-600">
+                  - {it.doseValue} {it.doseUnit}, {it.route}, {it.frequency || "daily"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="text-xs text-slate-800">{content.medicationDisplay || "Prescription item"}</div>
+        )}
+      </div>
+    );
+  }
+
+  // 8. SOAP Note
+  if (type === "SOAP_NOTE" || (content.subjective && content.objective)) {
+    return (
+      <div className="space-y-1 text-xs">
+        {content.subjective && (
+          <div>
+            <strong className="font-bold text-[12px] text-slate-900">S: </strong>
+            <span>{String(content.subjective)}</span>
+          </div>
+        )}
+        {content.objective && (
+          <div>
+            <strong className="font-bold text-[12px] text-slate-900">O: </strong>
+            <span>{String(content.objective)}</span>
+          </div>
+        )}
+        {content.assessment && (
+          <div>
+            <strong className="font-bold text-[12px] text-slate-900">A: </strong>
+            <span>{String(content.assessment)}</span>
+          </div>
+        )}
+        {content.plan && (
+          <div>
+            <strong className="font-bold text-[12px] text-slate-900">P: </strong>
+            <span>{String(content.plan)}</span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 9. Nursing Bedside Note
+  if (type === "NURSING_NOTE" || content.nursingNote || content.note) {
+    const note = content.nursingNote?.note || content.note || content.text;
+    return (
+      <div className="space-y-1 text-xs">
+        <div className="font-bold text-[12px] text-slate-900 uppercase">Bedside Nursing Note</div>
+        <ClinicalFormattedText text={String(note || "")} />
+      </div>
+    );
+  }
+
+  // 10. Fluid Intake / Output
+  if (type === "FLUID_IO" || content.fluidIo || content.amount) {
+    const f = content.fluidIo || content;
+    return (
+      <div className="space-y-1 text-xs font-mono">
+        <div className="font-bold text-[12px] text-slate-900 uppercase font-sans">Fluid Balance (I/O)</div>
+        <div className="text-slate-900">
+          {f.category}: <strong>{f.amount} {f.unit || "ml"}</strong>
+          {f.notes && <span className="font-sans text-slate-600 ml-2">({f.notes})</span>}
+        </div>
+      </div>
+    );
+  }
+
+  // 11. Consultation Full Note
+  if (type === "CONSULTATION") {
+    return (
+      <div className="space-y-1.5 text-xs">
+        {content.chiefComplaint && (
+          <div>
+            <div className="font-bold text-[12px] text-slate-900 uppercase">Chief Complaint</div>
+            <div>{highlightClinicalTerms(String(content.chiefComplaint))}</div>
+          </div>
+        )}
+        {content.historyOfPresentIllness && (
+          <div>
+            <div className="font-bold text-[12px] text-slate-900 uppercase">History of Present Illness</div>
+            <div>{highlightClinicalTerms(String(content.historyOfPresentIllness))}</div>
+          </div>
+        )}
+        {content.clinicalFindings && (
+          <div>
+            <div className="font-bold text-[12px] text-slate-900 uppercase">Physical Examination</div>
+            <ClinicalFormattedText text={String(content.clinicalFindings)} />
+          </div>
+        )}
+        {content.diagnosis && (
+          <div>
+            <div className="font-bold text-[12px] text-slate-900 uppercase">Diagnosis</div>
+            <div className="font-semibold text-slate-900">
+              {typeof content.diagnosis === "object" ? content.diagnosis.diagnosis : content.diagnosis}
+            </div>
+          </div>
+        )}
+        {content.treatmentPlan && (
+          <div>
+            <div className="font-bold text-[12px] text-slate-900 uppercase">Treatment Plan</div>
+            <div>
+              {typeof content.treatmentPlan === "object" ? content.treatmentPlan.plan : content.treatmentPlan}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Universal Safe Fallback: Never display raw JSON braces/brackets
+  if (typeof content === "object" && content !== null) {
+    const entries = Object.entries(content).filter(
+      ([k, v]) => v !== null && v !== undefined && k !== "type"
+    );
+    if (entries.length === 0) return <span className="text-slate-400 italic text-xs">Empty entry</span>;
+
+    return (
+      <div className="space-y-1 text-xs">
+        {entries.map(([key, val]) => (
+          <div key={key}>
+            <span className="font-bold text-slate-800">{formatCamelCase(key)}: </span>
+            {Array.isArray(val) ? (
+              <ul className="list-disc list-inside ml-2">
+                {val.map((item, idx) => (
+                  <li key={idx} className="text-slate-700">
+                    {typeof item === "object" ? JSON.stringify(item) : String(item)}
+                  </li>
+                ))}
+              </ul>
+            ) : typeof val === "object" ? (
+              <div className="ml-2 pl-2 border-l border-slate-200">
+                {Object.entries(val).map(([subK, subV]) => (
+                  <div key={subK}>
+                    <span className="font-semibold text-slate-700">{formatCamelCase(subK)}: </span>
+                    <span className="text-slate-800">{String(subV)}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <span className="text-slate-800">{highlightClinicalTerms(String(val))}</span>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="text-xs text-slate-800 leading-normal">
+      {highlightClinicalTerms(String(rawContent || ""))}
+    </div>
+  );
+}
+

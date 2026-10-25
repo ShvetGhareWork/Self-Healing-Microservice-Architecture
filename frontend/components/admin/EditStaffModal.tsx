@@ -3,16 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { 
   X, 
-  User, 
-  Mail, 
-  Phone, 
-  Calendar, 
-  Building, 
-  Briefcase, 
-  ShieldCheck, 
-  Activity, 
-  CheckCircle2, 
   AlertCircle, 
+  CheckCircle2, 
   Loader2 
 } from "lucide-react";
 import { updateStaff, UpdateStaffPayload } from "@/lib/api/staffApi";
@@ -112,8 +104,8 @@ export function EditStaffModal({ isOpen, staff, onClose, onStaffUpdated }: EditS
         subDept: response.designation || formData.designation,
         role: roleDisplayMap[response.role] || response.role || formData.role,
         status: response.status === "INACTIVE" ? "Inactive" : "Active",
-        statusColor: response.status === "INACTIVE" ? "text-slate-600 bg-slate-100" : "text-teal-700 bg-teal-50",
-        statusDot: response.status === "INACTIVE" ? "bg-slate-400" : "bg-teal-500",
+        statusColor: response.status === "INACTIVE" ? "text-slate-500" : "text-slate-700",
+        statusDot: response.status === "INACTIVE" ? "bg-slate-400" : "bg-emerald-600",
       };
 
       setSuccessMessage("Staff details updated successfully!");
@@ -130,84 +122,77 @@ export function EditStaffModal({ isOpen, staff, onClose, onStaffUpdated }: EditS
   };
 
   return (
-    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto font-sans">
-      <div className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-900/40 p-4 overflow-y-auto font-sans">
+      <div className="relative w-full max-w-xl bg-white rounded-[3px] border border-[#D1D5DB] shadow-lg overflow-hidden animate-in fade-in duration-150">
         
-        {/* Header */}
-        <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-xs border border-teal-200">
-              {staff.initials || "ST"}
+        {/* Header Strip matching AddMedicModal */}
+        <div className="px-5 py-3 border-b border-[#D1D5DB] flex items-center justify-between bg-white">
+          <div>
+            <div className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">
+              MEDICORE HOSPITAL INFORMATION SYSTEM • STAFF REGISTRY
             </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Edit Staff Member</h3>
-              <p className="text-xs text-slate-500 font-mono">ID: {staff.id}</p>
-            </div>
+            <h3 className="text-sm font-bold text-slate-900 mt-0.5">
+              Edit Staff Member <span className="font-mono text-slate-500 text-xs font-normal">[{staff.id}]</span>
+            </h3>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+            className="p-1 rounded-[3px] text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs text-slate-700">
+        <form onSubmit={handleSubmit} className="p-5 space-y-3.5 text-xs text-slate-700">
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-2">
-              <AlertCircle size={15} className="shrink-0" />
+            <div className="p-2.5 rounded-[3px] bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-2">
+              <AlertCircle size={14} className="shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {successMessage && (
-            <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 flex items-center gap-2">
-              <CheckCircle2 size={15} className="shrink-0" />
+            <div className="p-2.5 rounded-[3px] bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2">
+              <CheckCircle2 size={14} className="shrink-0" />
               <span>{successMessage}</span>
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-slate-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Full Name *
               </label>
-              <div className="relative">
-                <User size={14} className="absolute left-3 top-2.5 text-slate-400" />
-                <input
-                  type="text"
-                  required
-                  value={formData.fullName}
-                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-teal-600 focus:bg-white transition-all"
-                />
-              </div>
+              <input
+                type="text"
+                required
+                value={formData.fullName}
+                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+              />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Email Address (Locked)
               </label>
-              <div className="relative">
-                <Mail size={14} className="absolute left-3 top-2.5 text-slate-400" />
-                <input
-                  type="email"
-                  disabled
-                  value={formData.email}
-                  className="w-full bg-slate-100 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-500 cursor-not-allowed font-mono"
-                />
-              </div>
+              <input
+                type="email"
+                disabled
+                value={formData.email}
+                className="w-full bg-slate-50 border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-500 cursor-not-allowed font-mono"
+              />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Role Clearance *
               </label>
               <select
                 value={formData.role}
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-teal-600 focus:bg-white transition-all"
+                className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
               >
                 <option value="DOCTOR">Doctor</option>
                 <option value="NURSE">Nurse</option>
@@ -219,78 +204,66 @@ export function EditStaffModal({ isOpen, staff, onClose, onStaffUpdated }: EditS
             </div>
 
             <div>
-              <label className="block font-bold text-slate-600 uppercase tracking-wider mb-1">
-                Staff Status
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Status
               </label>
               <select
                 value={formData.status}
                 onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-teal-600 focus:bg-white transition-all"
+                className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
               >
                 <option value="ACTIVE">Active</option>
                 <option value="INACTIVE">Inactive</option>
-                <option value="PENDING">Pending Verification</option>
               </select>
             </div>
 
             <div>
-              <label className="block font-bold text-slate-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Department *
               </label>
-              <div className="relative">
-                <Building size={14} className="absolute left-3 top-2.5 text-slate-400" />
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Cardiology, Neurology"
-                  value={formData.department}
-                  onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-teal-600 focus:bg-white transition-all"
-                />
-              </div>
+              <input
+                type="text"
+                required
+                value={formData.department}
+                onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+              />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Designation / Title *
               </label>
-              <div className="relative">
-                <Briefcase size={14} className="absolute left-3 top-2.5 text-slate-400" />
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Senior Consultant, Lead Resident"
-                  value={formData.designation}
-                  onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-teal-600 focus:bg-white transition-all"
-                />
-              </div>
+              <input
+                type="text"
+                required
+                value={formData.designation}
+                onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
+                className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+              />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Contact Number
               </label>
-              <div className="relative">
-                <Phone size={14} className="absolute left-3 top-2.5 text-slate-400" />
-                <input
-                  type="tel"
-                  placeholder="+1 (555) 000-0000"
-                  value={formData.contactNumber}
-                  onChange={(e) => setFormData({ ...formData, contactNumber: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-teal-600 focus:bg-white transition-all"
-                />
-              </div>
+              <input
+                type="tel"
+                placeholder="+1 (555) 000-0000"
+                value={formData.contactNumber}
+                onChange={(e) => setFormData({ ...formData, contactNumber: e.target.value })}
+                className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+              />
             </div>
 
             <div>
-              <label className="block font-bold text-slate-600 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Access Level
               </label>
               <select
                 value={formData.accessLevel}
                 onChange={(e) => setFormData({ ...formData, accessLevel: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-teal-600 focus:bg-white transition-all"
+                className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
               >
                 <option value="STANDARD">Standard Station Access</option>
                 <option value="ELEVATED">Elevated Clinical Access</option>
@@ -300,18 +273,18 @@ export function EditStaffModal({ isOpen, staff, onClose, onStaffUpdated }: EditS
           </div>
 
           {/* Modal Footer Actions */}
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+          <div className="pt-3 border-t border-[#D1D5DB] flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-[#D1D5DB] rounded-[3px] hover:bg-slate-50 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="px-5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-blue-800 disabled:opacity-50 rounded-[3px] transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               {isLoading && <Loader2 size={13} className="animate-spin" />}
               Save Changes

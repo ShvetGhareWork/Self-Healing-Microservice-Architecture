@@ -10,6 +10,9 @@ import {
   RefreshCw,
   PhoneCall,
   Mail,
+  ShieldCheck,
+  Calendar,
+  User,
 } from "lucide-react";
 import { getUserProfile } from "@/lib/auth";
 import {
@@ -18,7 +21,6 @@ import {
   searchMedicines,
   getMedicineById,
   EncounterDto,
-  ClinicalEntryDto,
   MedicineSearchResult,
   MedicineDetail,
 } from "@/lib/api/clinicalApi";
@@ -219,413 +221,382 @@ export default function PatientPortal() {
   // --- VIEW 1: AUTHENTICATION SCREEN ---
   if (!isAuthenticated) {
     return (
-      <main className="min-h-screen bg-slate-50 flex flex-col justify-center items-center px-4 py-12 text-slate-900">
-        <div className="w-full max-w-md bg-white border border-slate-200/80 rounded-3xl p-8 shadow-xl space-y-6">
-          <div className="text-center space-y-2">
-            <Link href="/" className="inline-block hover:opacity-85 transition-opacity" aria-label="Return to Homepage">
-              <div className="w-12 h-12 rounded-2xl bg-[#006a61] text-white flex items-center justify-center font-black text-xl mx-auto shadow-md">
-                M
-              </div>
-            </Link>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0b1c30]">
-              MediCore Patient Portal
-            </h1>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Access your active prescriptions, verified medication instructions, and bedside clinical care records.
-            </p>
-          </div>
+      <div className="min-h-screen bg-[#F3F4F6] text-slate-900 flex flex-col justify-between font-sans">
+        <header className="h-10 bg-white border-b border-[#D1D5DB] px-4 flex items-center justify-between text-xs shrink-0">
+          <span className="font-semibold text-slate-800 tracking-tight">
+            MediCore EHR | Inpatient Health Portal
+          </span>
+          <Link href="/login" className="text-[#1D4ED8] hover:underline text-xs font-semibold">
+            Staff Sign In &rarr;
+          </Link>
+        </header>
 
-          <div className="space-y-4 pt-2">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">
-                Patient Identifier / MRN
-              </label>
-              <input
-                type="text"
-                value={patientIdentifier}
-                onChange={(e) => setPatientIdentifier(e.target.value)}
-                placeholder="e.g. PT-2026-0001"
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-[#006a61] focus:ring-1 focus:ring-[#006a61]"
-              />
+        <main className="flex-1 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white border border-[#D1D5DB] rounded-[3px] p-6 shadow-none">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E5E7EB]">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-800">
+                <ShieldCheck className="size-4 text-[#1D4ED8]" />
+                Inpatient Portal Gateway
+              </div>
+              <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[2px] border border-emerald-200">
+                Patient Access
+              </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => handleSignIn(1)}
-              className="w-full bg-[#006a61] hover:bg-[#00524b] text-white font-bold py-3.5 px-4 rounded-xl text-sm transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>View My Care & Prescriptions</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+            <div className="space-y-1 mb-4">
+              <h1 className="text-base font-bold text-slate-900 uppercase tracking-tight">
+                Review Inpatient Care Plan
+              </h1>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Enter your Medical Record Number (MRN) or registered patient identifier to access active prescriptions and bedside records.
+              </p>
+            </div>
 
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-center text-xs text-slate-500">
-            <span>256-Bit Encrypted & HIPAA-Compliant Health Portal</span>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block">
+                  Patient Identifier / Medical Record Number (MRN)
+                </label>
+                <div className="relative">
+                  <User className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={patientIdentifier}
+                    onChange={(e) => setPatientIdentifier(e.target.value)}
+                    placeholder="e.g. PT-2026-0001"
+                    className="w-full pl-8 pr-3 py-1.5 bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px] text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#1D4ED8]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleSignIn(1)}
+                className="w-full mt-2 bg-[#1D4ED8] hover:bg-blue-800 text-white font-semibold text-xs py-2 rounded-[3px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-none"
+              >
+                <span>Access Clinical Plan & Prescriptions</span>
+                <ArrowRight className="size-3.5" />
+              </button>
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-[#E5E7EB] text-center text-[11px] text-slate-500">
+              HIPAA Compliant · Point-of-Care Health Record Synchronization
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
+
+        <footer className="h-9 bg-white border-t border-[#D1D5DB] px-4 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+          <div>© {new Date().getFullYear()} MediCore Healthcare Information Systems</div>
+          <div>Inpatient Services Support</div>
+        </footer>
+      </div>
     );
   }
 
   // --- VIEW 2: AUTHENTICATED PATIENT PORTAL ---
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col justify-between">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 hover:opacity-90 transition-opacity cursor-pointer" aria-label="Return to Homepage">
-            <span className="grid size-9 place-items-center rounded-xl bg-[#006a61] font-black text-white text-base shadow-xs">
-              M
-            </span>
-            <div>
-              <span className="font-bold text-sm text-[#0b1c30]">MediCore Health Portal</span>
-              <span className="hidden sm:inline-block ml-2 text-[11px] text-teal-800 bg-teal-50 px-2 py-0.5 rounded-full font-medium">
-                Patient Dashboard
-              </span>
-            </div>
-          </Link>
+    <div className="min-h-screen bg-[#F3F4F6] text-slate-900 flex flex-col justify-between font-sans">
+      {/* Slim Top Bar Header */}
+      <header className="h-10 bg-white border-b border-[#D1D5DB] px-4 flex items-center justify-between text-xs shrink-0">
+        <div className="flex items-center gap-3">
+          <span className="font-semibold text-slate-800 tracking-tight">
+            MediCore EHR | Inpatient Health Portal
+          </span>
+          <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded-[2px] bg-slate-100 text-slate-700 border border-[#D1D5DB]">
+            Patient Station
+          </span>
+        </div>
 
-          <div className="flex items-center gap-3">
-            <div className="text-right hidden sm:block">
-              <div className="text-xs font-bold text-slate-900">{patient?.name || "Inpatient"}</div>
-              <div className="text-[11px] text-slate-500">MRN: {patient?.patientId || "PT-2026-0001"}</div>
-            </div>
-            <button
-              onClick={() => setIsAuthenticated(false)}
-              className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
+        <div className="flex items-center gap-3">
+          <span className="text-slate-700 font-medium">
+            {patient?.name || "Admitted Patient"}
+          </span>
+          <span className="text-slate-300">|</span>
+          <button
+            onClick={() => setIsAuthenticated(false)}
+            className="text-slate-600 hover:text-slate-900 text-xs font-semibold hover:underline cursor-pointer"
+          >
+            Sign Out
+          </button>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 w-full flex-1 space-y-6">
-        {/* Welcome & Patient Info Banner */}
-        <div className="bg-[#006a61] text-white rounded-3xl p-6 sm:p-8 shadow-md">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-teal-200">
-                Active Inpatient Care Plan
-              </span>
-              <h2 className="text-2xl font-bold tracking-tight">
-                Welcome, {patient?.firstName || "Patient"}
-              </h2>
-              <p className="text-xs text-teal-100 max-w-xl leading-relaxed">
-                Admitted for <strong className="text-white">{patient?.admittingDiagnosis || "Clinical Care"}</strong>.
-                Below are the medicines prescribed by your care team, complete with instructions and safety guidance.
-              </p>
-            </div>
-
-            <div className="bg-white/10 rounded-2xl p-4 border border-white/10 shrink-0 text-xs space-y-1 sm:w-60">
-              <div className="flex justify-between text-teal-100">
-                <span>Room / Bed:</span>
-                <strong className="text-white">{patient?.wardNumber || "Ward 3B"} ({patient?.bedNumber || "Bed 14"})</strong>
-              </div>
-              <div className="flex justify-between text-teal-100">
-                <span>Doctor:</span>
-                <strong className="text-white">{patient?.attendingDoctorName || "Dr. Sharma"}</strong>
-              </div>
-              <div className="flex justify-between text-teal-100">
-                <span>Blood Group:</span>
-                <strong className="text-white">{patient?.bloodGroup || "O+"}</strong>
-              </div>
-            </div>
+      {/* Patient Banner Strip */}
+      <div className="bg-white border-b border-[#D1D5DB] px-4 py-2 text-xs shrink-0">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-semibold text-slate-900">
+              {patient?.name || "Admitted Patient"}
+            </span>
+            <span className="text-slate-500">
+              {patient?.gender || "UNSPECIFIED"} · DOB: {patient?.birthDate || "1995-01-01"} · Blood Group: <strong className="text-slate-800">{patient?.bloodGroup || "O+"}</strong>
+            </span>
+          </div>
+          <div className="flex items-center gap-4 text-slate-600 text-[11px]">
+            <span>
+              Attending: <strong className="text-slate-800 font-semibold">{patient?.attendingDoctorName || "Dr. Sharma"}</strong>
+            </span>
+            <span>
+              Location: <strong className="text-slate-800 font-semibold">{patient?.wardNumber || "Ward 3B"} · {patient?.bedNumber || "Bed 14"}</strong>
+            </span>
+            <span>
+              Diagnosis: <strong className="text-slate-800 font-semibold">{patient?.admittingDiagnosis || "Under Observation"}</strong>
+            </span>
+            <span className="font-mono text-slate-500">
+              MRN: {patient?.patientId || "PT-2026-0001"}
+            </span>
           </div>
         </div>
+      </div>
 
-        {/* Tab Switcher */}
-        <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
+      {/* Flat Tabs Strip */}
+      <div className="bg-white border-b border-[#D1D5DB] px-4 shrink-0">
+        <div className="max-w-7xl mx-auto flex items-center gap-6">
           <button
             type="button"
             onClick={() => setActiveTab("PRESCRIPTIONS")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            className={`py-2 text-xs font-semibold transition-colors cursor-pointer border-b-2 ${
               activeTab === "PRESCRIPTIONS"
-                ? "bg-[#006a61] text-white shadow-xs"
-                : "bg-white text-slate-600 hover:bg-slate-100"
+                ? "border-[#1D4ED8] text-[#1D4ED8]"
+                : "border-transparent text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span>My Prescribed Medicines</span>
-            {prescriptions.length > 0 && (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                activeTab === "PRESCRIPTIONS" ? "bg-teal-800 text-teal-100" : "bg-slate-100 text-slate-700"
-              }`}>
-                {prescriptions.length}
-              </span>
-            )}
+            Prescriptions ({prescriptions.length})
           </button>
-
           <button
             type="button"
             onClick={() => setActiveTab("ENCYCLOPEDIA")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            className={`py-2 text-xs font-semibold transition-colors cursor-pointer border-b-2 ${
               activeTab === "ENCYCLOPEDIA"
-                ? "bg-[#006a61] text-white shadow-xs"
-                : "bg-white text-slate-600 hover:bg-slate-100"
+                ? "border-[#1D4ED8] text-[#1D4ED8]"
+                : "border-transparent text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span>Medicine Search & Safety Guide</span>
+            Medicine Search & Safety Guide
           </button>
-
           <button
             type="button"
             onClick={() => setActiveTab("VISITS")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            className={`py-2 text-xs font-semibold transition-colors cursor-pointer border-b-2 ${
               activeTab === "VISITS"
-                ? "bg-[#006a61] text-white shadow-xs"
-                : "bg-white text-slate-600 hover:bg-slate-100"
+                ? "border-[#1D4ED8] text-[#1D4ED8]"
+                : "border-transparent text-slate-600 hover:text-slate-900"
             }`}
           >
-            <span>Care Visits ({encounters.length})</span>
+            Care Encounters ({encounters.length})
           </button>
         </div>
+      </div>
 
-        {/* TAB 1: MY PRESCRIBED MEDICINES */}
+      {/* Main Workspace Body */}
+      <main className="max-w-7xl mx-auto px-4 py-4 w-full flex-1 space-y-4">
+        {/* TAB 1: PRESCRIPTIONS */}
         {activeTab === "PRESCRIPTIONS" && (
-          <div className="space-y-4">
+          <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-4 shadow-none space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E5E7EB]">
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Active Inpatient Medications
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Doctor-prescribed medication orders for this inpatient admission.
+                </p>
+              </div>
+              <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[2px] border border-emerald-200">
+                e-Prescription Attested
+              </span>
+            </div>
+
             {isLoadingRx ? (
-              <div className="p-12 text-center text-slate-400 space-y-3 bg-white rounded-2xl border border-slate-200/80">
-                <RefreshCw className="w-6 h-6 animate-spin mx-auto text-[#006a61]" />
+              <div className="p-8 text-center text-slate-400 space-y-2">
+                <RefreshCw className="size-4 animate-spin mx-auto text-[#1D4ED8]" />
                 <p className="text-xs">Loading verified prescription records...</p>
               </div>
             ) : prescriptions.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4">
-                {prescriptions.map((rx, idx) => {
-                  const rxKey = rx.prescriptionItemId || rx.medicationDisplay;
-                  const isExpanded = expandedRxId === rxKey;
-                  const safety = rx.safetyInfo;
+              <div className="border border-[#D1D5DB] rounded-[3px] overflow-hidden">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F9FAFB] border-b border-[#D1D5DB] text-[11px] font-bold text-slate-700 uppercase">
+                      <th className="py-2 px-3 border-r border-[#D1D5DB]">Medication</th>
+                      <th className="py-2 px-3 border-r border-[#D1D5DB]">Dosage & Route</th>
+                      <th className="py-2 px-3 border-r border-[#D1D5DB]">Frequency</th>
+                      <th className="py-2 px-3 border-r border-[#D1D5DB]">Duration</th>
+                      <th className="py-2 px-3 border-r border-[#D1D5DB]">Prescribed By</th>
+                      <th className="py-2 px-3 text-right">Guidance</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {prescriptions.map((rx, idx) => {
+                      const rxKey = rx.prescriptionItemId || rx.medicationDisplay;
+                      const isExpanded = expandedRxId === rxKey;
+                      const safety = rx.safetyInfo;
 
-                  return (
-                    <div
-                      key={idx}
-                      className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs transition-all hover:border-teal-300 space-y-4"
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="font-bold text-base text-[#0b1c30]">
-                              {rx.medicationDisplay}
-                            </h3>
-                            <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-                              Active Order
-                            </span>
-                            {rx.catalogCode && (
-                              <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-mono">
-                                {rx.catalogCode}
-                              </span>
-                            )}
-                          </div>
+                      return (
+                        <React.Fragment key={idx}>
+                          <tr className={`border-b border-[#D1D5DB] hover:bg-slate-50 ${isExpanded ? "bg-blue-50/20" : ""}`}>
+                            <td className="py-2.5 px-3 border-r border-[#D1D5DB]">
+                              <div className="font-semibold text-slate-900">{rx.medicationDisplay}</div>
+                              {rx.catalogCode && (
+                                <div className="text-[10px] font-mono text-slate-500">{rx.catalogCode}</div>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3 border-r border-[#D1D5DB] font-mono">
+                              {rx.doseValue} {rx.doseUnit} · {rx.route}
+                            </td>
+                            <td className="py-2.5 px-3 border-r border-[#D1D5DB]">
+                              {rx.frequency || "As directed"}
+                            </td>
+                            <td className="py-2.5 px-3 border-r border-[#D1D5DB]">
+                              {rx.duration || "Course ongoing"}
+                            </td>
+                            <td className="py-2.5 px-3 border-r border-[#D1D5DB]">
+                              <div>Dr. {rx.authorStaffId || "Attending"}</div>
+                              <div className="text-[10px] text-slate-400">
+                                {new Date(rx.prescribedAt).toLocaleDateString()}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleRxDetails(rx)}
+                                className="px-2.5 py-1 rounded-[3px] border border-[#D1D5DB] bg-white hover:bg-slate-50 text-[11px] font-semibold text-[#1D4ED8] transition-colors cursor-pointer"
+                              >
+                                {isExpanded ? "Hide Details" : "Safety Info"}
+                              </button>
+                            </td>
+                          </tr>
 
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            Prescribed by <strong className="text-slate-700">Dr. {rx.authorStaffId || "Attending Physician"}</strong> on{" "}
-                            {new Date(rx.prescribedAt).toLocaleDateString()}
-                          </p>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToggleRxDetails(rx)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 rounded-xl text-xs font-semibold border border-slate-200 transition-colors"
-                        >
-                          <Info className="w-3.5 h-3.5 text-teal-600" />
-                          <span>{isExpanded ? "Hide Safety Guide" : "View Safety & Uses"}</span>
-                        </button>
-                      </div>
-
-                      {/* Instructions Grid */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100 text-xs">
-                        <div>
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">
-                            Dosage
-                          </span>
-                          <span className="font-bold text-slate-900">
-                            {rx.doseValue} {rx.doseUnit}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">
-                            Route
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {rx.route === "ORAL" ? "By Mouth (Oral)" : rx.route}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">
-                            Schedule / Timing
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {rx.frequency || "As directed"}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">
-                            Duration
-                          </span>
-                          <span className="font-semibold text-slate-800">
-                            {rx.duration || "Course ongoing"}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Expandable Safety, Composition & Uses Drawer */}
-                      {isExpanded && (
-                        <div className="pt-2 border-t border-slate-100 space-y-3 animate-fadeIn">
-                          {safety ? (
-                            <div className="bg-teal-50/50 border border-teal-100 rounded-xl p-4 space-y-3 text-xs">
-                              <div className="flex items-center justify-between">
-                                <span className="font-bold text-teal-900">
-                                  Pharmacological Guidance
-                                </span>
-                                {safety.manufacturerName && (
-                                  <span className="text-slate-500 italic text-[11px]">
-                                    Manufacturer: {safety.manufacturerName}
-                                  </span>
+                          {isExpanded && (
+                            <tr className="border-b border-[#D1D5DB] bg-[#F9FAFB]">
+                              <td colSpan={6} className="p-3">
+                                {safety ? (
+                                  <div className="space-y-2 text-xs">
+                                    <div className="flex items-center justify-between font-bold text-slate-900 pb-1 border-b border-[#E5E7EB]">
+                                      <span>Pharmacological Profile: {safety.name}</span>
+                                      {safety.manufacturerName && (
+                                        <span className="text-[11px] font-normal text-slate-500">
+                                          Manufacturer: {safety.manufacturerName}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                      <div>
+                                        <span className="font-semibold text-slate-800">Active Salts / Ingredients: </span>
+                                        <span className="text-slate-600">
+                                          {safety.shortComposition1} {safety.shortComposition2 ? `+ ${safety.shortComposition2}` : ""}
+                                        </span>
+                                      </div>
+                                      {safety.uses && safety.uses.length > 0 && (
+                                        <div>
+                                          <span className="font-semibold text-slate-800">Prescribed Uses: </span>
+                                          <span className="text-slate-600">{safety.uses.join(", ")}</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                    {safety.sideEffects && (
+                                      <div className="p-2.5 bg-red-50 border border-red-200 rounded-[3px] text-red-800 text-[11px]">
+                                        <strong className="block font-bold mb-0.5">Known Side Effects:</strong>
+                                        <p>{safety.sideEffects}</p>
+                                        <p className="mt-1 text-[10px] text-red-600 italic">
+                                          Inform attending nurses immediately if you experience dizziness, rashes, or shortness of breath.
+                                        </p>
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-2 text-slate-500 text-xs py-1">
+                                    <RefreshCw className="size-3 animate-spin text-[#1D4ED8]" />
+                                    <span>Retrieving drug encyclopedia safety profile...</span>
+                                  </div>
                                 )}
-                              </div>
-
-                              {/* Composition */}
-                              <div className="text-slate-700">
-                                <strong className="text-slate-900">Active Salts / Ingredients:</strong>{" "}
-                                {safety.shortComposition1}
-                                {safety.shortComposition2 ? ` + ${safety.shortComposition2}` : ""}
-                              </div>
-
-                              {/* Indication / Uses */}
-                              {safety.uses && safety.uses.length > 0 && (
-                                <div className="text-slate-700">
-                                  <strong className="text-slate-900">Why It Was Prescribed:</strong>{" "}
-                                  {safety.uses.join(" • ")}
-                                </div>
-                              )}
-
-                              {/* Side Effects */}
-                              {safety.sideEffects && (
-                                <div className="p-3 bg-rose-50 border border-rose-100 rounded-lg text-rose-900">
-                                  <strong className="flex items-center gap-1.5 mb-1 text-rose-800 font-bold">
-                                    <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
-                                    Potential Side Effects to Be Aware Of:
-                                  </strong>
-                                  <p className="text-[11px] leading-relaxed text-rose-700">
-                                    {safety.sideEffects}
-                                  </p>
-                                  <p className="text-[10px] text-rose-600/90 mt-1 italic">
-                                    Inform your attending nurse or doctor immediately if you experience dizziness, breathing difficulties, or severe rashes.
-                                  </p>
-                                </div>
-                              )}
-
-                              {/* Substitutes */}
-                              {safety.substitutes && safety.substitutes.length > 0 && (
-                                <div className="text-[11px] text-slate-500">
-                                  <strong className="text-slate-700">Pharmacy Alternatives:</strong>{" "}
-                                  {safety.substitutes.join(", ")}
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="p-4 bg-slate-50 rounded-xl text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                              <RefreshCw className="w-3.5 h-3.5 animate-spin text-teal-600" />
-                              <span>Retrieving medication dataset knowledge...</span>
-                            </div>
+                              </td>
+                            </tr>
                           )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center space-y-2">
-                <h3 className="font-bold text-sm text-slate-700">No Active Prescriptions Found</h3>
-                <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                  Your attending doctor has not yet signed new prescription orders for this visit. Check back shortly.
-                </p>
+              <div className="border border-[#D1D5DB] rounded-[3px] p-6 text-center text-xs text-slate-500 bg-[#F9FAFB]">
+                No active prescription orders recorded for this patient encounter yet.
               </div>
             )}
           </div>
         )}
 
-        {/* TAB 2: MEDICINE SEARCH & SAFETY ENCYCLOPEDIA */}
+        {/* TAB 2: MEDICINE ENCYCLOPEDIA */}
         {activeTab === "ENCYCLOPEDIA" && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-6">
-            <div>
-              <h3 className="font-bold text-base text-[#0b1c30]">
-                National Medicine & Pharmaceutical Safety Encyclopedia
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Search over 250,000 verified medicines to review composition, approved clinical uses, and side effects.
+          <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-4 shadow-none space-y-4">
+            <div className="pb-2 border-b border-[#E5E7EB]">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                National Pharmaceutical Safety Database
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Search verified medications to inspect approved indications, active compositions, and safety warnings.
               </p>
             </div>
 
-            {/* Search Input */}
-            <div className="max-w-xl">
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+            <div className="max-w-xl space-y-1">
+              <label className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block">
                 Search by Brand or Active Salt
               </label>
               <MedicineSearchAutocomplete
                 value={encyclopediaSearch}
                 onChange={setEncyclopediaSearch}
                 onSelectMedicine={(med) => handleSelectEncyclopediaMedicine(med)}
-                placeholder="Search any medicine (e.g. Augmentin, Allegra, Paracetamol, Azithral)..."
+                placeholder="Search medication (e.g. Augmentin, Paracetamol, Azithromycin)..."
               />
             </div>
 
-            {/* Detailed Selected Result */}
             {isLoadingDetail && (
               <div className="p-8 text-center text-slate-400 space-y-2">
-                <RefreshCw className="w-5 h-5 animate-spin mx-auto text-[#006a61]" />
-                <p className="text-xs">Loading detailed pharmacological profile...</p>
+                <RefreshCw className="size-4 animate-spin mx-auto text-[#1D4ED8]" />
+                <p className="text-xs">Loading pharmacological record...</p>
               </div>
             )}
 
             {selectedEncyclopediaMed && !isLoadingDetail && (
-              <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div className="p-4 bg-[#F9FAFB] rounded-[3px] border border-[#D1D5DB] space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between pb-2 border-b border-[#D1D5DB] gap-2">
                   <div>
-                    <h4 className="text-lg font-bold text-[#0b1c30]">
-                      {selectedEncyclopediaMed.name}
-                    </h4>
-                    <p className="text-xs text-slate-500">
-                      Manufacturer: {selectedEncyclopediaMed.manufacturerName || "Pharmaceutical Manufacturer"} • Packaging: {selectedEncyclopediaMed.packSizeLabel || "Standard pack"}
+                    <h3 className="font-bold text-sm text-slate-900">{selectedEncyclopediaMed.name}</h3>
+                    <p className="text-[11px] text-slate-500">
+                      Manufacturer: {selectedEncyclopediaMed.manufacturerName || "Pharmaceutical Manufacturer"} · Packaging: {selectedEncyclopediaMed.packSizeLabel || "Standard pack"}
                     </p>
                   </div>
                   {selectedEncyclopediaMed.price && (
                     <div className="text-right">
-                      <span className="text-xs text-slate-400">Indicative Price:</span>
-                      <div className="text-lg font-bold text-teal-800">
-                        ₹{selectedEncyclopediaMed.price.toFixed(2)}
-                      </div>
+                      <span className="text-[10px] text-slate-500 uppercase font-semibold">Indicative Price</span>
+                      <div className="text-sm font-bold text-slate-900">₹{selectedEncyclopediaMed.price.toFixed(2)}</div>
                     </div>
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <span className="font-bold text-slate-900 block mb-0.5">Active Ingredients / Composition:</span>
-                    <span className="text-slate-700">
+                    <span className="font-semibold text-slate-800 block">Active Ingredients / Composition:</span>
+                    <span className="text-slate-600">
                       {selectedEncyclopediaMed.shortComposition1}
                       {selectedEncyclopediaMed.shortComposition2 ? ` + ${selectedEncyclopediaMed.shortComposition2}` : ""}
                     </span>
                   </div>
-
                   <div>
-                    <span className="font-bold text-slate-900 block mb-0.5">Therapeutic Classification:</span>
-                    <span className="text-slate-700">
-                      {selectedEncyclopediaMed.therapeuticClass || "Standard Therapeutic Class"}
+                    <span className="font-semibold text-slate-800 block">Therapeutic Classification:</span>
+                    <span className="text-slate-600">
+                      {selectedEncyclopediaMed.therapeuticClass || "Standard Class"}
                       {selectedEncyclopediaMed.actionClass ? ` (${selectedEncyclopediaMed.actionClass})` : ""}
                     </span>
                   </div>
                 </div>
 
                 {selectedEncyclopediaMed.uses && selectedEncyclopediaMed.uses.length > 0 && (
-                  <div className="text-xs">
-                    <span className="font-bold text-slate-900 block mb-0.5">Clinical Indications / Approved Uses:</span>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
+                  <div>
+                    <span className="font-semibold text-slate-800 block mb-1">Approved Clinical Indications:</span>
+                    <div className="flex flex-wrap gap-1.5">
                       {selectedEncyclopediaMed.uses.map((u, i) => (
-                        <span key={i} className="px-2.5 py-1 bg-teal-100/70 text-teal-900 rounded-lg text-xs font-medium">
+                        <span key={i} className="px-2 py-0.5 bg-blue-50 text-[#1D4ED8] border border-blue-200 rounded-[2px] text-[11px] font-medium">
                           {u}
                         </span>
                       ))}
@@ -634,22 +605,11 @@ export default function PatientPortal() {
                 )}
 
                 {selectedEncyclopediaMed.sideEffects && (
-                  <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs space-y-1">
-                    <span className="font-bold text-rose-900 flex items-center gap-1.5">
-                      <AlertCircle className="w-4 h-4 text-rose-600" /> Known Side Effects:
+                  <div className="p-2.5 bg-red-50 border border-red-200 rounded-[3px] text-red-800 text-[11px] space-y-1">
+                    <span className="font-bold flex items-center gap-1.5">
+                      <AlertCircle className="size-3.5 text-red-600" /> Documented Side Effects:
                     </span>
-                    <p className="text-rose-800 text-[11px] leading-relaxed">
-                      {selectedEncyclopediaMed.sideEffects}
-                    </p>
-                  </div>
-                )}
-
-                {selectedEncyclopediaMed.substitutes && selectedEncyclopediaMed.substitutes.length > 0 && (
-                  <div className="text-xs pt-1">
-                    <span className="font-bold text-slate-900 block mb-1">Equivalent Substitutes:</span>
-                    <p className="text-slate-600 text-[11px]">
-                      {selectedEncyclopediaMed.substitutes.join(", ")}
-                    </p>
+                    <p>{selectedEncyclopediaMed.sideEffects}</p>
                   </div>
                 )}
               </div>
@@ -659,70 +619,73 @@ export default function PatientPortal() {
 
         {/* TAB 3: CARE VISITS */}
         {activeTab === "VISITS" && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-            <h3 className="font-bold text-base text-[#0b1c30]">Your Care Encounters</h3>
+          <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-4 shadow-none space-y-4">
+            <div className="pb-2 border-b border-[#E5E7EB]">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                Care Encounters & Bedside Rounds
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Recorded clinical admissions and physician bedside consultations.
+              </p>
+            </div>
+
             {encounters.length > 0 ? (
-              <div className="space-y-3">
-                {encounters.map((enc, idx) => (
-                  <div
-                    key={enc.encounterId}
-                    className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between text-xs"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center font-bold">
-                        #{idx + 1}
-                      </div>
-                      <div>
-                        <div className="font-bold text-slate-900">
-                          Bedside Encounter #{enc.encounterId.slice(0, 8)}
-                        </div>
-                        <div className="text-slate-500">
-                          Conducted by Dr. {enc.createdBy?.staffId || "Physician"} •{" "}
+              <div className="border border-[#D1D5DB] rounded-[3px] overflow-hidden">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F9FAFB] border-b border-[#D1D5DB] text-[11px] font-bold text-slate-700 uppercase">
+                      <th className="py-2 px-3 border-r border-[#D1D5DB]">Encounter ID</th>
+                      <th className="py-2 px-3 border-r border-[#D1D5DB]">Type</th>
+                      <th className="py-2 px-3 border-r border-[#D1D5DB]">Recorded By</th>
+                      <th className="py-2 px-3 border-r border-[#D1D5DB]">Timestamp</th>
+                      <th className="py-2 px-3 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {encounters.map((enc, idx) => (
+                      <tr key={enc.encounterId} className="border-b border-[#D1D5DB] hover:bg-slate-50">
+                        <td className="py-2.5 px-3 border-r border-[#D1D5DB] font-mono font-semibold text-slate-900">
+                          #{enc.encounterId.slice(0, 8)}
+                        </td>
+                        <td className="py-2.5 px-3 border-r border-[#D1D5DB]">
+                          Inpatient Round
+                        </td>
+                        <td className="py-2.5 px-3 border-r border-[#D1D5DB]">
+                          Dr. {enc.createdBy?.staffId || "Physician"}
+                        </td>
+                        <td className="py-2.5 px-3 border-r border-[#D1D5DB] font-mono text-slate-600">
                           {new Date(enc.createdAt).toLocaleString()}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="text-[10px] bg-teal-50 text-teal-700 font-semibold px-2 py-1 rounded-md">
-                      Completed
-                    </span>
-                  </div>
-                ))}
+                        </td>
+                        <td className="py-2.5 px-3 text-right">
+                          <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[2px] border border-emerald-200">
+                            Completed
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             ) : (
-              <p className="text-xs text-slate-400 italic">No care visits recorded yet.</p>
+              <div className="border border-[#D1D5DB] rounded-[3px] p-6 text-center text-xs text-slate-500 bg-[#F9FAFB]">
+                No recorded care visits found for this patient ID.
+              </div>
             )}
           </div>
         )}
       </main>
 
-      {/* Patient Portal Light-Themed Footer */}
-      <footer className="mt-12 border-t border-slate-200 bg-white py-6">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div>
-            <span>© {new Date().getFullYear()} MediCore Systems. Hospital Inpatient Portal.</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-6">
-            <a
-              href="tel:+917249832504"
-              className="inline-flex items-center gap-1.5 text-slate-700 hover:text-teal-700 transition-colors font-medium"
-            >
-              <PhoneCall className="w-3.5 h-3.5 text-teal-600" />
-              <span>Inpatient Help: +91 724-983-2504</span>
-            </a>
-
-            <a
-              href="mailto:support@medicore.org"
-              className="inline-flex items-center gap-1.5 text-slate-700 hover:text-teal-700 transition-colors font-medium"
-            >
-              <Mail className="w-3.5 h-3.5 text-teal-600" />
-              <span>support@medicore.org</span>
-            </a>
-
-            <Link href="/" className="hover:text-slate-900 transition-colors">
-              Hospital Home
-            </Link>
-          </div>
+      {/* Slim Light-Themed Footer */}
+      <footer className="h-10 bg-white border-t border-[#D1D5DB] px-4 flex flex-wrap items-center justify-between text-xs text-slate-500 shrink-0 gap-2">
+        <div>© {new Date().getFullYear()} MediCore Systems · Hospital Inpatient Record Portal</div>
+        <div className="flex items-center gap-4 text-[11px]">
+          <a href="tel:+917249832504" className="text-slate-700 hover:text-[#1D4ED8] inline-flex items-center gap-1">
+            <PhoneCall className="size-3" /> Inpatient Help: +91 724-983-2504
+          </a>
+          <span className="text-slate-300">|</span>
+          <a href="mailto:support@medicore.org" className="text-slate-700 hover:text-[#1D4ED8] inline-flex items-center gap-1">
+            <Mail className="size-3" /> support@medicore.org
+          </a>
         </div>
       </footer>
     </div>

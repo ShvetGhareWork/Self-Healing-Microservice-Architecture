@@ -38,6 +38,9 @@ export interface PatientDto {
   departmentName?: string;
   wardNumber?: string;
   bedNumber?: string;
+  ward?: string;
+  roomNumber?: string;
+  status?: string;
   admissionStatus?: 'ADMITTED' | 'PENDING' | 'DISCHARGED' | 'TRANSFERRED' | string;
   admissionDate?: string;
   expectedDischargeDate?: string;
@@ -78,9 +81,12 @@ export function mapPatientResponseToDto(p: any): PatientDto {
     attendingDoctorName: p.attendingDoctorName || "",
     departmentId: p.departmentId || null,
     departmentName: p.departmentName || "",
-    wardNumber: p.wardNumber || "",
-    bedNumber: p.bedNumber || "",
-    admissionStatus: p.admissionStatus || "ADMITTED",
+    wardNumber: p.wardNumber || p.ward || "",
+    bedNumber: p.bedNumber || p.roomNumber || "",
+    ward: p.ward || p.wardNumber || "",
+    roomNumber: p.roomNumber || p.bedNumber || "",
+    status: p.status || p.admissionStatus || "ADMITTED",
+    admissionStatus: p.admissionStatus || p.status || "ADMITTED",
     admissionDate: p.admissionDate || "",
     expectedDischargeDate: p.expectedDischargeDate || "",
     createdAt: p.createdAt || "",

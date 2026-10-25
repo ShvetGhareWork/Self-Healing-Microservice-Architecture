@@ -178,5 +178,34 @@ export async function updateStaff(id: string | number, payload: UpdateStaffPaylo
     return data;
 }
 
+export interface AdminAuditLogDto {
+    id: number;
+    eventType: string;
+    identifier?: string;
+    userId?: number;
+    roles?: string;
+    status: string;
+    details?: string;
+    timestamp: string;
+}
 
+export interface AuditLogPageResponse {
+    content: AdminAuditLogDto[];
+    totalElements: number;
+    totalPages: number;
+    size: number;
+    number: number;
+}
 
+export async function getAuditLogs(page = 0, size = 100): Promise<AuditLogPageResponse> {
+    const response = await fetch(`${API_BASE_URL}/admin/staff/audit-logs?page=${page}&size=${size}`, {
+        method: 'GET',
+        headers: getAuthHeaders(),
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.error || data.message || 'Failed to fetch audit logs');
+    }
+    return data;
+}

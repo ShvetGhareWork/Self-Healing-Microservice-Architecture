@@ -17,6 +17,8 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import com.example.identity.entity.AdminAuditLog;
+import com.example.identity.repository.AdminAuditLogRepository;
 import java.util.Set;
 
 @Component
@@ -28,15 +30,18 @@ public class DataInitializer implements CommandLineRunner {
     private final StaffRepository staffRepository;
     private final DepartmentRepository departmentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AdminAuditLogRepository auditLogRepository;
 
     public DataInitializer(UserRepository userRepository,
                            StaffRepository staffRepository,
                            DepartmentRepository departmentRepository,
-                           PasswordEncoder passwordEncoder) {
+                           PasswordEncoder passwordEncoder,
+                           AdminAuditLogRepository auditLogRepository) {
         this.userRepository = userRepository;
         this.staffRepository = staffRepository;
         this.departmentRepository = departmentRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditLogRepository = auditLogRepository;
     }
 
     @Override
@@ -45,6 +50,7 @@ public class DataInitializer implements CommandLineRunner {
         Department inpatientDept = ensureDepartment("Inpatient Ward", "INP");
         seedDefaultDoctor(inpatientDept);
         seedDefaultNurse(inpatientDept);
+        seedInitialAuditLogs();
     }
 
     private Department ensureDepartment(String name, String code) {
@@ -221,5 +227,17 @@ public class DataInitializer implements CommandLineRunner {
             staffRepository.save(staff);
         }
         log.info(" DEFAULT NURSE ACCOUNT READY:  {} | Badge: {}", nurseStaffId, nurseBadge);
+    }
+
+    public void seedInitialAuditLogs() {
+        if (auditLogRepository.count() == 0) {
+            log.info("Initializing baseline HIPAA compliance audit logs...");
+            auditLogRepository.save(new AdminAuditLog("SYSTEM_BOOT", "SYSTEM", null, "SYSTEM", "SUCCESS", "Hospital Identity Gateway and HIPAA Audit Telemetry service initialized"));
+            auditLogRepository.save(new AdminAuditLog("ADMIN_REGISTERED", "admin@medicore.org", null, "ADMIN, ADMINISTRATIVE", "SUCCESS", "Default Super Administrator account provisioned (ADM-2026-0001)"));
+            auditLogRepository.save(new AdminAuditLog("SECURITY_POLICY_ENFORCED", "ADM-2026-0001", null, "ADMIN", "SUCCESS", "Role-Based Access Control and Session Telemetry activated"));
+            auditLogRepository.save(new AdminAuditLog("STAFF_PROVISIONED", "DOC-2026-0001", null, "DOCTOR", "SUCCESS", "Attending Physician Dr. Sarah Connor registered with Point-of-Care QR credential"));
+            auditLogRepository.save(new AdminAuditLog("STAFF_PROVISIONED", "NRS-2026-0001", null, "NURSE", "SUCCESS", "Senior Staff Nurse Florence Nightingale registered with Point-of-Care Bedside credential"));
+            auditLogRepository.save(new AdminAuditLog("LOGIN_SUCCESS", "admin@medicore.org", null, "ADMIN", "SUCCESS", "Super Administrator initial console session verified"));
+        }
     }
 }

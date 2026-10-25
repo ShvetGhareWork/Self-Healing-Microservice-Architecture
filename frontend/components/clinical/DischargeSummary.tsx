@@ -14,7 +14,11 @@ import {
 } from "@/lib/api/clinicalApi";
 import ClinicalAppShell from "./ClinicalAppShell";
 import PatientWorkspaceTabBar from "./PatientWorkspaceTabBar";
+import PatientBannerStrip from "./PatientBannerStrip";
 import InactivityLogout from "./InactivityLogout";
+import NoActiveEncounterBanner from "./NoActiveEncounterBanner";
+import ThemedSelect from "@/components/ui/ThemedSelect";
+import { ClinicalEntryContentRenderer } from "./ClinicalTextFormatter";
 import {
   Calendar,
   Clock,
@@ -89,6 +93,7 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
 
   // Loading & Feedback
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoadingTimeline, setIsLoadingTimeline] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -158,12 +163,15 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
   }, [patientId]);
 
   const loadEncounterHistory = async (encId: string) => {
+    setIsLoadingTimeline(true);
     try {
       const timeline = await getEncounterTimeline(encId, 0, 100);
       setTimelineEntries(timeline.items || []);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to load encounter timeline";
       setErrorMessage(msg);
+    } finally {
+      setIsLoadingTimeline(false);
     }
   };
 
@@ -336,7 +344,7 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
 
   return (
     <ClinicalAppShell activeNav="directory" title="Discharge Documentation">
-      <div className="max-w-[1600px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+      <div className="w-full space-y-3 font-sans text-slate-900">
         <InactivityLogout />
 
         {/* Top Patient Workspace Tab Navigation Bar */}
@@ -347,378 +355,383 @@ export default function DischargeSummary({ patientId }: DischargeSummaryProps) {
           mrn={patient ? (patient.patientId || `#${patient.id}`) : undefined}
         />
 
-        <div className="space-y-6">
-          {/* Patient Header Card */}
-          {patient && (
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 text-teal-700 font-bold text-lg flex items-center justify-center shadow-2xs shrink-0">
-                  {(patient.firstName?.[0] || patient.name?.[0] || "P").toUpperCase()}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-bold text-lg text-slate-900">
-                      {patientDisplayName}
-                    </h2>
-                    <span className="text-xs font-mono font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200/60">
-                      MRN: {patient.patientId || `#${patient.id}`}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5 flex-wrap">
-                    <span className="capitalize">{patient.gender || "Unspecified"}</span>
-                    <span>•</span>
-                    <span>DOB: {patient.birthDate || "N/A"}</span>
-                    <span>•</span>
-                    <span className="text-rose-600 font-semibold">Blood: {formatBloodGroup(patient.bloodGroup)}</span>
-                  </div>
-              </div>
-            </div>
-
-            {/* Visit Selector */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium">Active Visit:</span>
-              {encounters.length > 0 ? (
-                <select
-                  value={selectedEncounterId || ""}
-                  onChange={(e) => handleSelectEncounter(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-[#006a61] font-bold focus:outline-none focus:border-[#006a61]"
-                >
-                  {encounters.map((enc, idx) => (
-                    <option key={enc.encounterId} value={enc.encounterId}>
-                      Visit #{idx + 1} ({formatDateTime(enc.createdAt)})
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleCreateQuickEncounter}
-                  disabled={isCreatingEncounter}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#006a61] hover:bg-[#00524b] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50"
-                >
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Visit"}
-                </button>
-              )}
-            </div>
-          </div>
+        {/* Patient Banner Strip */}
+        {patient && (
+          <PatientBannerStrip patient={patient} patientId={patientId} />
         )}
 
-        {/* Role Restriction Banner */}
-        {!isDoctor && (
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <div className="font-bold text-amber-800">Read-Only Mode — Doctor Role Required</div>
-              <div className="mt-0.5 text-amber-700 leading-relaxed">
-                You are currently signed in with nurse / clinical staff credentials. In accordance with clinical governance, discharge documentation, discharge diagnoses, and home instructions must be attested and signed by a licensed doctor. You may review existing discharge records below.
-              </div>
-            </div>
+        {/* Active Clinical Visit Selector Strip */}
+        <div className="bg-white border border-[#D1D5DB] rounded-[3px] px-3.5 py-2 flex items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-700">Active Clinical Visit:</span>
+            {encounters.length > 0 ? (
+              <ThemedSelect
+                value={selectedEncounterId || ""}
+                onChange={(val) => handleSelectEncounter(val)}
+                options={encounters.map((enc, idx) => ({
+                  value: enc.encounterId,
+                  label: `Visit #${idx + 1} (${formatDateTime(enc.createdAt)})`,
+                }))}
+                className="min-w-[220px]"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={handleCreateQuickEncounter}
+                disabled={isCreatingEncounter}
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-semibold rounded-[3px] transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                {isCreatingEncounter ? "Starting..." : "+ Start Clinical Visit"}
+              </button>
+            )}
           </div>
-        )}
 
-        {/* Success Feedback */}
-        {successMessage && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-start justify-between gap-3 animate-fadeIn">
-            <div className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+          <div className="text-[11px] text-slate-500 font-mono">
+            Attending Physician: Dr. {profile?.fullName || profile?.username || "Authenticated Physician"}
+          </div>
+        </div>
+
+          {/* Zero Encounter Quick-Start Banner */}
+          {encounters.length === 0 && !isLoading && (
+            <NoActiveEncounterBanner
+              onStartVisit={handleCreateQuickEncounter}
+              isCreating={isCreatingEncounter}
+              sectionName="discharge summaries, discharge medications, and follow-up care plans"
+            />
+          )}
+
+          {/* Role Restriction Banner */}
+          {!isDoctor && (
+            <div className="p-3 rounded-[3px] bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
               <div>
-                <div className="font-bold text-emerald-800">Discharge Record Attested</div>
-                <div className="mt-0.5">{successMessage}</div>
+                <div className="font-semibold text-amber-900">Read-Only Mode — Doctor Role Required</div>
+                <div className="mt-0.5 text-amber-800 leading-relaxed">
+                  In accordance with clinical governance, discharge documentation, discharge diagnoses, and home instructions must be attested and signed by a licensed doctor. You may review existing discharge records below.
+                </div>
               </div>
             </div>
-            <button onClick={() => setSuccessMessage(null)} className="text-emerald-700 hover:text-emerald-900 font-bold">✕</button>
-          </div>
-        )}
+          )}
 
-        {/* Error Feedback */}
-        {errorMessage && (
-          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start justify-between gap-3 animate-fadeIn">
-            <div className="flex items-start gap-2.5">
-              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold text-rose-800">Action Required</div>
-                <div className="mt-0.5">{errorMessage}</div>
+          {/* Success Feedback */}
+          {successMessage && (
+            <div className="p-3 rounded-[3px] bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-semibold text-emerald-900">Discharge Record Attested</div>
+                  <div className="mt-0.5 text-emerald-800">{successMessage}</div>
+                </div>
               </div>
+              <button onClick={() => setSuccessMessage(null)} className="text-emerald-700 hover:text-emerald-900 font-bold cursor-pointer">✕</button>
             </div>
-            <button onClick={() => setErrorMessage(null)} className="text-rose-700 hover:text-rose-900 font-bold">✕</button>
-          </div>
-        )}
+          )}
 
-        {/* Discharge Form & Clinical Summary Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Form */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
-              <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+          {/* Error Feedback */}
+          {errorMessage && (
+            <div className="p-3 rounded-[3px] bg-red-50 border border-red-300 text-red-900 text-xs flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="font-bold text-sm text-[#0b1c30]">Author Discharge Summary</h3>
-                  <p className="text-xs text-slate-500">Official medical attestation to conclude inpatient episode</p>
+                  <div className="font-semibold text-red-900">Action Required</div>
+                  <div className="mt-0.5 text-red-800">{errorMessage}</div>
                 </div>
-                <span className="text-[11px] font-mono text-[#006a61] bg-[#eff4ff] px-2 py-0.5 rounded font-bold">
-                  Doctor Attestation
-                </span>
               </div>
+              <button onClick={() => setErrorMessage(null)} className="text-red-700 hover:text-red-900 font-bold cursor-pointer">✕</button>
+            </div>
+          )}
 
-              <form onSubmit={handleSubmitDischarge} className="space-y-4">
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                      Primary Discharge Diagnosis <span className="text-rose-500">*</span>
-                    </label>
-                    {recordedDiagnoses.length > 0 && isDoctor && (
-                      <button
-                        type="button"
-                        onClick={handleImportRealDiagnoses}
-                        className="text-[11px] text-[#006a61] hover:underline font-semibold flex items-center gap-1"
-                      >
-                        <Sparkles className="w-3 h-3" /> Import visit diagnoses
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Final confirmed primary discharge diagnosis..."
-                    value={dischargeDiagnosis}
-                    onChange={(e) => setDischargeDiagnosis(e.target.value)}
-                    disabled={!isDoctor || isSubmitting}
-                    required
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#006a61]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Summary of Clinical Course <span className="text-rose-500">*</span>
-                  </label>
-                  <textarea
-                    rows={4}
-                    placeholder="Inpatient hospital course, response to therapeutics, resolution of symptoms..."
-                    value={clinicalCourseSummary}
-                    onChange={(e) => setClinicalCourseSummary(e.target.value)}
-                    disabled={!isDoctor || isSubmitting}
-                    required
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 focus:outline-none focus:border-[#006a61]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Procedures & Significant Interventions Performed
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Diagnostic imaging, central lines, surgeries, bedside procedures..."
-                    value={proceduresPerformed}
-                    onChange={(e) => setProceduresPerformed(e.target.value)}
-                    disabled={!isDoctor || isSubmitting}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#006a61]"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                      Discharge Medications & Regimen
-                    </label>
-                    {recordedPrescriptions.length > 0 && isDoctor && (
-                      <button
-                        type="button"
-                        onClick={handleImportRealMedications}
-                        className="text-[11px] text-[#006a61] hover:underline font-semibold flex items-center gap-1"
-                      >
-                        <Sparkles className="w-3 h-3" /> Import active orders
-                      </button>
-                    )}
-                  </div>
-                  <textarea
-                    rows={3}
-                    placeholder="Medications to continue at home, doses, route, duration..."
-                    value={dischargeMedications}
-                    onChange={(e) => setDischargeMedications(e.target.value)}
-                    disabled={!isDoctor || isSubmitting}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 focus:outline-none focus:border-[#006a61]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Discharge Form & Clinical Summary Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {/* Main Form */}
+            <div className="lg:col-span-2 space-y-4">
+              <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-4 space-y-3.5">
+                <div className="border-b border-[#E5E7EB] pb-2.5 flex items-center justify-between">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Patient Home Instructions & Diet
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="Wound care, diet restrictions, activity limitations..."
-                      value={patientInstructions}
-                      onChange={(e) => setPatientInstructions(e.target.value)}
-                      disabled={!isDoctor || isSubmitting}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 focus:outline-none focus:border-[#006a61]"
-                    />
+                    <h3 className="font-semibold text-sm text-slate-900">Author Discharge Summary</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">Official medical attestation to conclude inpatient episode</p>
                   </div>
+                  <span className="text-[11px] font-mono text-[#1D4ED8] bg-[#F3F4F6] px-2 py-0.5 rounded-[2px] border border-[#D1D5DB] font-semibold">
+                    Doctor Attestation
+                  </span>
+                </div>
 
+                <form onSubmit={handleSubmitDischarge} className="space-y-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Red Flags & Emergency Warning Signs
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="Symptoms necessitating immediate return to the emergency department..."
-                      value={warningSigns}
-                      onChange={(e) => setWarningSigns(e.target.value)}
-                      disabled={!isDoctor || isSubmitting}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 focus:outline-none focus:border-[#006a61]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Follow-Up Appointments & Referrals
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Outpatient clinic review in 7 days; cardiology in 2 weeks"
-                    value={followUpPlan}
-                    onChange={(e) => setFollowUpPlan(e.target.value)}
-                    disabled={!isDoctor || isSubmitting}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#006a61]"
-                  />
-                </div>
-
-                {isDoctor && (
-                  <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-                    <button
-                      type="submit"
-                      disabled={isSubmitting || !selectedEncounterId}
-                      className="px-6 py-2.5 rounded-xl bg-[#006a61] hover:bg-[#005a52] text-white text-xs font-semibold shadow-xs disabled:opacity-50 flex items-center gap-2"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                          <span>Signing Discharge...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check className="w-4 h-4" />
-                          <span>Attest & Authorize Discharge</span>
-                        </>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
+                        Primary Discharge Diagnosis <span className="text-[#DC2626]">*</span>
+                      </label>
+                      {recordedDiagnoses.length > 0 && isDoctor && (
+                        <button
+                          type="button"
+                          onClick={handleImportRealDiagnoses}
+                          className="text-[11px] text-[#1D4ED8] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Sparkles className="w-3 h-3" /> Import visit diagnoses
+                        </button>
                       )}
-                    </button>
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Final confirmed primary discharge diagnosis..."
+                      value={dischargeDiagnosis}
+                      onChange={(e) => setDischargeDiagnosis(e.target.value)}
+                      disabled={!isDoctor || isSubmitting}
+                      required
+                      className="w-full bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Summary of Clinical Course <span className="text-[#DC2626]">*</span>
+                    </label>
+                    <textarea
+                      rows={4}
+                      placeholder="Inpatient hospital course, response to therapeutics, resolution of symptoms..."
+                      value={clinicalCourseSummary}
+                      onChange={(e) => setClinicalCourseSummary(e.target.value)}
+                      disabled={!isDoctor || isSubmitting}
+                      required
+                      className="w-full bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px] p-2.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Procedures & Significant Interventions Performed
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Diagnostic imaging, central lines, surgeries, bedside procedures..."
+                      value={proceduresPerformed}
+                      onChange={(e) => setProceduresPerformed(e.target.value)}
+                      disabled={!isDoctor || isSubmitting}
+                      className="w-full bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
+                        Discharge Medications & Regimen
+                      </label>
+                      {recordedPrescriptions.length > 0 && isDoctor && (
+                        <button
+                          type="button"
+                          onClick={handleImportRealMedications}
+                          className="text-[11px] text-[#1D4ED8] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Sparkles className="w-3 h-3" /> Import active orders
+                        </button>
+                      )}
+                    </div>
+                    <textarea
+                      rows={3}
+                      placeholder="Medications to continue at home, doses, route, duration..."
+                      value={dischargeMedications}
+                      onChange={(e) => setDischargeMedications(e.target.value)}
+                      disabled={!isDoctor || isSubmitting}
+                      className="w-full bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px] p-2.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                        Patient Home Instructions & Diet
+                      </label>
+                      <textarea
+                        rows={3}
+                        placeholder="Wound care, diet restrictions, activity limitations..."
+                        value={patientInstructions}
+                        onChange={(e) => setPatientInstructions(e.target.value)}
+                        disabled={!isDoctor || isSubmitting}
+                        className="w-full bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px] p-2.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                        Red Flags & Emergency Warning Signs
+                      </label>
+                      <textarea
+                        rows={3}
+                        placeholder="Symptoms necessitating immediate return to the emergency department..."
+                        value={warningSigns}
+                        onChange={(e) => setWarningSigns(e.target.value)}
+                        disabled={!isDoctor || isSubmitting}
+                        className="w-full bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px] p-2.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Follow-Up Appointments & Referrals
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Outpatient clinic review in 7 days; cardiology in 2 weeks"
+                      value={followUpPlan}
+                      onChange={(e) => setFollowUpPlan(e.target.value)}
+                      disabled={!isDoctor || isSubmitting}
+                      className="w-full bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                    />
+                  </div>
+
+                  {isDoctor && (
+                    <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E5E7EB]">
+                      <button
+                        type="submit"
+                        disabled={isSubmitting || !selectedEncounterId}
+                        className="px-4 py-2 rounded-[3px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-none"
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin text-white" />
+                            <span>Signing Discharge...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Attest & Authorize Discharge</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </form>
+              </div>
+            </div>
+
+            {/* Right Column: Inpatient Episode Context */}
+            <div className="space-y-4">
+              {/* Real Diagnoses Context */}
+              <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2 border-b border-[#E5E7EB] pb-2">
+                  <ClipboardList className="w-4 h-4 text-[#1D4ED8]" />
+                  <h4 className="font-semibold text-xs text-slate-900">Episode Diagnoses ({recordedDiagnoses.length})</h4>
+                </div>
+                {isLoadingTimeline ? (
+                  <p className="text-xs text-slate-500">Loading diagnoses...</p>
+                ) : recordedDiagnoses.length === 0 ? (
+                  <p className="text-xs text-slate-400 italic">No previous diagnoses recorded in visit.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {recordedDiagnoses.map((d) => (
+                      <div key={d.entryId} className="text-xs text-slate-700 bg-[#F9FAFB] p-2 rounded-[2px] border border-[#D1D5DB]">
+                        <strong className="text-slate-900">{d.text}</strong>
+                        <div className="text-[10px] font-mono text-slate-500 mt-0.5">{formatDateTime(d.recordedAt)}</div>
+                      </div>
+                    ))}
                   </div>
                 )}
-              </form>
-            </div>
-          </div>
-
-          {/* Right Column: Inpatient Episode Context */}
-          <div className="space-y-5">
-            {/* Real Diagnoses Context */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-                <ClipboardList className="w-4 h-4 text-[#006a61]" />
-                <h4 className="font-bold text-xs text-[#0b1c30]">Episode Diagnoses ({recordedDiagnoses.length})</h4>
               </div>
-              {recordedDiagnoses.length === 0 ? (
-                <p className="text-xs text-slate-400 italic">No previous diagnoses recorded in visit.</p>
-              ) : (
-                <div className="space-y-2">
-                  {recordedDiagnoses.map((d) => (
-                    <div key={d.entryId} className="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                      <strong>{d.text}</strong>
-                      <div className="text-[10px] text-slate-400 mt-0.5">{formatDateTime(d.recordedAt)}</div>
-                    </div>
-                  ))}
+
+              {/* Real Active Medications */}
+              <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2 border-b border-[#E5E7EB] pb-2">
+                  <Pill className="w-4 h-4 text-purple-700" />
+                  <h4 className="font-semibold text-xs text-slate-900">Active Orders ({recordedPrescriptions.length})</h4>
                 </div>
-              )}
-            </div>
-
-            {/* Real Active Medications */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-                <Pill className="w-4 h-4 text-purple-600" />
-                <h4 className="font-bold text-xs text-[#0b1c30]">Active Orders ({recordedPrescriptions.length})</h4>
-              </div>
-              {recordedPrescriptions.length === 0 ? (
-                <p className="text-xs text-slate-400 italic">No prescription orders in this visit.</p>
-              ) : (
-                <div className="space-y-2">
-                  {recordedPrescriptions.map((p) => (
-                    <div key={p.entryId} className="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                      <strong>{p.display}</strong> {p.dose}
-                      <div className="text-[10px] text-slate-400 mt-0.5">{p.route} • {p.frequency}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Real Procedures */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-                <Activity className="w-4 h-4 text-[#006a61]" />
-                <h4 className="font-bold text-xs text-[#0b1c30]">Diagnostics / Procedures ({recordedProcedures.length})</h4>
-              </div>
-              {recordedProcedures.length === 0 ? (
-                <p className="text-xs text-slate-400 italic">No procedures recorded in this visit.</p>
-              ) : (
-                <div className="space-y-2">
-                  {recordedProcedures.map((proc) => (
-                    <div key={proc.entryId} className="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                      <strong>{proc.item}</strong>
-                      <div className="text-[10px] text-slate-400 mt-0.5">{formatDateTime(proc.recordedAt)}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Existing Discharge Records */}
-        {dischargeEntries.length > 0 && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <FileCheck2 className="w-4 h-4 text-emerald-600" />
-              <h3 className="font-bold text-sm text-[#0b1c30]">
-                Attested Discharge Summaries on File ({dischargeEntries.length})
-              </h3>
-            </div>
-
-            <div className="space-y-3">
-              {dischargeEntries.map((entry) => {
-                const c = parseEntryContent(entry.content);
-
-                return (
-                  <div key={entry.entryId} className="p-5 rounded-xl border border-emerald-200 bg-emerald-50/40 text-xs space-y-2">
-                    <div className="flex items-center justify-between border-b border-emerald-200/80 pb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                          DISCHARGE
-                        </span>
-                        <span className="font-bold text-emerald-950">
-                          Attested by Dr. {entry.author?.staffId}
-                        </span>
+                {isLoadingTimeline ? (
+                  <p className="text-xs text-slate-500">Loading prescription orders...</p>
+                ) : recordedPrescriptions.length === 0 ? (
+                  <p className="text-xs text-slate-400 italic">No prescription orders in this visit.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {recordedPrescriptions.map((p) => (
+                      <div key={p.entryId} className="text-xs text-slate-700 bg-[#F9FAFB] p-2 rounded-[2px] border border-[#D1D5DB]">
+                        <strong className="text-slate-900">{p.display}</strong> {p.dose}
+                        <div className="text-[10px] text-slate-500 mt-0.5">{p.route} • {p.frequency}</div>
                       </div>
-                      <span className="text-[11px] text-emerald-800">
-                        {formatDateTime(entry.recordedAt)}
-                      </span>
-                    </div>
-
-                    <div className="text-slate-800 space-y-1.5 pt-1">
-                      {Boolean(c.dischargeDiagnosis) && <div><strong>Final Diagnosis:</strong> {String(c.dischargeDiagnosis)}</div>}
-                      {Boolean(c.clinicalCourseSummary) && <div><strong>Course Summary:</strong> {String(c.clinicalCourseSummary)}</div>}
-                      {Boolean(c.dischargeMedications) && <div><strong>Discharge Meds:</strong> {String(c.dischargeMedications)}</div>}
-                      {Boolean(c.patientInstructions) && <div><strong>Instructions:</strong> {String(c.patientInstructions)}</div>}
-                      {Boolean(c.followUpPlan) && <div><strong>Follow-up:</strong> {String(c.followUpPlan)}</div>}
-                    </div>
+                    ))}
                   </div>
-                );
-              })}
+                )}
+              </div>
+
+              {/* Real Procedures */}
+              <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2 border-b border-[#E5E7EB] pb-2">
+                  <Activity className="w-4 h-4 text-[#1D4ED8]" />
+                  <h4 className="font-semibold text-xs text-slate-900">Diagnostics / Procedures ({recordedProcedures.length})</h4>
+                </div>
+                {isLoadingTimeline ? (
+                  <p className="text-xs text-slate-500">Loading procedures...</p>
+                ) : recordedProcedures.length === 0 ? (
+                  <p className="text-xs text-slate-400 italic">No procedures recorded in this visit.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {recordedProcedures.map((proc) => (
+                      <div key={proc.entryId} className="text-xs text-slate-700 bg-[#F9FAFB] p-2 rounded-[2px] border border-[#D1D5DB]">
+                        <strong className="text-slate-900">{proc.item}</strong>
+                        <div className="text-[10px] font-mono text-slate-500 mt-0.5">{formatDateTime(proc.recordedAt)}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        )}
+
+          {/* Existing Discharge Records: Table-like list matching Overview */}
+          <section className="space-y-1.5">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <h2 className="text-sm font-bold text-slate-900">
+                Attested Discharge Summaries on File ({dischargeEntries.length})
+              </h2>
+            </div>
+
+            <div className="bg-white border border-[#D1D5DB] rounded-[3px] overflow-hidden">
+              {isLoadingTimeline ? (
+                <div className="p-3 text-xs text-slate-500">Loading discharge records...</div>
+              ) : dischargeEntries.length === 0 ? (
+                <div className="p-3 text-xs text-slate-500">
+                  No discharge documentation finalized for this visit yet.
+                </div>
+              ) : (
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-[#F9FAFB] border-b border-[#D1D5DB] text-slate-600 font-semibold text-[11px]">
+                      <th className="py-1.5 px-3 w-[150px]">Time</th>
+                      <th className="py-1.5 px-3 w-[180px]">Author</th>
+                      <th className="py-1.5 px-3 w-[150px]">Type</th>
+                      <th className="py-1.5 px-3">Discharge Summary & Instructions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E7EB]">
+                    {dischargeEntries.map((entry) => {
+                      const authorStaff = entry.author?.staffId || "DOC-2026-0001";
+                      const authorRole = entry.author?.role || "DOCTOR";
+
+                      return (
+                        <tr key={entry.entryId} className="hover:bg-[#F9FAFB] align-top text-slate-800">
+                          <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                            {formatDateTime(entry.recordedAt)}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-[11px] text-slate-700 whitespace-nowrap">
+                            {authorStaff} ({authorRole})
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <strong className="font-bold text-emerald-800 text-xs uppercase block">
+                              DISCHARGE
+                            </strong>
+                          </td>
+                          <td className="py-2.5 px-3 leading-normal">
+                            <ClinicalEntryContentRenderer type={entry.type} content={entry.content} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </section>
         </div>
-      </div>
     </ClinicalAppShell>
   );
 }

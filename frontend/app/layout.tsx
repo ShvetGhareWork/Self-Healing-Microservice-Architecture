@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Cormorant_Garamond } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -48,7 +54,7 @@ export default function RootLayout({
   return (
       <html lang="en">
       <body
-          className={`${jakarta.variable} ${cormorant.variable} antialiased`}
+          className={`${inter.variable} ${jakarta.variable} ${cormorant.variable} antialiased`}
       >
       {children}
       </body>

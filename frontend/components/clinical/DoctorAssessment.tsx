@@ -15,7 +15,10 @@ import {
 } from "@/lib/api/clinicalApi";
 import ClinicalAppShell from "./ClinicalAppShell";
 import PatientWorkspaceTabBar from "./PatientWorkspaceTabBar";
+import PatientBannerStrip from "./PatientBannerStrip";
 import InactivityLogout from "./InactivityLogout";
+import NoActiveEncounterBanner from "./NoActiveEncounterBanner";
+import ThemedSelect from "@/components/ui/ThemedSelect";
 import {
   Calendar,
   Clock,
@@ -295,7 +298,7 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
 
   return (
     <ClinicalAppShell activeNav="directory" title="Clinical Assessment">
-      <div className="max-w-[1600px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+      <div className="w-full space-y-3 font-sans text-slate-900">
         <InactivityLogout />
 
         {/* Top Patient Workspace Tab Navigation Bar */}
@@ -306,70 +309,57 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
           mrn={patient ? (patient.patientId || `#${patient.id}`) : undefined}
         />
 
-        <div className="space-y-6">
-          {/* Patient Header Card */}
-          {patient && (
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200/80 text-teal-700 font-bold text-lg flex items-center justify-center shadow-2xs shrink-0">
-                  {(patient.firstName?.[0] || patient.name?.[0] || "P").toUpperCase()}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-bold text-lg text-slate-900">
-                      {patientDisplayName}
-                    </h2>
-                    <span className="text-xs font-mono font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200/60">
-                      MRN: {patient.patientId || `#${patient.id}`}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5 flex-wrap">
-                  <span className="capitalize">{patient.gender || "Unspecified"}</span>
-                  <span>•</span>
-                  <span>DOB: {patient.birthDate || "N/A"}</span>
-                  <span>•</span>
-                  <span className="text-rose-600 font-semibold">Blood: {formatBloodGroup(patient.bloodGroup)}</span>
-                </div>
-              </div>
-            </div>
+        {/* Compact Patient Banner Strip */}
+        <PatientBannerStrip patient={patient} patientId={patientId} />
 
-            {/* Visit Selector */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium">Active Visit:</span>
-              {encounters.length > 0 ? (
-                <select
-                  value={selectedEncounterId || ""}
-                  onChange={(e) => handleSelectEncounter(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-[#006a61] font-bold focus:outline-none focus:border-[#006a61]"
-                >
-                  {encounters.map((enc, idx) => (
-                    <option key={enc.encounterId} value={enc.encounterId}>
-                      Visit #{idx + 1} ({formatDateTime(enc.createdAt)})
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleCreateQuickEncounter}
-                  disabled={isCreatingEncounter}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#006a61] hover:bg-[#00524b] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50"
-                >
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  {isCreatingEncounter ? "Starting..." : "+ Start Bedside Visit"}
-                </button>
-              )}
-            </div>
+        {/* Active Visit Selector Strip */}
+        <div className="bg-white border border-[#D1D5DB] rounded-[3px] px-3.5 py-2 flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-700">Active Bedside Visit:</span>
+            {encounters.length > 0 ? (
+              <ThemedSelect
+                value={selectedEncounterId || ""}
+                onChange={(val) => handleSelectEncounter(val)}
+                options={encounters.map((enc, idx) => ({
+                  value: enc.encounterId,
+                  label: `Visit #${idx + 1} (${formatDateTime(enc.createdAt)})`,
+                }))}
+                className="min-w-[220px]"
+              />
+            ) : (
+              <span className="text-slate-500 font-medium">No active visit</span>
+            )}
           </div>
+
+          {encounters.length === 0 && (
+            <button
+              type="button"
+              onClick={handleCreateQuickEncounter}
+              disabled={isCreatingEncounter}
+              className="px-3 py-1 bg-[#1D4ED8] hover:bg-blue-800 text-white font-semibold rounded-[3px] text-xs transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              <span>{isCreatingEncounter ? "Starting..." : "+ Start Bedside Visit"}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Zero Encounter Quick-Start Banner */}
+        {encounters.length === 0 && !isLoading && (
+          <NoActiveEncounterBanner
+            onStartVisit={handleCreateQuickEncounter}
+            isCreating={isCreatingEncounter}
+            sectionName="initial clinical assessment and primary diagnoses"
+          />
         )}
 
         {/* Role Access Banner */}
         {!isDoctor && (
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-[3px] bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
               <div className="font-bold text-amber-800">Read-Only Mode — Doctor Role Required</div>
-              <div className="mt-0.5 text-amber-700 leading-relaxed">
+              <div className="mt-0.5 text-amber-700">
                 You are currently signed in with nurse / clinical staff credentials. In accordance with clinical governance, initial assessments and attested diagnoses must be authored and signed by a licensed doctor. You may review existing assessment records below, but the submission form is restricted.
               </div>
             </div>
@@ -378,63 +368,39 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
 
         {/* Success Confirmation Banner */}
         {successMessage && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-start justify-between gap-3 animate-fadeIn">
-            <div className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold text-emerald-800">Assessment Attested Successfully</div>
-                <div className="mt-0.5">{successMessage}</div>
-              </div>
+          <div className="p-3 rounded-[3px] bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="font-semibold">{successMessage}</div>
             </div>
-            <button
-              onClick={() => setSuccessMessage(null)}
-              className="text-emerald-700 hover:text-emerald-900 font-bold"
-            >
-              ✕
-            </button>
+            <button onClick={() => setSuccessMessage(null)} className="text-emerald-700 hover:text-emerald-900 font-bold">✕</button>
           </div>
         )}
 
         {/* Error Banner */}
         {errorMessage && (
-          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start justify-between gap-3 animate-fadeIn">
-            <div className="flex items-start gap-2.5">
-              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold text-rose-800">Action Required</div>
-                <div className="mt-0.5">{errorMessage}</div>
-              </div>
+          <div className="p-3 rounded-[3px] bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <div className="font-semibold">{errorMessage}</div>
             </div>
-            <button
-              onClick={() => setErrorMessage(null)}
-              className="text-rose-700 hover:text-rose-900 font-bold"
-            >
-              ✕
-            </button>
+            <button onClick={() => setErrorMessage(null)} className="text-rose-700 hover:text-rose-900 font-bold">✕</button>
           </div>
         )}
 
-        {/* Section Notice: Backend Contract Transparency */}
-        <div className="bg-[#eff4ff] border border-[#006a61]/20 rounded-xl p-4 text-xs text-slate-700 flex items-start gap-3">
-          <Info className="w-4 h-4 text-[#006a61] shrink-0 mt-0.5" />
-          <div className="leading-relaxed">
-            <strong className="text-[#0b1c30]">Clinical Data Integrity:</strong> This form persists directly to Clinical Service via <code className="text-[#006a61] font-mono text-[11px] font-bold">POST .../consultation-workflow</code>. Triage acuity scores and room reassignments are managed externally and are not persisted as clinical entries in V1.
-          </div>
-        </div>
-
         {/* Assessment Intake Form */}
-        <form onSubmit={handleSubmitAssessment} className="space-y-6">
+        <form onSubmit={handleSubmitAssessment} className="space-y-3">
           {/* Section 1: Chief Complaint & History */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <ClipboardList className="w-4 h-4 text-[#006a61]" />
-              <h3 className="font-bold text-sm text-[#0b1c30]">1. Chief Complaint & History</h3>
-            </div>
+          <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-3.5 space-y-3">
+            <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider pb-1.5 border-b border-slate-100 flex items-center gap-1.5">
+              <ClipboardList className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <span>1. Chief Complaint & History</span>
+            </h3>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Chief Complaint <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Chief Complaint <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   type="text"
@@ -443,26 +409,26 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                   onChange={(e) => setChiefComplaint(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
                   required
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   History of Present Illness (HPI)
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   placeholder="Chronology, onset, character, exacerbating/relieving factors..."
                   value={historyOfPresentIllness}
                   onChange={(e) => setHistoryOfPresentIllness(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Relevant Past Medical / Surgical History
                 </label>
                 <textarea
@@ -471,60 +437,60 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                   value={relevantHistory}
                   onChange={(e) => setRelevantHistory(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
             </div>
           </div>
 
           {/* Section 2: Physical Examination & Findings */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Stethoscope className="w-4 h-4 text-[#006a61]" />
-              <h3 className="font-bold text-sm text-[#0b1c30]">2. Physical Examination & Findings</h3>
-            </div>
+          <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-3.5 space-y-3">
+            <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider pb-1.5 border-b border-slate-100 flex items-center gap-1.5">
+              <Stethoscope className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <span>2. Physical Examination & Findings</span>
+            </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Clinical Examination Findings
                 </label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   placeholder="Cardiovascular, respiratory, abdominal, neurological findings..."
                   value={clinicalFindings}
                   onChange={(e) => setClinicalFindings(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Examination Notes & Bedside Observations
                 </label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   placeholder="General appearance, acute distress, bedside monitor observations..."
                   value={examinationNotes}
                   onChange={(e) => setExaminationNotes(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
             </div>
           </div>
 
-          {/* Section 3: Primary Diagnosis & Differential */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Activity className="w-4 h-4 text-[#006a61]" />
-              <h3 className="font-bold text-sm text-[#0b1c30]">3. Assessment, Diagnosis & Differentials</h3>
-            </div>
+          {/* Section 3: Assessment, Diagnosis & Differentials */}
+          <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-3.5 space-y-3">
+            <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider pb-1.5 border-b border-slate-100 flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <span>3. Assessment, Diagnosis & Differentials</span>
+            </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Primary Working Diagnosis
                 </label>
                 <input
@@ -533,9 +499,9 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                   value={diagnosis}
                   onChange={(e) => setDiagnosis(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mt-3 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mt-2 mb-1">
                   Clinical Reasoning & Justification
                 </label>
                 <textarea
@@ -544,12 +510,12 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                   value={clinicalReasoning}
                   onChange={(e) => setClinicalReasoning(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Differential Diagnoses (comma-separated)
                 </label>
                 <input
@@ -558,9 +524,9 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                   value={differentialsInput}
                   onChange={(e) => setDifferentialsInput(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mt-3 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mt-2 mb-1">
                   Differential Consideration Reasoning
                 </label>
                 <textarea
@@ -569,50 +535,50 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                   value={differentialReasoning}
                   onChange={(e) => setDifferentialReasoning(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
             </div>
           </div>
 
-          {/* Section 4: Treatment Plan & Follow-up */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <FileText className="w-4 h-4 text-[#006a61]" />
-              <h3 className="font-bold text-sm text-[#0b1c30]">4. Treatment Plan & Follow-Up</h3>
-            </div>
+          {/* Section 4: Treatment Plan & Follow-Up */}
+          <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-3.5 space-y-3">
+            <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider pb-1.5 border-b border-slate-100 flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <span>4. Treatment Plan & Follow-Up</span>
+            </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Immediate Management & Treatment Plan
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   placeholder="Admission orders, IV fluids, oxygen therapy, telemetry monitoring..."
                   value={treatmentPlan}
                   onChange={(e) => setTreatmentPlan(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Nursing & Patient Care Instructions
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   placeholder="Specific nursing instructions, vitals frequency, position precautions..."
                   value={planInstructions}
                   onChange={(e) => setPlanInstructions(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Follow-Up Instructions
                 </label>
                 <input
@@ -621,12 +587,12 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                   value={followUpInstructions}
                   onChange={(e) => setFollowUpInstructions(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Follow-Up Interval
                 </label>
                 <input
@@ -634,7 +600,7 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
                   value={followUpInterval}
                   onChange={(e) => setFollowUpInterval(e.target.value)}
                   disabled={!isDoctor || isSubmitting}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#006a61] transition-all disabled:opacity-60"
+                  className="w-full bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50 disabled:opacity-60"
                 />
               </div>
             </div>
@@ -642,26 +608,26 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
 
           {/* Form Action Controls */}
           {isDoctor && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-              <div className="text-xs text-slate-500 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Signing will persist immutable clinical entries under Dr. {profile?.fullName || profile?.staffId}</span>
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Signing persists immutable clinical entries under Dr. {profile?.fullName || profile?.staffId}</span>
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting || !selectedEncounterId}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#006a61] hover:bg-[#005a52] text-white font-semibold text-xs shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="px-4 py-2 bg-[#1D4ED8] hover:bg-blue-800 text-white font-semibold text-xs rounded-[3px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
-                    <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-white" />
                     <span>Signing Assessment...</span>
                   </>
                 ) : (
                   <>
-                    <Check className="w-4 h-4" />
-                    <span>Sign & Attest Clinical Assessment</span>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Attest & Sign Clinical Assessment</span>
                   </>
                 )}
               </button>
@@ -819,7 +785,6 @@ export default function DoctorAssessment({ patientId }: DoctorAssessmentProps) {
             </div>
           </div>
         )}
-        </div>
       </div>
     </ClinicalAppShell>
   );
