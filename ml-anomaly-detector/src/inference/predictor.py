@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
@@ -77,6 +78,10 @@ class InferenceRuntime:
             self.threshold = float(self.model.threshold)
         if "calibrated_threshold" in self.metadata:
             self.threshold = float(self.metadata["calibrated_threshold"])
+        if os.getenv("ANOMALY_THRESHOLD"):
+            self.threshold = float(os.getenv("ANOMALY_THRESHOLD"))
+        elif settings.anomaly_threshold is not None:
+            self.threshold = float(settings.anomaly_threshold)
         self.model_version = str(self.metadata.get("model_version", settings.model_version))
         self.model_loaded = True
 
@@ -131,6 +136,15 @@ class InferenceRuntime:
 
         raw_score = float(-model_impl.score_samples(feature_frame)[0])
         anomaly = bool(raw_score >= self.threshold)
+
+        logger.info(
+            "[DEBUG_FEATURES] service=%s raw_score=%.4f (threshold=%.4f) | raw_input: %s | engineered_vector: %s",
+            service_name,
+            raw_score,
+            self.threshold,
+            {k: payload.get(k) for k in self.base_feature_columns},
+            {k: round(v, 3) for k, v in feature_map.items()},
+        )
 
         self.history[service_name].append({metric: float(payload[metric]) for metric in self.base_feature_columns})
         response: dict[str, Any] = {

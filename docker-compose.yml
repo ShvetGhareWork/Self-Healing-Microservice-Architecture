@@ -342,6 +342,34 @@ services:
     depends_on:
       - prometheus
 
+  # =========================================================
+  # ML ANOMALY DETECTOR
+  # =========================================================
+  ml-anomaly-detector:
+    build:
+      context: ./ml-anomaly-detector
+      dockerfile: Dockerfile
+    container_name: ml-anomaly-detector
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=production
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - MODEL_PATH=/app/models/isolation_forest.joblib
+      - METADATA_PATH=/app/models/model_metadata.json
+      - PREPROCESSING_PATH=/app/models/preprocessing.joblib
+      - ANOMALY_THRESHOLD=0.620
+    networks:
+      - hospital-network
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
 volumes:
   prometheus_data:
   grafana_data:

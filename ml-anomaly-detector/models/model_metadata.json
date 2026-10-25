@@ -35,7 +35,7 @@
     "kafka_lag_rolling_mean_5",
     "kafka_lag_rolling_std_5"
   ],
-  "calibrated_threshold": 0.48454641586017133,
+  "calibrated_threshold": 0.620,
   "validation_metrics": {
     "tp": 46,
     "fp": 29,

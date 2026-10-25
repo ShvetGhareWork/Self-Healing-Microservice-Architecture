@@ -55,6 +55,9 @@ class Settings:
         "DATASET_OUTPUT_PATH",
         str(generated_data_dir / "microservice_telemetry.csv"),
     )
+    anomaly_threshold: float | None = (
+        float(os.getenv("ANOMALY_THRESHOLD")) if os.getenv("ANOMALY_THRESHOLD") else None
+    )
 
 
 settings = Settings()

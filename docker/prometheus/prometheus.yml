@@ -28,3 +28,14 @@ scrape_configs:
           - "eureka-server:8761"
         labels:
           environment: "hospital-cluster"
+
+  # ML Anomaly Detector & Watcher Metrics
+  - job_name: "ml-anomaly-detector"
+    metrics_path: "/metrics"
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    honor_labels: true
+    static_configs:
+      - targets: ["ml-anomaly-detector:8000"]
+        labels:
+          environment: "hospital-cluster"
