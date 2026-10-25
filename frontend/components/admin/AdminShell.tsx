@@ -72,12 +72,12 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     <div className="flex flex-col h-full">
       {/* Brand Header */}
       <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-3 hover:opacity-90 transition-opacity cursor-pointer" aria-label="Return to Homepage">
           <div className="w-8 h-8 bg-teal-600 rounded-lg flex items-center justify-center font-bold text-white shadow-sm">
             M
           </div>
           <h1 className="text-sm font-semibold tracking-wide text-white">MediCore</h1>
-        </div>
+        </Link>
         <button
           onClick={() => setIsMobileMenuOpen(false)}
           className="text-slate-400 hover:text-white p-1 lg:hidden cursor-pointer rounded-lg hover:bg-slate-800/60 transition-colors"

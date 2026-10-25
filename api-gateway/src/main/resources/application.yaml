@@ -62,6 +62,16 @@ spring:
                 name: doctorCircuitBreaker
                 fallbackUri: forward:/fallback/service-unavailable
 
+        - id: clinical-service
+          uri: lb://CLINICAL-SERVICE
+          predicates:
+            - Path=/clinical/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: clinicalCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
+
         - id: department-service
           uri: lb://DEPARTMENT-SERVICE
           predicates:
@@ -131,7 +141,15 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,gateway
+        include: health,info,metrics,gateway,prometheus
   endpoint:
     health:
       show-details: always
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true

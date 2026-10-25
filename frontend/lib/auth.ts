@@ -14,6 +14,8 @@ export interface TokenClaims {
 }
 
 export interface UserProfile {
+  id?: number | string;
+  userId?: string;
   username: string;
   fullName: string;
   email: string;
@@ -48,6 +50,8 @@ export function getUserProfile(tokenInput?: string): UserProfile {
             : name.slice(0, 2).toUpperCase();
 
           return {
+            id: parsed.id || parsed.userId || undefined,
+            userId: parsed.userId || (parsed.id ? String(parsed.id) : undefined),
             username: parsed.username || "",
             fullName: name,
             email: parsed.email || "",
@@ -96,6 +100,8 @@ export function getUserProfile(tokenInput?: string): UserProfile {
         : fullName.slice(0, 2).toUpperCase();
 
     return {
+      id: claims.userId || undefined,
+      userId: claims.userId || undefined,
       username,
       fullName,
       email,

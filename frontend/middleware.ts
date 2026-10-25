@@ -5,7 +5,7 @@ type TokenClaims = { roles?: string[] | string; role?: string; exp?: number; sub
 
 const accessRules: Record<string, string[]> = {
   "/dashboard": ["ADMIN", "ADMINISTRATIVE"],
-  "/admissions": ["ADMIN", "ADMINISTRATIVE"],
+  "/admissions": ["ADMIN", "ADMINISTRATIVE", "DOCTOR", "NURSE"],
   "/terminal": ["DOCTOR", "NURSE", "PATHOLOGIST", "LAB_TECHNICIAN", "INSURANCE_COORDINATOR", "ADMIN", "ADMINISTRATIVE"],
   "/clinical/dashboard": ["DOCTOR", "NURSE", "PATHOLOGIST", "LAB_TECHNICIAN", "INSURANCE_COORDINATOR", "ADMIN", "ADMINISTRATIVE"],
   "/portal": ["PATIENT"],

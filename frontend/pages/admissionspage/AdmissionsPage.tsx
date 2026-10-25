@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useRef, ChangeEvent } from 'react';
+import React, { useState, useMemo, useRef, useEffect, ChangeEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Search, Bell, Plus, Users, ClipboardCheck, Clock, PieChart,
@@ -11,139 +11,20 @@ import {
     ArrowRight, ArrowLeft, Check, User, Phone, MapPin, Stethoscope, Shield,
     FileCheck, Award
 } from 'lucide-react';
-import { createAdmission, CreateAdmissionPayload, AdmissionPatient } from '../../lib/api/admissionsApi';
+import { 
+    createAdmission, 
+    CreateAdmissionPayload, 
+    AdmissionPatient, 
+    getAttendingDoctors, 
+    AttendingDoctorOption,
+    getAdmissionsList
+} from '../../lib/api/admissionsApi';
 
 /* =========================================
-   INITIAL ADMISSION SEED DATA MATCHING IMAGE
+   INITIAL ADMISSION SEED DATA
    ========================================= */
 
-const INITIAL_ADMISSIONS: AdmissionPatient[] = [
-    {
-        id: 'PT-2026-0814',
-        fullName: 'Eleanor Rigby',
-        dob: '1972-03-15',
-        age: 54,
-        gender: 'Female',
-        contactNumber: '+1 (555) 345-6789',
-        emergencyContactName: 'John Rigby',
-        emergencyRelationship: 'Spouse',
-        emergencyContactPhone: '+1 (555) 987-6543',
-        chiefComplaint: 'Severe Acute Chest Pain',
-        triageLevel: 'ESI Level 2 (Emergent)',
-        admittingDiagnosis: 'Coronary Artery Syndrome',
-        attendingDoctor: 'Dr. Marcus Vance',
-        doctorSpecialty: 'Cardiology',
-        ward: 'ICU',
-        bedNo: 'Bed #ICU-04',
-        admissionStatus: 'Admitted',
-        admissionDate: '28 Aug 2026',
-        admissionTime: '09:15 AM',
-        expectedDischargeDate: '02 Sep 2026',
-        dischargeDetail: 'Est. 5 days',
-        insuranceProvider: 'BlueCross Health',
-        clearanceStatus: 'Verified'
-    },
-    {
-        id: 'PT-2026-0922',
-        fullName: 'Liam Gallagher',
-        dob: '1985-07-22',
-        age: 41,
-        gender: 'Male',
-        contactNumber: '+1 (555) 234-5678',
-        emergencyContactName: 'Noel Gallagher',
-        emergencyRelationship: 'Brother',
-        emergencyContactPhone: '+1 (555) 876-5432',
-        chiefComplaint: 'Abdominal Trauma & Fever',
-        triageLevel: 'ESI Level 3 (Urgent)',
-        admittingDiagnosis: 'Acute Appendicitis Observation',
-        attendingDoctor: 'Dr. Priya Shah',
-        doctorSpecialty: 'ICU Lead',
-        ward: 'Emergency',
-        bedNo: 'Bay #ER-08',
-        admissionStatus: 'Pending',
-        admissionDate: '28 Aug 2026',
-        admissionTime: '11:40 AM',
-        expectedDischargeDate: 'TBD (Triage)',
-        dischargeDetail: 'Bed prep ongoing',
-        insuranceProvider: 'Medicare',
-        clearanceStatus: 'Pending'
-    },
-    {
-        id: 'PT-2026-0731',
-        fullName: 'Chloe Zhao',
-        dob: '1997-11-04',
-        age: 29,
-        gender: 'Female',
-        contactNumber: '+1 (555) 876-1234',
-        emergencyContactName: 'David Zhao',
-        emergencyRelationship: 'Father',
-        emergencyContactPhone: '+1 (555) 432-1098',
-        chiefComplaint: 'Persistent High Fever & Dehydration',
-        triageLevel: 'ESI Level 3 (Urgent)',
-        admittingDiagnosis: 'Severe Pneumonia',
-        attendingDoctor: 'Dr. Rahul Sharma',
-        doctorSpecialty: 'Internal Med',
-        ward: 'General',
-        bedNo: 'Ward-Bed #GW-212',
-        admissionStatus: 'Admitted',
-        admissionDate: '27 Aug 2026',
-        admissionTime: '04:20 PM',
-        expectedDischargeDate: '31 Aug 2026',
-        dischargeDetail: 'Est. 3 days',
-        insuranceProvider: 'Aetna Select',
-        clearanceStatus: 'Verified'
-    },
-    {
-        id: 'PT-2026-0510',
-        fullName: 'Amara Okafor',
-        dob: '1991-02-18',
-        age: 35,
-        gender: 'Female',
-        contactNumber: '+1 (555) 654-3210',
-        emergencyContactName: 'Chidi Okafor',
-        emergencyRelationship: 'Spouse',
-        emergencyContactPhone: '+1 (555) 321-0987',
-        chiefComplaint: 'Routine Post-Partum Care',
-        triageLevel: 'ESI Level 4 (Less Urgent)',
-        admittingDiagnosis: 'Post-Delivery Recovery',
-        attendingDoctor: 'Dr. Priya Shah',
-        doctorSpecialty: 'Obstetrics',
-        ward: 'Maternity',
-        bedNo: 'Suite #MAT-105',
-        admissionStatus: 'Discharged',
-        admissionDate: '24 Aug 2026',
-        admissionTime: '08:00 AM',
-        expectedDischargeDate: 'Today (Discharged)',
-        dischargeDetail: 'Summary logged',
-        insuranceProvider: 'Cigna Health',
-        clearanceStatus: 'Verified'
-    },
-    {
-        id: 'PT-2026-0551',
-        fullName: 'Julian Sterling',
-        dob: '1958-09-30',
-        age: 68,
-        gender: 'Male',
-        contactNumber: '+1 (555) 987-0123',
-        emergencyContactName: 'Claire Sterling',
-        emergencyRelationship: 'Daughter',
-        emergencyContactPhone: '+1 (555) 012-3456',
-        chiefComplaint: 'Ischemic Stroke Assessment',
-        triageLevel: 'ESI Level 1 (Resuscitation)',
-        admittingDiagnosis: 'Acute Cerebrovascular Event',
-        attendingDoctor: 'Dr. Ananya Desai',
-        doctorSpecialty: 'Neurology',
-        ward: 'ICU',
-        bedNo: 'Bed #ICU-08',
-        admissionStatus: 'Transferred',
-        admissionDate: '25 Aug 2026',
-        admissionTime: '02:10 PM',
-        expectedDischargeDate: '05 Sep 2026',
-        dischargeDetail: 'Post-Op Monitor',
-        insuranceProvider: 'Medicare Prime',
-        clearanceStatus: 'Verified'
-    }
-];
+const INITIAL_ADMISSIONS: AdmissionPatient[] = [];
 
 /* =========================================
    MULTI-STEP ADMISSION MODAL COMPONENT
@@ -162,6 +43,38 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
     const [isSuccess, setIsSuccess] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [createdResult, setCreatedResult] = useState<AdmissionPatient | null>(null);
+
+    // Database doctors state
+    const [doctors, setDoctors] = useState<AttendingDoctorOption[]>([]);
+    const [isLoadingDoctors, setIsLoadingDoctors] = useState(false);
+    const [doctorSearch, setDoctorSearch] = useState('');
+
+    useEffect(() => {
+        if (isOpen) {
+            setIsLoadingDoctors(true);
+            getAttendingDoctors()
+                .then(list => {
+                    setDoctors(list);
+                })
+                .catch(err => {
+                    console.error("Failed to load doctors:", err);
+                    setDoctors([]);
+                })
+                .finally(() => {
+                    setIsLoadingDoctors(false);
+                });
+        }
+    }, [isOpen]);
+
+    const filteredDoctors = useMemo(() => {
+        if (!doctorSearch.trim()) return doctors;
+        const q = doctorSearch.toLowerCase().trim();
+        return doctors.filter(doc =>
+            doc.name.toLowerCase().includes(q) ||
+            doc.specialty.toLowerCase().includes(q) ||
+            (doc.department && doc.department.toLowerCase().includes(q))
+        );
+    }, [doctors, doctorSearch]);
 
     // Admission Form State starts blank with no pre-filled mock defaults
     const [formData, setFormData] = useState({
@@ -187,6 +100,7 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
         admittingDiagnosis: '',
 
         // Doctor & Dept
+        attendingDoctorId: null as number | null,
         attendingDoctor: '',
         doctorSpecialty: '',
 
@@ -249,6 +163,7 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
             triageLevel: formData.triageLevel,
             admittingDiagnosis: formData.admittingDiagnosis || formData.chiefComplaint,
 
+            attendingDoctorId: formData.attendingDoctorId,
             attendingDoctor: formData.attendingDoctor,
             doctorSpecialty: formData.doctorSpecialty,
 
@@ -287,6 +202,7 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
         setIsSubmitting(false);
         setErrorMessage(null);
         setCreatedResult(null);
+        setDoctorSearch('');
         setFormData({
             fullName: '',
             dob: '',
@@ -306,6 +222,7 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
             triageLevel: 'ESI Level 2 (Emergent)',
             admittingDiagnosis: '',
 
+            attendingDoctorId: null,
             attendingDoctor: '',
             doctorSpecialty: '',
 
@@ -718,43 +635,103 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
                                                     </div>
                                                 </div>
 
-                                                {/* Attending Physician Selection */}
+                                                {/* Attending Physician Selection from Database */}
                                                 <div className="pt-2 border-t border-slate-200">
-                                                    <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-                                                        Assigned Attending Doctor <span className="text-rose-500">*</span>
-                                                    </label>
-                                                    <div className="grid grid-cols-2 gap-2">
-                                                        {[
-                                                            { name: 'Dr. Marcus Vance', dept: 'Cardiology' },
-                                                            { name: 'Dr. Priya Shah', dept: 'ICU Lead' },
-                                                            { name: 'Dr. Rahul Sharma', dept: 'Internal Med' },
-                                                            { name: 'Dr. Ananya Desai', dept: 'Neurology' }
-                                                        ].map((doc) => {
-                                                            const isSelected = formData.attendingDoctor === doc.name;
-                                                            return (
-                                                                <button
-                                                                    key={doc.name}
-                                                                    type="button"
-                                                                    onClick={() => setFormData({ ...formData, attendingDoctor: doc.name, doctorSpecialty: doc.dept })}
-                                                                    className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
-                                                                        isSelected
-                                                                            ? 'border-teal-600 bg-teal-50/50 shadow-xs ring-1 ring-teal-600/30'
-                                                                            : 'border-slate-200 bg-white hover:border-slate-300'
-                                                                    }`}
-                                                                >
-                                                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
-                                                                        isSelected ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600'
-                                                                    }`}>
-                                                                        {doc.name.slice(4, 6)}
-                                                                    </div>
-                                                                    <div>
-                                                                        <span className="text-xs font-bold text-slate-900 block leading-tight">{doc.name}</span>
-                                                                        <span className="text-[10px] text-slate-500">{doc.dept}</span>
-                                                                    </div>
-                                                                </button>
-                                                            );
-                                                        })}
+                                                    <div className="flex items-center justify-between mb-1.5">
+                                                        <label className="block text-xs font-semibold text-slate-800">
+                                                            Assigned Attending Doctor <span className="text-rose-500">*</span>
+                                                        </label>
+                                                        {doctors.length > 0 && (
+                                                            <span className="text-[10px] text-slate-500 font-medium">
+                                                                {filteredDoctors.length} of {doctors.length} available
+                                                            </span>
+                                                        )}
                                                     </div>
+
+                                                    {/* Doctor Search Bar */}
+                                                    <div className="relative mb-2">
+                                                        <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                                                        <input
+                                                            type="text"
+                                                            value={doctorSearch}
+                                                            onChange={(e) => setDoctorSearch(e.target.value)}
+                                                            placeholder="Search doctor by name, specialty, or department..."
+                                                            className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-all"
+                                                        />
+                                                        {doctorSearch && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setDoctorSearch('')}
+                                                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs px-1"
+                                                                title="Clear search"
+                                                            >
+                                                                ✕
+                                                            </button>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Doctors Grid / Empty States */}
+                                                    {isLoadingDoctors ? (
+                                                        <div className="p-6 border border-slate-200 rounded-xl bg-slate-50/70 text-center">
+                                                            <RefreshCw size={16} className="animate-spin mx-auto text-teal-600 mb-1.5" />
+                                                            <p className="text-xs text-slate-500">Loading doctors from database...</p>
+                                                        </div>
+                                                    ) : doctors.length === 0 ? (
+                                                        <div className="p-4 rounded-xl border border-dashed border-amber-300 bg-amber-50/70 text-center">
+                                                            <AlertCircle size={18} className="mx-auto text-amber-600 mb-1" />
+                                                            <p className="text-xs font-semibold text-amber-900">No doctors found in database</p>
+                                                            <p className="text-[11px] text-amber-700 mt-0.5">
+                                                                Please add a doctor in <span className="font-semibold">Staff Directory &gt; Add Staff Member</span> with role <span className="font-semibold">Doctor</span> first.
+                                                            </p>
+                                                        </div>
+                                                    ) : filteredDoctors.length === 0 ? (
+                                                        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-center">
+                                                            <p className="text-xs text-slate-500">No doctor found matching "{doctorSearch}"</p>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setDoctorSearch('')}
+                                                                className="mt-1 text-[11px] text-teal-700 hover:underline font-semibold"
+                                                            >
+                                                                Clear search
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
+                                                            {filteredDoctors.map((doc) => {
+                                                                const isSelected = formData.attendingDoctor === doc.name || (formData.attendingDoctorId && formData.attendingDoctorId === doc.id);
+                                                                const cleanedName = doc.name.replace(/^Dr\.\s*/i, '').trim();
+                                                                const initials = cleanedName.length >= 2 ? cleanedName.slice(0, 2).toUpperCase() : 'DR';
+
+                                                                return (
+                                                                    <button
+                                                                        key={`${doc.id}-${doc.name}`}
+                                                                        type="button"
+                                                                        onClick={() => setFormData({
+                                                                            ...formData,
+                                                                            attendingDoctor: doc.name,
+                                                                            attendingDoctorId: typeof doc.id === 'number' ? doc.id : null,
+                                                                            doctorSpecialty: doc.specialty || doc.department || 'General'
+                                                                        })}
+                                                                        className={`p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${
+                                                                            isSelected
+                                                                                ? 'border-teal-600 bg-teal-50/50 shadow-xs ring-1 ring-teal-600/30'
+                                                                                : 'border-slate-200 bg-white hover:border-slate-300'
+                                                                        }`}
+                                                                    >
+                                                                        <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center font-bold text-xs ${
+                                                                            isSelected ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600'
+                                                                        }`}>
+                                                                            {initials}
+                                                                        </div>
+                                                                        <div className="min-w-0 flex-1">
+                                                                            <span className="text-xs font-bold text-slate-900 block leading-tight truncate">{doc.name}</span>
+                                                                            <span className="text-[10px] text-slate-500 block truncate">{doc.specialty}</span>
+                                                                        </div>
+                                                                    </button>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                         )}
@@ -1014,7 +991,9 @@ export function AddAdmissionModal({ isOpen, onClose, onAdmissionAdded }: AddAdmi
 
 export default function AdmissionsPage() {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [admissionsList, setAdmissionsList] = useState<AdmissionPatient[]>(INITIAL_ADMISSIONS);
+    const [admissionsList, setAdmissionsList] = useState<AdmissionPatient[]>([]);
+    const [isLoadingAdmissions, setIsLoadingAdmissions] = useState<boolean>(true);
+    const [pageDoctors, setPageDoctors] = useState<AttendingDoctorOption[]>([]);
 
     // Filter States
     const [searchQuery, setSearchQuery] = useState('');
@@ -1024,13 +1003,37 @@ export default function AdmissionsPage() {
     const [activePage, setActivePage] = useState(1);
     const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+    const loadData = async () => {
+        setIsLoadingAdmissions(true);
+        try {
+            const [admissionsData, docs] = await Promise.all([
+                getAdmissionsList({ size: 100 }),
+                getAttendingDoctors()
+            ]);
+            if (admissionsData && Array.isArray(admissionsData.admissions)) {
+                setAdmissionsList(admissionsData.admissions);
+            }
+            if (docs) {
+                setPageDoctors(docs);
+            }
+        } catch (err) {
+            console.error("Failed to load admissions data:", err);
+        } finally {
+            setIsLoadingAdmissions(false);
+        }
+    };
+
+    useEffect(() => {
+        loadData();
+    }, [isAddModalOpen]);
+
     const showToast = (msg: string) => {
         setToastMessage(msg);
         setTimeout(() => setToastMessage(null), 3500);
     };
 
     const handleAdmissionAdded = (newAdmission: AdmissionPatient) => {
-        setAdmissionsList(prev => [newAdmission, ...prev]);
+        setAdmissionsList(prev => [newAdmission, ...prev.filter(p => p.id !== newAdmission.id)]);
         showToast(`Patient "${newAdmission.fullName}" admitted successfully!`);
     };
 
@@ -1078,7 +1081,10 @@ export default function AdmissionsPage() {
         showToast('Admissions directory exported successfully');
     };
 
-    const totalAdmittedCount = admissionsList.filter(a => a.admissionStatus === 'Admitted').length + 124;
+    const admittedCount = admissionsList.filter(a => a.admissionStatus === 'Admitted').length;
+    const pendingCount = admissionsList.filter(a => a.admissionStatus === 'Pending').length;
+    const icuCount = admissionsList.filter(a => (a.ward || '').toLowerCase().includes('icu')).length;
+    const dischargedCount = admissionsList.filter(a => a.admissionStatus === 'Discharged').length;
 
     return (
         <div className="p-4 lg:p-8 space-y-6">
@@ -1126,29 +1132,29 @@ export default function AdmissionsPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <StatCard
                             title="TOTAL ADMITTED"
-                            value={totalAdmittedCount.toString()}
-                            trend="+8 admitted today"
+                            value={admittedCount.toString()}
+                            trend={`${admittedCount} in database`}
                             trendStatus="good"
                             icon={<Bed size={18} className="text-teal-700" />}
                         />
                         <StatCard
                             title="PENDING BED PREP"
-                            value="14"
-                            trend="Awaiting ward clearance"
-                            trendStatus="warning"
+                            value={pendingCount.toString()}
+                            trend={pendingCount > 0 ? `${pendingCount} awaiting clearance` : "All cleared"}
+                            trendStatus={pendingCount > 0 ? "warning" : "good"}
                             icon={<Clock size={18} className="text-amber-600" />}
                         />
                         <StatCard
                             title="ICU OCCUPANCY"
-                            value="88%"
-                            trend="14 / 16 beds occupied"
-                            trendStatus="warning"
+                            value={icuCount.toString()}
+                            trend={icuCount > 0 ? `${icuCount} in ICU ward` : "No ICU patients"}
+                            trendStatus={icuCount > 0 ? "warning" : "good"}
                             icon={<HeartPulse size={18} className="text-rose-600" />}
                         />
                         <StatCard
                             title="DISCHARGED TODAY"
-                            value="12"
-                            trend="4 pending final summary"
+                            value={dischargedCount.toString()}
+                            trend={`${dischargedCount} discharged`}
                             trendStatus="good"
                             icon={<CheckCircle2 size={18} className="text-teal-700" />}
                         />
@@ -1208,10 +1214,9 @@ export default function AdmissionsPage() {
                                     className="appearance-none bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 pr-8 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer focus:outline-none"
                                 >
                                     <option value="Attending Doctor">Attending Doctor</option>
-                                    <option value="Dr. Marcus Vance">Dr. Marcus Vance</option>
-                                    <option value="Dr. Priya Shah">Dr. Priya Shah</option>
-                                    <option value="Dr. Rahul Sharma">Dr. Rahul Sharma</option>
-                                    <option value="Dr. Ananya Desai">Dr. Ananya Desai</option>
+                                    {pageDoctors.map((doc) => (
+                                        <option key={`${doc.id}-${doc.name}`} value={doc.name}>{doc.name}</option>
+                                    ))}
                                 </select>
                                 <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                             </div>
@@ -1248,7 +1253,14 @@ export default function AdmissionsPage() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 text-xs">
-                                {filteredAdmissions.length > 0 ? (
+                                {isLoadingAdmissions ? (
+                                    <tr>
+                                        <td colSpan={7} className="p-12 text-center text-slate-500 text-xs">
+                                            <RefreshCw size={18} className="animate-spin mx-auto text-teal-600 mb-2" />
+                                            <span>Loading patient admissions from database...</span>
+                                        </td>
+                                    </tr>
+                                ) : filteredAdmissions.length > 0 ? (
                                     filteredAdmissions.map((patient, idx) => (
                                         <AdmissionTableRow
                                             key={patient.id + '-' + idx}
@@ -1257,8 +1269,10 @@ export default function AdmissionsPage() {
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan={7} className="p-8 text-center text-slate-400 text-xs">
-                                            No patient admissions match the selected filters.
+                                        <td colSpan={7} className="p-12 text-center text-slate-400 text-xs">
+                                            <Bed size={28} className="mx-auto text-slate-300 mb-2" />
+                                            <p className="font-semibold text-slate-700 text-sm">No patient admissions found</p>
+                                            <p className="text-[11px] text-slate-400 mt-1">Click "+ New Admission" to admit a patient into the hospital.</p>
                                         </td>
                                     </tr>
                                 )}
@@ -1267,7 +1281,11 @@ export default function AdmissionsPage() {
 
                         {/* Pagination Footer */}
                         <div className="p-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-                            <div>Showing 1-{filteredAdmissions.length} of {filteredAdmissions.length + 120} admissions</div>
+                            <div>
+                                {filteredAdmissions.length > 0 
+                                    ? `Showing 1-${filteredAdmissions.length} of ${filteredAdmissions.length} admissions`
+                                    : 'Showing 0 admissions'}
+                            </div>
                             <div className="flex items-center gap-1">
                                 <button
                                     onClick={() => setActivePage(p => Math.max(1, p - 1))}
@@ -1275,7 +1293,7 @@ export default function AdmissionsPage() {
                                 >
                                     &lt; Previous
                                 </button>
-                                {[1, 2, 3].map(page => (
+                                {[1].map(page => (
                                     <button
                                         key={page}
                                         onClick={() => setActivePage(page)}
@@ -1286,7 +1304,6 @@ export default function AdmissionsPage() {
                                         {page}
                                     </button>
                                 ))}
-                                <span className="px-1 text-slate-400">...</span>
                                 <button
                                     onClick={() => setActivePage(p => p + 1)}
                                     className="px-2.5 py-1 hover:bg-slate-100 rounded text-xs font-medium cursor-pointer"

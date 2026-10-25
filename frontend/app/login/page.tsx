@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import LoginPage from "../../pages/loginpage/LoginPage";
+
+export const metadata: Metadata = {
+  title: "Secure Staff & Patient Login",
+  description:
+    "Secure single sign-on, badge credential authentication, and patient access for MediCore Hospital Platform.",
+};
 
 export default function Page() {
   return (

@@ -14,10 +14,14 @@
 
 html {
   scroll-behavior: smooth;
+  max-width: 100vw;
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
+  max-width: 100vw;
+  overflow-x: clip;
   background: #ffffff;
   color: #111827;
   font-family: var(--font-ui), sans-serif;
@@ -41,4 +45,11 @@ button {
 ::selection {
   background: rgba(13, 148, 136, 0.18);
   color: #111827;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
 }
