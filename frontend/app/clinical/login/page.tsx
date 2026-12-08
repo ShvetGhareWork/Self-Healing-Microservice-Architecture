@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BrowserQRCodeReader, IScannerControls } from "@zxing/browser";
 import { badgeLogin } from "@/lib/api/clinicalAuth";
-import { storeAuthSession } from "@/lib/auth";
+import { storeAuthSession, extractRoles, getRedirectPathForRoles } from "@/lib/auth";
 import { 
   QrCode, 
   KeyRound, 
@@ -143,20 +143,22 @@ function ClinicalLoginContent() {
         throw new Error("No authorization token received from server.");
       }
 
+      const resolvedRoles = extractRoles(token);
       storeAuthSession(token, userId, {
         fullName: res.fullName || res.username || sId,
         username: res.username || sId,
         email: res.email || "",
         staffId: res.staffId || sId,
-        roles: res.roles || ["DOCTOR"],
-        initials: (res.fullName || "DR").substring(0, 2).toUpperCase(),
+        roles: res.roles || resolvedRoles,
+        initials: (res.fullName || "ST").substring(0, 2).toUpperCase(),
       });
 
-      setSuccessMessage("Authentication verified. Loading Clinical Dashboard...");
+      const targetPath = getRedirectPathForRoles(resolvedRoles.length > 0 ? resolvedRoles : (res.roles || []));
+      setSuccessMessage("Authentication verified. Loading Workstation...");
       stopScanner();
 
       setTimeout(() => {
-        window.location.href = "/clinical/dashboard";
+        window.location.href = targetPath;
       }, 300);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Badge authentication failed";

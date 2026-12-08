@@ -127,15 +127,10 @@ export function getRedirectPathForRoles(roles: string[]): string {
   if (normalized.some((r) => r === "ADMIN" || r === "ADMINISTRATIVE")) {
     return "/dashboard";
   }
-  if (
-    normalized.some(
-      (r) =>
-        r === "DOCTOR" ||
-        r === "NURSE" ||
-        r === "PATHOLOGIST" ||
-        r === "LAB_TECHNICIAN"
-    )
-  ) {
+  if (normalized.some((r) => r === "PATHOLOGIST" || r === "LAB_TECHNICIAN")) {
+    return "/lab";
+  }
+  if (normalized.some((r) => r === "DOCTOR" || r === "NURSE")) {
     return "/terminal";
   }
   if (normalized.some((r) => r === "PATIENT")) {

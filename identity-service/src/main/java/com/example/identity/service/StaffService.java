@@ -410,24 +410,6 @@ public class StaffService {
 
         outboxEventRepository.save(new OutboxEvent("staff.created", staffId, payload));
 
-        // Direct async attempt for instant email delivery if email is present
-        if (!email.isBlank()) {
-            CompletableFuture.runAsync(() -> {
-                try {
-                    emailService.sendWelcomeCredentials(
-                            email,
-                            fullName,
-                            staffId,
-                            newBadgeToken,
-                            roleName
-                    );
-                    log.info("Direct email dispatched for resendCredentials to {}", email);
-                } catch (Exception e) {
-                    log.warn("Direct email delivery failed on resendCredentials ({}), outbox relay will handle: {}", email, e.getMessage());
-                }
-            });
-        }
-
         return mapToStaffResponse(targetStaff, savedUser);
     }
 

@@ -185,6 +185,9 @@ export async function getPatientEncounters(
   return response.json();
 }
 
+
+
+
 export async function createEncounter(
   patientId: number | string,
   payload: CreateEncounterPayload = {}
@@ -217,6 +220,9 @@ export async function createEncounter(
   return response.json();
 }
 
+
+
+
 export async function getEncounter(encounterId: string): Promise<EncounterDto> {
   const url = `${API_BASE_URL}/clinical/v1/encounters/${encounterId}`;
 
@@ -236,6 +242,9 @@ export async function getEncounter(encounterId: string): Promise<EncounterDto> {
 
   return response.json();
 }
+
+
+
 
 export async function getEncounterTimeline(
   encounterId: string,
@@ -262,6 +271,9 @@ export async function getEncounterTimeline(
   return response.json();
 }
 
+
+
+
 export async function createClinicalEntry(
   encounterId: string,
   payload: CreateClinicalEntryPayload
@@ -285,6 +297,9 @@ export async function createClinicalEntry(
 
   return response.json();
 }
+
+
+
 
 export async function createCorrection(
   rootEntryId: string,
@@ -310,6 +325,9 @@ export async function createCorrection(
   return response.json();
 }
 
+
+
+
 export async function getEncounterFlags(encounterId: string): Promise<ClinicalEntryDto[]> {
   const url = `${API_BASE_URL}/clinical/v1/encounters/${encounterId}/flags`;
 
@@ -329,6 +347,9 @@ export async function getEncounterFlags(encounterId: string): Promise<ClinicalEn
 
   return response.json();
 }
+
+
+
 
 export async function respondToFlag(
   encounterId: string,
@@ -355,6 +376,9 @@ export async function respondToFlag(
   return response.json();
 }
 
+
+
+
 export async function getFlagResponses(
   encounterId: string,
   flagEntryId: string
@@ -377,6 +401,9 @@ export async function getFlagResponses(
 
   return response.json();
 }
+
+
+
 
 export async function executeConsultationWorkflow(
   encounterId: string,
@@ -412,6 +439,9 @@ export async function executeConsultationWorkflow(
 
   return response.json();
 }
+
+
+
 
 export interface VitalsMeasurementPayload {
   measurementType: string;
@@ -512,6 +542,9 @@ export async function executeNursingWorkflow(
   return response.json();
 }
 
+
+
+
 export interface MedicineSearchResult {
   medicineId: number;
   name: string;
@@ -560,6 +593,9 @@ export async function searchMedicines(
   return response.json();
 }
 
+
+
+
 export async function getMedicineById(medicineId: number): Promise<MedicineDetail> {
   const url = `${API_BASE_URL}/clinical/v1/medicines/${medicineId}`;
   const response = await fetch(url, {
@@ -578,6 +614,144 @@ export async function getMedicineById(medicineId: number): Promise<MedicineDetai
 
   return response.json();
 }
+
+export type DiagnosticOrderStatus =
+  | "ORDERED"
+  | "COLLECTED"
+  | "REJECTED"
+  | "RESULT_PENDING_REVIEW"
+  | "VERIFIED";
+
+export interface DiagnosticWorklistItemDto {
+  orderEntryId: string;
+  encounterId: string;
+  patientId: number | null;
+  orderType: string;
+  orderKind: "LAB" | "IMAGING" | "PROCEDURE";
+  requestedItem: string;
+  catalogCode?: string | null;
+  priority: "ROUTINE" | "URGENT" | "STAT" | string;
+  indication?: string | null;
+  status: DiagnosticOrderStatus;
+  orderedAt: string;
+  orderedBy: AuthorDto;
+  specimenEntry?: ClinicalEntryDto | null;
+  resultEntry?: ClinicalEntryDto | null;
+  pathologyReportEntry?: ClinicalEntryDto | null;
+  orderDetails?: Record<string, unknown> | null;
+  documentId?: string | null;
+  documentFileName?: string | null;
+}
+
+export interface DiagnosticPdfUploadResponse {
+  documentId: string;
+  orderEntryId: string;
+  fileName: string;
+  fileSize: number;
+  extractionSource: string;
+  clinicalSummary: string;
+  impression: string;
+  analytes: Array<{
+    parameter: string;
+    value: string;
+    unit: string;
+    referenceRange: string;
+    flag: "NORMAL" | "LOW" | "HIGH" | "CRITICAL";
+  }>;
+}
+
+export async function uploadDiagnosticPdf(
+  orderEntryId: string,
+  file: File
+): Promise<DiagnosticPdfUploadResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const headers: Record<string, string> = {};
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem("token");
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/clinical/v1/diagnostics/orders/${orderEntryId}/document`,
+    {
+      method: "POST",
+      headers,
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    let msg = `Failed to upload diagnostic PDF (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+export async function fetchDiagnosticPdfBlobUrl(documentId: string): Promise<string> {
+  const headers: Record<string, string> = {};
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem("token");
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/clinical/v1/diagnostics/documents/${documentId}`,
+    {
+      method: "GET",
+      headers,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to load PDF document (${response.status})`);
+  }
+
+  const blob = await response.blob();
+  return URL.createObjectURL(blob);
+}
+
+export async function getDiagnosticWorklist(filters?: {
+  orderKind?: string;
+  status?: string;
+  priority?: string;
+}): Promise<DiagnosticWorklistItemDto[]> {
+  const params = new URLSearchParams();
+  if (filters?.orderKind) params.set("orderKind", filters.orderKind);
+  if (filters?.status) params.set("status", filters.status);
+  if (filters?.priority) params.set("priority", filters.priority);
+  const qs = params.toString();
+  const url = `${API_BASE_URL}/clinical/v1/diagnostics/worklist${qs ? `?${qs}` : ""}`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: getAuthHeaders(),
+  });
+
+  if (!response.ok) {
+    let msg = `Failed to load diagnostics worklist (${response.status})`;
+    try {
+      const data = await response.json();
+      msg = data.message || data.error || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  return response.json();
+}
+
+
+
 
 
 

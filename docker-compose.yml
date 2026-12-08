@@ -237,6 +237,7 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-shvetpass}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-asdfhads9f67as98dfyaisudhfa98s67dfy89aishudfuays89dfyasi8df7asdf87987g98a7sg986a89sdf7y}
       - PATIENT_SERVICE_URL=http://patient-service:8082
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
     networks:
       - hospital-network
     depends_on:

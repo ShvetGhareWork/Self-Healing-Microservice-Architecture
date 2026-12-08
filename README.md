@@ -103,20 +103,7 @@ This distinction — **state-in-flight = human gate** — is the project's core 
 
 ---
 
-## Tech Stack
-
-### Frontend Client (MediCore HMS)
-- Next.js 16.3 (Turbopack, App Router)
-- React 19 & TypeScript
-- Tailwind CSS v4 & Lucide Icons
-- Framer Motion (animated multi-step slide-over drawers, modal transitions, and dynamic directory updates)
-- Responsive Dual-Portal Architecture:
-  - **Administrative Console (`/dashboard`, `/admin/login`)**: Clinician identity management, staff credentials, role-based clearance, and hospital operations.
-  - **Clinical Bedside Terminal (`/clinical/dashboard`, `/clinical/login`, `/terminal/workspace/[patientId]`)**: Real-time inpatient census, bedside charting, vital monitoring, doctor-nurse flag communication, SOAP progress notes, and order management.
-
----
-
-## Recent Updates & Architectural Improvements
+## Recent Updates & Architectural Deliverables
 
 ### 1. Unified Design System & Visual Alignment
 - **Cohesive Theme Tokens**: Aligned the Clinical Terminal with the Administrative Console using deep slate-black navigation (`#0a0f1c`), active teal navigation pills, clean `bg-slate-50` body backdrops, and crisp `border-slate-200/90 shadow-2xs` cards.
@@ -142,39 +129,75 @@ This distinction — **state-in-flight = human gate** — is the project's core 
 - **Secure System ID Routing**: Replaced exposed internal database primary keys (`/1`) with structured patient identifiers (`PT-2026-0001`), supporting seamless resolution across both Admissions and Clinical microservices.
 - **Dynamic Database Clinician Directory**: Admissions and clinical patient forms now dynamically retrieve verified active medical staff from PostgreSQL with live search filtering, eliminating static dummy placeholders.
 
-### Backend
+### 5. ML Anomaly Detection Engine & Telemetry Watcher (AIOps Control Loop)
+- **Decoupled ML Anomaly Detector Service (`ml-anomaly-detector`)**:
+  - Independent Python 3.11+ / FastAPI microservice running on port `8000`, strictly decoupled from Spring Boot domain services and Kubernetes logic.
+  - Exposes `/health`, `/metadata`, `/predict`, `/recalibrate`, and `/metrics` (Prometheus metric exposition) with Pydantic runtime schema validation.
+  - Trained **scikit-learn Isolation Forest** (`contamination=0.05`, threshold `0.620`) benchmarked against a rolling z-score baseline.
+- **Synthetic Telemetry Generator & Feature Engineering**:
+  - Generator (`src/data/generator.py`) modeling normal diurnal/seasonal cycles and 10 realistic anomaly scenarios (CPU spike, memory pressure, latency degradation, error burst, request rate anomaly, Kafka lag, combined failure, gradual degradation, transient spike, recovery) across distinct service profiles.
+  - Robust preprocessing pipeline (`clean_telemetry_data`, rolling window statistics, lag features).
+- **Application-Aware Telemetry Watcher & Decision Engine (`telemetry_watcher.py`)**:
+  - Reconciler loop continuously polling Prometheus Actuator metrics (JVM CPU, memory, HTTP request count, latency via `http_server_requests_seconds_sum/count`, Hikari active DB connections, 5xx error rate).
+  - Categorizes services into `STATELESS_AUTO_HEAL` (e.g. `api-gateway`, `identity-service`, `doctor-service`, `department-service`, `admin-analytics-service`) vs `STATEFUL_TRANSACTIONAL` (e.g. `patient-service`, `appointment-service`, `insurance-service`, `clinical-service`).
+  - **In-Flight Safety Gating**: Requires zero active database connections (`HikariCP`) and zero in-flight HTTP requests before executing automated recovery.
+  - **Flapping Prevention & Cooldowns**: Enforces a 3-cycle anomaly confirmation streak before acting and a 180-second post-recovery cooldown window per service.
+  - **Remediation Execution**: Executes automated Docker container restart for safe stateless services, escalating to human operators when transactional safety constraints are triggered.
+- **Observability & Dashboards**:
+  - Pre-configured Grafana AIOps dashboard (`docker/grafana/dashboards/aiops-ml-anomaly-detection.json`) with anomaly score gauges, detector decision timeline, per-service latency vs error rate correlations, and automated recovery audit events.
+  - Scraped by Prometheus (`ml-anomaly-detector:8000/metrics`) exposing `ml_detector_inference_seconds`, `ml_detector_anomalies_total`, `ml_detector_healthy_total`, and `ml_detector_score`.
+- **End-to-End Test Suite**:
+  - 100% test passing coverage across `test_generator.py`, `test_stage4_pipeline.py`, `test_stage5_api.py`, and `test_watcher_decision.py`.
+
+---
+
+## Tech Stack
+
+### Frontend Client (MediCore HMS)
+- Next.js 16.3 (Turbopack, App Router)
+- React 19 & TypeScript
+- Tailwind CSS v4 & Lucide Icons
+- Framer Motion (animated multi-step slide-over drawers, modal transitions, and dynamic directory updates)
+- Responsive Dual-Portal Architecture:
+  - **Administrative Console (`/dashboard`, `/admin/login`)**: Clinician identity management, staff credentials, role-based clearance, and hospital operations.
+  - **Clinical Bedside Terminal (`/clinical/dashboard`, `/clinical/login`, `/terminal/workspace/[patientId]`)**: Real-time inpatient census, bedside charting, vital monitoring, doctor-nurse flag communication, SOAP progress notes, and order management.
+
+### Machine Learning & AIOps Control Loop
+- Python 3.11+, FastAPI, Uvicorn, Pydantic
+- Scikit-learn (Isolation Forest), NumPy, Pandas, Joblib
+- Prometheus Client Python (`prometheus_client`)
+- Telemetry Watcher reconciler with transactional safety gating & Docker socket recovery
+
+### Backend Microservices
 - Java 21, Spring Boot 3.x
-- Spring Cloud Gateway, Eureka/Consul (service discovery)
-- Spring Data JPA, Flyway (migrations)
+- Spring Cloud Gateway, Eureka (service discovery)
+- Spring Data JPA, Flyway (database migrations)
 - Spring Data Redis / Redisson (caching, distributed locks)
 - Spring for Apache Kafka, Spring AMQP (RabbitMQ)
 - Resilience4j (circuit breakers, retries, bulkheads)
 - Spring Security (OAuth2/JWT, RBAC)
 
 ### Data
-- PostgreSQL (database-per-service)
+- PostgreSQL (database-per-service pattern)
 - Redis (cache + distributed locks)
-- Prometheus TSDB / InfluxDB (time-series metrics)
+- Prometheus TSDB (time-series telemetry storage)
 
 ### Observability
-- Prometheus + Grafana
+- Prometheus + Grafana (custom AIOps ML Anomaly Detection dashboard)
+- Micrometer (`/actuator/prometheus` endpoint exposition)
 - Loki / ELK Stack (logs)
 - Jaeger / OpenTelemetry (distributed tracing)
-- Micrometer (metrics facade)
 
-### Orchestration & Infra
-- Docker, Kubernetes, Helm
+### Orchestration & Infrastructure
+- Docker, Docker Compose, Kubernetes, Helm
 - Istio / Linkerd (service mesh, mTLS, traffic shifting)
-- Kubernetes Java Client (`io.kubernetes:client-java`) — used by the Watcher for pod delete/scale operations
+- Kubernetes Java Client (`io.kubernetes:client-java`) & Docker API client
 
-### Machine Learning
-- Isolation Forest / rolling z-score baseline / autoencoder for anomaly detection
-- Pluggable detector interface — swappable between rule-based, statistical, and ML-based strategies without touching the control loop
-
-### Testing & Chaos
+### Testing & Validation
+- Pytest (ML generator, pipeline, FastAPI, and Watcher decision tests)
 - Testcontainers (integration tests against real Postgres/Kafka/Redis)
 - Chaos Mesh / LitmusChaos (controlled fault injection)
-- JMeter / Gatling (load testing)
+- JMeter / Gatling & Node.js synthetic telemetry verification scripts
 
 ### CI/CD
 - GitHub Actions / Jenkins
@@ -184,33 +207,63 @@ This distinction — **state-in-flight = human gate** — is the project's core 
 ## Getting Started
 
 ### Prerequisites
-- Java 21+
+- Java 21+ & Maven / Gradle
 - Node.js 20+ & npm
+- Python 3.11+
 - Docker & Docker Compose
 - kubectl + a local Kubernetes cluster (minikube / kind / Docker Desktop)
-- Maven or Gradle
 
 ### Local Setup
 
-#### 1. Start Infrastructure & Microservices
+#### 1. Start Infrastructure, Microservices & ML Detector
 ```bash
 git clone https://github.com/<your-username>/<repo-name>.git
 cd <repo-name>
-docker-compose up -d        # spins up Postgres, Redis, Kafka, Prometheus, Grafana
-./mvnw spring-boot:run      # or per-service, see /services
+
+# Start databases, Kafka, Redis, Prometheus, Grafana, and ML Anomaly Detector
+docker-compose up -d
+
+# Run Spring Boot backend services
+./mvnw spring-boot:run      # or per-service under /services
 ```
 
-#### 2. Start Frontend Client (MediCore HMS)
+#### 2. Start the Telemetry Watcher & Decision Engine (Optional Standalone)
+The Telemetry Watcher can also be run locally against Prometheus:
+```bash
+cd ml-anomaly-detector
+python -m venv .venv
+source .venv/bin/activate   # On Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+# Start Telemetry Watcher
+python -m src.watcher.telemetry_watcher
+```
+
+#### 3. Start Frontend Client (MediCore HMS)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-#### 3. Access Portals
+#### 4. Run Automated Test Suites
+```bash
+# Test ML Anomaly Detector, API endpoints, and Watcher decision engine
+cd ml-anomaly-detector
+pytest tests/ -v
+
+# Verify Prometheus metrics ingestion
+cd ..
+node scripts/test_prometheus_metrics.mjs
+```
+
+#### 5. Access Portals & Dashboards
 - **Admin Management Console**: [http://localhost:3000/dashboard](http://localhost:3000/dashboard) (Login: [http://localhost:3000/admin/login](http://localhost:3000/admin/login))
 - **Clinical Bedside Terminal**: [http://localhost:3000/clinical/dashboard](http://localhost:3000/clinical/dashboard) (Login: [http://localhost:3000/clinical/login](http://localhost:3000/clinical/login))
 - **Patient Admissions**: [http://localhost:3000/admissions](http://localhost:3000/admissions)
+- **ML Anomaly Detector API & Docs**: [http://localhost:8000/docs](http://localhost:8000/docs) (Health: [http://localhost:8000/health](http://localhost:8000/health), Metrics: [http://localhost:8000/metrics](http://localhost:8000/metrics))
+- **Prometheus UI**: [http://localhost:9090](http://localhost:9090)
+- **Grafana AIOps Dashboard**: [http://localhost:3001](http://localhost:3001)
 
 ### Deploying to Kubernetes
 ```bash
@@ -238,13 +291,13 @@ The system is benchmarked against a traditional reactive-only baseline (Kubernet
 
 ## Roadmap
 
-- [ ] Core microservices with Actuator-based health checkpoints
-- [ ] Kafka/Redis telemetry pipeline into Prometheus
-- [ ] Anomaly detector (baseline: rolling z-score → later: Isolation Forest)
-- [ ] Decision Engine with auto-heal / alert-only classification
-- [ ] Recovery Executor via Kubernetes Java Client
+- [x] Core microservices with Actuator-based health checkpoints
+- [x] Kafka/Redis telemetry pipeline into Prometheus
+- [x] Anomaly detector (baseline: rolling z-score + calibrated Isolation Forest)
+- [x] Decision Engine with auto-heal / alert-only classification & in-flight safety gating
+- [x] Recovery Executor (Docker container restart & Kubernetes reconciliation primitives)
+- [x] Grafana dashboard for live demo (MediCore AIOps ML Anomaly Detection & Control Plane)
 - [ ] Chaos-engineering test suite and MTTD/MTTR benchmarking
-- [ ] Grafana dashboard for live demo
 - [ ] IEEE paper writeup
 
 ---

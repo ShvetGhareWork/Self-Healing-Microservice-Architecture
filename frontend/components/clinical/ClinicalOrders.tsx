@@ -20,6 +20,7 @@ import PatientWorkspaceTabBar from "./PatientWorkspaceTabBar";
 import PatientBannerStrip from "./PatientBannerStrip";
 import InactivityLogout from "./InactivityLogout";
 import NoActiveEncounterBanner from "./NoActiveEncounterBanner";
+import DiagnosticPdfModal from "./DiagnosticPdfModal";
 import ThemedSelect from "@/components/ui/ThemedSelect";
 import { ClinicalEntryContentRenderer } from "./ClinicalTextFormatter";
 import {
@@ -59,6 +60,16 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
   const [encounters, setEncounters] = useState<EncounterDto[]>([]);
   const [selectedEncounterId, setSelectedEncounterId] = useState<string | null>(null);
   const [ordersEntries, setOrdersEntries] = useState<ClinicalEntryDto[]>([]);
+  const [labLifecycleByOrder, setLabLifecycleByOrder] = useState<
+    Record<
+      string,
+      {
+        specimen?: ClinicalEntryDto;
+        result?: ClinicalEntryDto;
+        pathology?: ClinicalEntryDto;
+      }
+    >
+  >({});
 
   // Loading & Feedback
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -69,6 +80,7 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
   // Tab State: "PRESCRIPTION" | "DIAGNOSTIC"
   const [activeTab, setActiveTab] = useState<"PRESCRIPTION" | "DIAGNOSTIC">("PRESCRIPTION");
   const [orderHistoryFilter, setOrderHistoryFilter] = useState<string>("ALL");
+  const [viewerDoc, setViewerDoc] = useState<{ id: string; name?: string | null } | null>(null);
 
   // --- Prescription Form State ---
   const [rxItems, setRxItems] = useState<Array<{
@@ -160,6 +172,24 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
         ["PRESCRIPTION", "LAB_ORDER", "IMAGING_ORDER", "PROCEDURE_ORDER"].includes(e.type)
       );
       setOrdersEntries(orders);
+
+      const lifecycleMap: Record<
+        string,
+        { specimen?: ClinicalEntryDto; result?: ClinicalEntryDto; pathology?: ClinicalEntryDto }
+      > = {};
+      for (const item of items) {
+        if (!["SPECIMEN_COLLECTION", "LAB_RESULT", "PATHOLOGY_REPORT"].includes(item.type)) {
+          continue;
+        }
+        const content = item.content as Record<string, unknown> | undefined;
+        const linkedOrderId = content?.orderEntryId ? String(content.orderEntryId) : null;
+        if (!linkedOrderId) continue;
+        if (!lifecycleMap[linkedOrderId]) lifecycleMap[linkedOrderId] = {};
+        if (item.type === "SPECIMEN_COLLECTION") lifecycleMap[linkedOrderId].specimen = item;
+        if (item.type === "LAB_RESULT") lifecycleMap[linkedOrderId].result = item;
+        if (item.type === "PATHOLOGY_REPORT") lifecycleMap[linkedOrderId].pathology = item;
+      }
+      setLabLifecycleByOrder(lifecycleMap);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to load orders history";
       setErrorMessage(msg);
@@ -587,6 +617,7 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
                             value={item.route}
                             onChange={(val) => handleUpdateRxItem(idx, "route", val)}
                             disabled={!isDoctor || isSubmitting}
+                            className="w-full"
                             options={[
                               { value: "ORAL", label: "Oral" },
                               { value: "INTRAVENOUS", label: "Intravenous (IV)" },
@@ -807,6 +838,30 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
                     {filteredOrders.map((entry) => {
                       const authorStaff = entry.author?.staffId || "DOC-2026-0001";
                       const authorRole = entry.author?.role || "DOCTOR";
+                      const isDiagnostic = ["LAB_ORDER", "IMAGING_ORDER", "PROCEDURE_ORDER"].includes(entry.type);
+                      const lifecycle = isDiagnostic ? labLifecycleByOrder[entry.entryId] : undefined;
+                      const specimenStatus = (lifecycle?.specimen?.content as Record<string, unknown> | undefined)?.status;
+                      const labStatus = lifecycle?.pathology
+                        ? "VERIFIED"
+                        : lifecycle?.result
+                        ? "IN REVIEW"
+                        : specimenStatus === "REJECTED"
+                        ? "REJECTED"
+                        : lifecycle?.specimen
+                        ? "COLLECTED"
+                        : isDiagnostic
+                        ? "ORDERED"
+                        : null;
+                      const pathologyImpression = (
+                        lifecycle?.pathology?.content as Record<string, unknown> | undefined
+                      )?.impression as string | undefined;
+                      const resultContent = lifecycle?.result?.content as Record<string, unknown> | undefined;
+                      const aiSummary = resultContent?.clinicalSummary as string | undefined;
+                      const docId = resultContent?.documentId ? String(resultContent.documentId) : null;
+                      const docFileName = resultContent?.documentFileName
+                        ? String(resultContent.documentFileName)
+                        : null;
+                      const hasCritical = Boolean(resultContent?.hasCriticalValue);
 
                       return (
                         <tr key={entry.entryId} className="hover:bg-[#F9FAFB] align-top text-slate-800">
@@ -817,12 +872,60 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
                             {authorStaff} ({authorRole})
                           </td>
                           <td className="py-2.5 px-3">
-                            <strong className="font-bold text-slate-900 text-xs uppercase">
+                            <strong className="font-bold text-slate-900 text-xs uppercase block">
                               {entry.type.replace(/_/g, " ")}
                             </strong>
+                            {labStatus && (
+                              <span
+                                className={`mt-1 inline-block font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-[2px] border ${
+                                  labStatus === "VERIFIED"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : labStatus === "REJECTED"
+                                    ? "bg-red-50 text-[#DC2626] border-red-200"
+                                    : labStatus === "IN REVIEW"
+                                    ? "bg-blue-50 text-[#1D4ED8] border-blue-200"
+                                    : "bg-[#F9FAFB] text-slate-600 border-[#D1D5DB]"
+                                }`}
+                              >
+                                {labStatus}
+                              </span>
+                            )}
+                            {hasCritical && (
+                              <span className="mt-1 ml-1 inline-block font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] border bg-red-50 text-[#DC2626] border-red-300">
+                                CRITICAL
+                              </span>
+                            )}
                           </td>
-                          <td className="py-2.5 px-3 leading-normal">
+                          <td className="py-2.5 px-3 leading-normal space-y-1.5">
                             <ClinicalEntryContentRenderer type={entry.type} content={entry.content} />
+                            {aiSummary && (
+                              <div className="p-2 rounded-[3px] bg-blue-50/70 border border-blue-200 text-[11px] text-slate-800">
+                                <span className="font-bold text-[#1D4ED8] uppercase text-[10px] font-mono">
+                                  Patient Condition Brief:{" "}
+                                </span>
+                                {aiSummary}
+                              </div>
+                            )}
+                            {pathologyImpression && (
+                              <div className="p-2 rounded-[3px] bg-emerald-50 border border-emerald-200 text-[11px] text-slate-800">
+                                <span className="font-bold text-emerald-800 uppercase text-[10px]">
+                                  Verified Lab Impression:{" "}
+                                </span>
+                                {pathologyImpression}
+                              </div>
+                            )}
+                            {docId && (
+                              <div>
+                                <button
+                                  type="button"
+                                  onClick={() => setViewerDoc({ id: docId, name: docFileName })}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-[#D1D5DB] bg-white hover:bg-slate-50 text-[#1D4ED8] text-[11px] font-semibold cursor-pointer"
+                                >
+                                  <FileText className="w-3 h-3" />
+                                  <span>View / Print Soft Copy ({docFileName || "Report.pdf"})</span>
+                                </button>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       );
@@ -833,6 +936,12 @@ export default function ClinicalOrders({ patientId }: ClinicalOrdersProps) {
             </div>
           </section>
       </div>
+
+      <DiagnosticPdfModal
+        documentId={viewerDoc?.id || null}
+        fileName={viewerDoc?.name}
+        onClose={() => setViewerDoc(null)}
+      />
     </ClinicalAppShell>
   );
 }

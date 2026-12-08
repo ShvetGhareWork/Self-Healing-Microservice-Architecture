@@ -26,7 +26,12 @@ public enum EntryType {
     FLUID_IO(AuthorRole.NURSE),
     INCIDENT(AuthorRole.NURSE),
     HANDOVER(AuthorRole.NURSE),
-    FLAG_FOR_DOCTOR(AuthorRole.NURSE);
+    FLAG_FOR_DOCTOR(AuthorRole.NURSE),
+
+    // Laboratory & Diagnostics Entry Types
+    SPECIMEN_COLLECTION(AuthorRole.LAB_TECHNICIAN),
+    LAB_RESULT(AuthorRole.LAB_TECHNICIAN),
+    PATHOLOGY_REPORT(AuthorRole.PATHOLOGIST);
 
     private final AuthorRole allowedRole;
 
@@ -46,6 +51,14 @@ public enum EntryType {
         return this.allowedRole == AuthorRole.NURSE;
     }
 
+    public boolean isLabTechType() {
+        return this.allowedRole == AuthorRole.LAB_TECHNICIAN;
+    }
+
+    public boolean isPathologistType() {
+        return this.allowedRole == AuthorRole.PATHOLOGIST;
+    }
+
     public static final Set<EntryType> DOCTOR_TYPES = EnumSet.of(
             CONSULTATION, FINDINGS, DIAGNOSIS, DIFFERENTIAL, TREATMENT_PLAN,
             SOAP_NOTE, PRESCRIPTION, LAB_ORDER, IMAGING_ORDER, PROCEDURE_ORDER,
@@ -55,5 +68,9 @@ public enum EntryType {
     public static final Set<EntryType> NURSE_TYPES = EnumSet.of(
             VITALS, MEDICATION_ADMINISTRATION, NURSING_NOTE, FLUID_IO,
             INCIDENT, HANDOVER, FLAG_FOR_DOCTOR
+    );
+
+    public static final Set<EntryType> LAB_TYPES = EnumSet.of(
+            SPECIMEN_COLLECTION, LAB_RESULT, PATHOLOGY_REPORT
     );
 }

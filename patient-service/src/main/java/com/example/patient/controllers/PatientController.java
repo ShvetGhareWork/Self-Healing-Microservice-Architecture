@@ -20,6 +20,20 @@ public class PatientController {
         this.patientService = patientService;
     }
 
+    /**
+     * GET /patients/me
+     * Returns the authenticated caller's own patient record.
+     * The caller identity is taken from the JWT in the Authorization header,
+     * not from any URL parameter — a patient cannot query another patient's record
+     * through this endpoint.
+     * Gateway path: GET /patients/me
+     */
+    @GetMapping("/me")
+    public ResponseEntity<PatientResponseDto> getMyPatientProfile(
+            @RequestHeader("Authorization") String authorizationHeader) {
+        return ResponseEntity.ok(patientService.getPatientByJwt(authorizationHeader));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<PatientResponseDto> getPatientById(@PathVariable("id") Long id) {
         return ResponseEntity.ok(patientService.getPatientById(id));

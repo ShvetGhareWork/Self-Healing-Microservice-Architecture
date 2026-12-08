@@ -99,7 +99,7 @@ public class ClinicalEntryService {
 
         // 3. Server-derived timestamps
         Instant recordedAt = Instant.now();
-        Instant attestedAt = (identity.role() == AuthorRole.DOCTOR) ? recordedAt : null;
+        Instant attestedAt = (identity.role() == AuthorRole.DOCTOR || identity.role() == AuthorRole.PATHOLOGIST) ? recordedAt : null;
 
         // 4. Create common immutable envelope
         ClinicalEntry entry = new ClinicalEntry(

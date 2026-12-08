@@ -28,6 +28,9 @@ spring:
         max.in.flight.requests.per.connection: 5
         retry.backoff.ms: 1000
 
+jwt:
+  secretKey: ${JWT_SECRET_KEY:defaultSecretKeyForDevelopmentShouldBeAtLeast32BytesLong}
+
 eureka:
   client:
     service-url:

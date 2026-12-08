@@ -43,6 +43,12 @@ public final class SecurityUtils {
         if (roles.contains("DOCTOR")) {
             return AuthorRole.DOCTOR;
         }
+        if (roles.contains("PATHOLOGIST")) {
+            return AuthorRole.PATHOLOGIST;
+        }
+        if (roles.contains("LAB_TECHNICIAN")) {
+            return AuthorRole.LAB_TECHNICIAN;
+        }
         if (roles.contains("NURSE")) {
             return AuthorRole.NURSE;
         }
@@ -62,6 +68,12 @@ public final class SecurityUtils {
         }
         if (entryType.isNurseType() && role != AuthorRole.NURSE && role != AuthorRole.DOCTOR) {
             throw new UnauthorizedClinicalOperationException("Role " + role + " is not authorized to create nurse entry type " + entryType);
+        }
+        if (entryType.isLabTechType() && role != AuthorRole.LAB_TECHNICIAN && role != AuthorRole.PATHOLOGIST && role != AuthorRole.DOCTOR) {
+            throw new UnauthorizedClinicalOperationException("Role " + role + " is not authorized to create laboratory entry type " + entryType);
+        }
+        if (entryType.isPathologistType() && role != AuthorRole.PATHOLOGIST && role != AuthorRole.DOCTOR) {
+            throw new UnauthorizedClinicalOperationException("Role " + role + " is not authorized to sign pathology report entry type " + entryType);
         }
     }
 }

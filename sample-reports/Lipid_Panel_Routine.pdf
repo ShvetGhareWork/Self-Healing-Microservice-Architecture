@@ -1,0 +1,59 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1454 >>
+stream
+0.114 0.306 0.847 rg
+40 770 515 44 re f
+1 1 1 rg
+BT /F2 13 Tf 52 794 Td (MEDICORE DIAGNOSTIC & PATHOLOGY LABORATORY) Tj ET
+BT /F1 9 Tf 52 780 Td (CLINICAL CHEMISTRY - FASTING LIPID PANEL) Tj ET
+0.067 0.094 0.153 rg
+BT /F1 9 Tf 45 742 Td (Specimen: Serum \(SST Gold Top\) | Priority: ROUTINE | Analyzer: Cobas c503) Tj ET
+BT /F1 6 Tf 45 727 Td () Tj ET
+BT /F2 9 Tf 45 715 Td (PARAMETER | VALUE | UNIT | REFERENCE RANGE | FLAG) Tj ET
+BT /F1 9 Tf 45 700 Td (Total Cholesterol | 238 | mg/dL | 125 - 200 | HIGH) Tj ET
+BT /F1 9 Tf 45 685 Td (LDL Cholesterol | 158 | mg/dL | 0 - 100 | HIGH) Tj ET
+BT /F1 9 Tf 45 670 Td (HDL Cholesterol | 41 | mg/dL | 40 - 80 | NORMAL) Tj ET
+BT /F1 9 Tf 45 655 Td (Triglycerides | 195 | mg/dL | 0 - 150 | HIGH) Tj ET
+BT /F1 8 Tf 45 640 Td () Tj ET
+BT /F2 10 Tf 45 626 Td (CLINICAL SUMMARY:) Tj ET
+BT /F1 9 Tf 45 610 Td (Elevated total cholesterol \(238 mg/dL\), LDL-C \(158 mg/dL\), and triglycerides) Tj ET
+BT /F1 9 Tf 45 595 Td (\(195 mg/dL\) consistent with moderate dyslipidemia. Lifestyle modification and) Tj ET
+BT /F1 9 Tf 45 580 Td (statin risk-stratification recommended on outpatient follow-up.) Tj ET
+BT /F1 6 Tf 45 565 Td () Tj ET
+BT /F2 10 Tf 45 553 Td (IMPRESSION:) Tj ET
+BT /F1 9 Tf 45 537 Td (Mixed hyperlipidemia with elevated LDL cholesterol.) Tj ET
+0.42 0.45 0.50 rg
+40 42 515 0.5 re f
+BT /F1 8 Tf 45 28 Td (MediCore EHR | Accredited Clinical Laboratory | Soft Copy for Electronic & Hard-Copy Print Use) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000001757 00000 n 
+0000001827 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1902
+%%EOF

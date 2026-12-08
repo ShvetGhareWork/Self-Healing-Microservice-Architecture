@@ -15,19 +15,19 @@ export default function NoActiveEncounterBanner({
   sectionName = "clinical documentation",
 }: NoActiveEncounterBannerProps) {
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 border border-amber-200/90 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs animate-fadeIn">
-      <div className="flex items-start gap-3.5">
-        <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200/80 text-amber-800 flex items-center justify-center shrink-0">
-          <Activity className="w-5 h-5 text-amber-700 animate-pulse" />
+    <div className="p-3.5 rounded-[3px] bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-start gap-3">
+        <div className="w-8 h-8 rounded-[3px] bg-amber-100 border border-amber-300 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+          <Activity className="w-4 h-4 text-amber-700" />
         </div>
         <div>
-          <div className="font-bold text-sm text-amber-900 flex items-center gap-2">
+          <div className="font-bold text-xs sm:text-[13px] text-amber-900 flex items-center gap-2">
             <span>No Active Bedside Visit On Record</span>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-200/80 text-amber-900 px-1.5 py-0.5 rounded-[2px]">
               Action Required
             </span>
           </div>
-          <p className="text-xs text-amber-800/90 mt-1 leading-relaxed max-w-2xl">
+          <p className="text-xs text-amber-800 mt-0.5 leading-relaxed max-w-2xl">
             To author {sectionName}, record telemetry, or dispatch physician orders, an active bedside encounter must be open for this patient.
           </p>
         </div>
@@ -37,10 +37,10 @@ export default function NoActiveEncounterBanner({
         type="button"
         onClick={onStartVisit}
         disabled={isCreating}
-        className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold rounded-xl transition-colors shadow-xs disabled:opacity-60 shrink-0 cursor-pointer"
+        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold rounded-[3px] transition-colors disabled:opacity-60 shrink-0 cursor-pointer"
       >
-        <PlusCircle className="w-4 h-4" />
-        <span>{isCreating ? "Starting Bedside Visit..." : "+ Start Bedside Visit Now"}</span>
+        <PlusCircle className="w-3.5 h-3.5" />
+        <span>{isCreating ? "Starting Bedside Visit..." : "Start Bedside Visit Now"}</span>
       </button>
     </div>
   );

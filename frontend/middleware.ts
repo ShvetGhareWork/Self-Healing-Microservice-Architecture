@@ -7,6 +7,7 @@ const accessRules: Record<string, string[]> = {
   "/dashboard": ["ADMIN", "ADMINISTRATIVE"],
   "/admissions": ["ADMIN", "ADMINISTRATIVE", "DOCTOR", "NURSE"],
   "/terminal": ["DOCTOR", "NURSE", "PATHOLOGIST", "LAB_TECHNICIAN", "INSURANCE_COORDINATOR", "ADMIN", "ADMINISTRATIVE"],
+  "/lab": ["PATHOLOGIST", "LAB_TECHNICIAN", "DOCTOR", "ADMIN", "ADMINISTRATIVE"],
   "/clinical/dashboard": ["DOCTOR", "NURSE", "PATHOLOGIST", "LAB_TECHNICIAN", "INSURANCE_COORDINATOR", "ADMIN", "ADMINISTRATIVE"],
   "/portal": ["PATIENT"],
 };
@@ -45,7 +46,7 @@ export function middleware(request: NextRequest) {
   const matchedPath = Object.keys(accessRules).find((path) => pathname === path || pathname.startsWith(`${path}/`));
   if (!matchedPath) return NextResponse.next();
 
-  const isClinicalRoute = matchedPath === "/clinical/dashboard" || matchedPath === "/terminal";
+  const isClinicalRoute = matchedPath === "/clinical/dashboard" || matchedPath === "/terminal" || matchedPath === "/lab";
   const isAdminRoute = matchedPath === "/dashboard" || matchedPath === "/admissions";
   const loginUrl = isClinicalRoute ? "/clinical/login" : isAdminRoute ? "/admin/login" : "/login";
 
@@ -72,6 +73,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admissions/:path*", "/terminal/:path*", "/portal/:path*", "/clinical/dashboard/:path*"],
+  matcher: ["/dashboard/:path*", "/admissions/:path*", "/terminal/:path*", "/lab/:path*", "/portal/:path*", "/clinical/dashboard/:path*"],
 };
 

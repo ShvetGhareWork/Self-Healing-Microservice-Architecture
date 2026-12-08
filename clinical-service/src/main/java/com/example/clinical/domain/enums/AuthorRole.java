@@ -2,5 +2,7 @@ package com.example.clinical.domain.enums;
 
 public enum AuthorRole {
     DOCTOR,
-    NURSE
+    NURSE,
+    LAB_TECHNICIAN,
+    PATHOLOGIST
 }

@@ -14,11 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface PatientRepository extends JpaRepository<Patient, Long> {
 
     Patient findByFirstName(String firstName);
+
+    Optional<Patient> findByUserId(Long userId);
 
     List<Patient> findByBirthDateOrEmail(LocalDate birthDate, String email);
 
