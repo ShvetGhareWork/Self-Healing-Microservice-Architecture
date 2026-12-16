@@ -307,7 +307,6 @@ The system is benchmarked against a traditional reactive-only baseline (Kubernet
 This project builds on and differentiates itself from existing literature on self-healing microservices, including work on AWS/PostgreSQL insurance platforms, AI-enhanced self-healing Kubernetes, and AI-driven fault prediction for Java microservices. See [`/docs/literature-review.md`](./docs/literature-review.md) for the full comparative table and identified research gaps this project addresses.
 
 ---
----
 
 ## License
 
