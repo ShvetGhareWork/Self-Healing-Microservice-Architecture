@@ -1,319 +1,157 @@
-# Self-Healing Microservices Architecture with ML-Driven Anomaly Detection
+# Self-Healing Microservices Architecture & MediCore EHR
 
-> An application-aware, self-healing microservices platform that detects anomalies proactively, automates recovery where it's safe, and escalates to a human whenever data integrity or in-flight transactions are at stake.
+> An application-aware, self-healing healthcare microservices platform (**MediCore EHR**) that combines a multi-role Hospital Information System with ML-driven anomaly detection, transactional safety gating, and automated recovery.
 
 [![Java](https://img.shields.io/badge/Java-21-orange)]()
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-brightgreen)]()
-[![Kubernetes](https://img.shields.io/badge/Kubernetes-Orchestration-blue)]()
+[![Next.js](https://img.shields.io/badge/Next.js-16-black)]()
+[![Python](https://img.shields.io/badge/Python-3.11+-blue)]()
 [![License](https://img.shields.io/badge/License-MIT-lightgrey)]()
 
 ---
 
 ## Overview
 
-Modern microservice systems fail in ways that traditional threshold-based monitoring and manual recovery can't handle fast or accurately enough — cascading failures, false alerts, missed anomalies, and prolonged downtime are the norm rather than the exception. Most existing self-healing solutions stop at infrastructure-level recovery, blindly restarting services without accounting for in-flight transactions, risking data corruption in critical operations.
+Modern microservice systems fail in ways that threshold-based monitoring and blind container restarts cannot handle safely—risking mid-transaction data corruption in stateful domains like patient admissions, clinical orders, and billing.
 
-This project builds an **intelligent, application-aware self-healing architecture** that:
+This project builds an **application-aware self-healing architecture** applied to a full-featured **Hospital Information System (MediCore EHR)**:
 
-- Continuously monitors service health via metrics, logs, and traces
-- Uses a lightweight ML-based anomaly detector to catch abnormal behavior beyond fixed thresholds
-- Classifies failures as **auto-healable** or **requires-human-confirmation**, based on service state and transaction criticality
-- Executes safe automated recovery (pod restart, traffic rerouting, scaling) via the Kubernetes API
-- Is validated through controlled fault-injection testing and measured against MTTD, MTTR, and false-positive rate
-
-The core, novel contribution is the **Watcher / Decision Engine** — a control loop that doesn't just detect and react, but explicitly reasons about *whether* it is safe to act automatically, based on whether a service is mid-transaction with critical data.
+- **Domain Platform**: Role-isolated workstations for **Administrators**, **Doctors & Nurses**, **Lab Technicians & Pathologists**, and **Patients**.
+- **AI-Assisted Diagnostics**: PDF soft-copy upload, text extraction (Apache PDFBox + Groq AI / deterministic fallback), auto-filled bench results, and in-app PDF viewing/printing.
+- **AIOps Self-Healing Control Loop**: A decoupled Python/FastAPI ML Anomaly Detector (`ml-anomaly-detector`) + Telemetry Watcher that monitors Prometheus metrics and gates automated recovery on **in-flight transaction safety** (`HikariCP` active DB connections & active HTTP requests).
 
 ---
 
-## Problem Statement
+## Architecture & Services
 
-Modern microservice systems suffer from cascading failures that traditional threshold-based monitoring and manual recovery can't handle fast or accurately enough, resulting in prolonged downtime, false alerts, or missed anomalies. Most existing self-healing solutions only address infrastructure-level recovery, blindly restarting services without accounting for in-flight transactions, risking data corruption in critical operations. This creates the need for an intelligent, application-aware self-healing architecture that detects anomalies proactively, automates recovery where safe, and escalates to human oversight when data integrity is at risk.
+| Service / Component | Port | Tech Stack | Responsibility |
+|---|---|---|---|
+| `eureka-server` | `8761` | Spring Cloud Netflix Eureka | Service discovery & registry |
+| `api-gateway` | `8080` | Spring Cloud Gateway, Resilience4j | Routing, CORS, Circuit Breakers, `RateLimitGatewayFilter` |
+| `identity-service` | `8081` | Spring Boot, JPA, Kafka, JavaMail | Staff & patient auth, JWT, 2FA/TOTP, QR badge tokens, Outbox credential emails |
+| `patient-service` | `8082` | Spring Boot, JPA, PostgreSQL | Patient demographics, `PT-YYYY-XXXX` MRNs, inpatient admissions |
+| `doctor-service` | `8083` | Spring Boot, JPA, PostgreSQL | Clinician profiles & specialty directory |
+| `department-service` | `8084` | Spring Boot, JPA, PostgreSQL | Hospital departments, wards, bed roster |
+| `appointment-service` | `8085` | Spring Boot, JPA, PostgreSQL | Scheduling & appointment lifecycle |
+| `insurance-service` | `8086` | Spring Boot, JPA, Kafka | Insurance policies & pre-authorizations |
+| `admin-analytics-service` | `8087` | Spring Boot | Administrative operational telemetry |
+| `clinical-service` | `8088` | Spring Boot, Flyway, PDFBox, Groq | Append-only clinical encounters, orders, vitals, lab worklist, PDF storage & AI extraction |
+| `ml-anomaly-detector` | `8000` | Python, FastAPI, Scikit-learn | Isolation Forest anomaly detection, Prometheus metrics, Telemetry Watcher |
+| `frontend` | `3000` | Next.js 16, React 19, Tailwind v4 | Unified EHR Web Client (Landing, Admin, Clinical, Lab, Patient portals) |
+| `postgres-db` | `7777` (`5432`) | PostgreSQL | Database-per-service persistence |
+| `kafka` | `9092` | Apache Kafka | Event streaming & transactional outbox relay |
+| `prometheus` | `9090` | Prometheus | Actuator & ML detector TSDB scraping |
+| `grafana` | `3001` | Grafana | Live AIOps ML Anomaly Detection dashboard |
 
 ---
 
-## Scope
+## Completed to Date
 
-1. Design and implement a microservices-based system instrumented with health checks, metrics, and distributed tracing for real-time observability.
-2. Build a lightweight ML-based anomaly detection module to identify abnormal service behavior beyond fixed thresholds.
-3. Develop a Watcher/Decision Engine that classifies failures as auto-healable or requiring human confirmation, based on service state and transaction criticality.
-4. Implement automated recovery actions (pod restart, traffic rerouting, scaling) via Kubernetes, validated through controlled fault-injection testing.
-5. Evaluate the system's effectiveness using measurable metrics — MTTD, MTTR, and false-positive rate — benchmarked against traditional reactive healing.
+### 1. Core Microservices, Gateway & Auth Infrastructure
+- **Service Mesh & Gateway**: Eureka discovery, `api-gateway` routing (`/auth/**`, `/patients/**`, `/doctors/**`, `/clinical/**`, `/departments/**`, `/appointments/**`, `/insurance/**`), Resilience4j circuit breakers, and rate limiting.
+- **Role-Based Access Control (RBAC)**: JWT authentication + Next.js `middleware.ts` route protection across `ADMIN`, `ADMINISTRATIVE`, `DOCTOR`, `NURSE`, `PATHOLOGIST`, `LAB_TECHNICIAN`, `INSURANCE_COORDINATOR`, and `PATIENT`.
+- **Dual Staff Login**:
+  - Standard email/username/password & Google OAuth2 (`/login`, `/admin/login`).
+  - Point-of-care QR badge camera scanner & manual `Staff ID + Badge Token` authentication (`/clinical/login`).
+- **Automated Staff Credential Emails (`identity-service`)**:
+  - Transactional Outbox (`staff.created`) → Kafka → idempotent `StaffCredentialEmailConsumer` (single-delivery, duplicate dispatch resolved).
+  - Role-specific subjects (`MediCore [ROLE] Credentials — Name (STAFF-ID)`), sender display names, and `X-Entity-Ref-ID` headers so Gmail keeps each worker's email in a separate thread.
+  - Responsive EHR-styled HTML email template (horizontal 2-column on desktop, stacked on mobile) with inline `cid:qrcode` badge and downloadable `medicore-qr-<staffId>.png` attachment.
+
+### 2. Unified EHR Design System (`frontend`)
+- **Design Tokens (`frontend/lib/ehrTokens.ts`)**: `#F3F4F6` canvas, `#FFFFFF` `rounded-[3px]` flat panels, `#D1D5DB` / `#E5E7EB` crisp `1px` borders, `#1D4ED8` primary clinical blue, `#DC2626` critical/STAT alerts, and `monospace` clinical IDs.
+- **Landing Page (`LandingPage.tsx`)**: Redesigned to match the internal EHR workstation aesthetic, featuring a slim gateway header, embedded Hospital Operations Console preview, module cards, security/HIPAA panel, and microservices topology diagram.
+- **Admin Console (`/dashboard`, `/admissions`, `/activity`)**: Staff Directory & Provisioning (`AddMedicFormPage`), 4-step Inpatient Admissions & Bed Roster (`AdmissionsPage`), 2FA/TOTP setup, and Audit Logs.
+
+### 3. Clinical Bedside Workstation (`/terminal`)
+- **Patient Directory & Charting (`/terminal/workspace/[patientId]`)**:
+  - **Overview & Timeline**: Chronological encounter ledger and doctor-nurse clinical flags.
+  - **Initial Assessment**: Attending consultation, findings, diagnosis, differential, and treatment plan.
+  - **Vitals & Monitoring**: Multi-vital charting (`BP`, `Pulse`, `SpO2`, `Temp`, `RR`) and nurse-to-doctor urgent flags.
+  - **Orders & Prescriptions (`ClinicalOrders.tsx`)**: Medication prescriptions (with `MedicineCatalog` autocomplete) and diagnostic requisitions (`LAB_ORDER`, `IMAGING_ORDER`, `PROCEDURE_ORDER`), plus live lab status badges (`ORDERED`, `COLLECTED`, `IN REVIEW`, `VERIFIED`, `REJECTED`), AI condition brief, and **View / Print Soft Copy (PDF)**.
+  - **Progress Notes**: Append-only SOAP notes with correction/addendum lineage.
+  - **Discharge Summary**: Discharge documentation and follow-up instructions.
+
+### 4. Laboratory & Diagnostics Workstation (`/lab`)
+- **Backend (`clinical-service`)**:
+  - Flyway `V3` & `V4` migrations extending `clinical_entry` for `LAB_TECHNICIAN` and `PATHOLOGIST` roles (`SPECIMEN_COLLECTION`, `LAB_RESULT`, `PATHOLOGY_REPORT`) and adding `diagnostic_report_document` (`BYTEA` PDF storage).
+  - Cross-patient `GET /clinical/v1/diagnostics/worklist` sorted by `STAT` → `URGENT` → `ROUTINE` with computed lifecycle status.
+  - `POST /clinical/v1/diagnostics/orders/{orderEntryId}/document` & `GET /clinical/v1/diagnostics/documents/{documentId}` for PDF upload, storage, and inline streaming.
+  - **Groq AI + PDFBox Extraction (`DiagnosticPdfExtractorService`)**: Extracts text with Apache PDFBox 3.0.3, calls Groq (`llama-3.1-8b-instant`) for structured analytes (`parameter`, `value`, `unit`, `referenceRange`, `flag`), `clinicalSummary`, and `impression`, with a deterministic `|`-delimited fallback parser.
+- **Frontend (`LabWorkstationShell.tsx` & `LabWorkstation.tsx`)**:
+  - **Order & Specimen Queue**: Phlebotomy/accessioning with auto-generated `ACC-YYYYMMDD-XXXX` IDs and sample rejection logging.
+  - **Bench & Analyzer Entry**: PDF soft-copy upload with AI auto-fill of analyte rows & clinical summary, plus manual/preset (`CBC`, `BMP`) editing.
+  - **Pathologist Verification**: Side-by-side review of bench values, abnormal/critical flags, and attached PDF (`DiagnosticPdfModal` with Print Hard Copy & Download Soft Copy) before electronic sign-off.
+  - **Completed Reports Archive**: Searchable archive of verified reports.
+- **Sample Diagnostic Reports**: Zero-dependency generator (`scripts/generate_sample_diagnostic_pdfs.py`) with 5 ready-to-upload hospital PDFs in `sample-reports/`.
+
+### 5. ML Anomaly Detection & AIOps Control Loop (`ml-anomaly-detector`)
+- **FastAPI Detector (`:8000`)**: Trained `IsolationForest` (`contamination=0.05`, threshold `0.620`) benchmarked against rolling z-score, exposing `/health`, `/metadata`, `/predict`, `/recalibrate`, and `/metrics`.
+- **Telemetry Watcher (`telemetry_watcher.py`)**: Polls Prometheus Actuator metrics, classifies services as `STATELESS_AUTO_HEAL` vs `STATEFUL_TRANSACTIONAL`, gates automated Docker container restarts on **zero active DB connections (`HikariCP`) & zero in-flight HTTP requests**, enforces 3-cycle confirmation & 180s cooldowns, and escalates stateful anomalies to humans.
+- **Observability & Tests**: Grafana AIOps dashboard (`docker/grafana/dashboards/aiops-ml-anomaly-detection.json`) and passing `pytest` suite (`test_generator.py`, `test_stage4_pipeline.py`, `test_stage5_api.py`, `test_watcher_decision.py`).
 
 ---
 
-## Architecture
+## Important Steps Yet to Be Completed
 
-The system is organized into ten cooperating layers:
+### 1. Clinical & Portal Loop Closure
+- [ ] **Patient Portal Diagnostic Reports (`/portal` & `patient-mobile`)**: Surface **only** `VERIFIED` (pathologist-attested) diagnostic reports, AI condition summaries, and PDF download/print access in `PatientPortal.tsx` and the mobile app.
+- [ ] **Real-Time Critical Value & STAT Alerts**: Add WebSocket/SSE or Kafka-backed live notifications to alert attending doctors and nurses immediately when a `CRITICAL` lab result is verified or a `STAT` order is dispatched.
+- [ ] **Dedicated Pharmacy & eMAR Queue**: Add a pharmacist dispensation worklist for `PRESCRIPTION` entries (linking `MedicineCatalog` stock/dispensing to nurse `MEDICATION_ADMINISTRATION`).
+- [ ] **Dedicated Insurance Coordinator Console**: Build the `INSURANCE_COORDINATOR` UI for claims verification, pre-authorization approvals, and billing settlement.
 
+### 2. Automated Testing & E2E Coverage
+- [ ] **Lab & PDF Pipeline Tests (`clinical-service`)**: Add JUnit/MockMvc & integration tests for `LabDiagnosticsController`, `DiagnosticPdfExtractorService` (Groq mock + fallback parser), and Flyway `V3`/`V4` migrations.
+- [ ] **Update E2E Smoke Suite (`frontend/verify_e2e_all_workflows.mjs`)**: Extend the Playwright/Node E2E suite to cover the full diagnostics lifecycle (`Doctor Order → Specimen Collection → PDF Upload & AI Auto-Fill → Pathologist Sign-Off → Doctor PDF View`).
+- [ ] **Frontend Production Build Check**: Run `npm run build` across all routes including `/lab` and verify zero ESLint/Next.js build warnings.
+
+### 3. Kubernetes, Chaos Engineering & Benchmarking (Thesis / Research Core)
+- [ ] **Kubernetes Manifests & Helm Charts (`k8s/`, `helm-chart/`)**: Package all 10+ microservices, Postgres, Kafka, Prometheus, Grafana, and `ml-anomaly-detector` for Kubernetes deployment.
+- [ ] **Kubernetes Recovery Executor**: Wire the Watcher's Recovery Executor to the Kubernetes API (`delete pod` / `scale replicas`) in addition to the current Docker container restart executor.
+- [ ] **Chaos Engineering & Evaluation Suite**: Run controlled fault-injection experiments (Chaos Mesh / LitmusChaos) and benchmark **MTTD**, **MTTR**, **False Positive Rate**, and **Precision / Recall / F1** against a reactive Kubernetes-native baseline.
+- [ ] **Distributed Tracing & Centralized Logging**: Integrate OpenTelemetry/Jaeger tracing and Loki/ELK log aggregation across `api-gateway` and domain services.
+
+### 4. Production Hardening & Documentation
+- [ ] **Secrets & Security Hardening**: Remove fallback default JWT secrets in `application.yaml`/`docker-compose.yml` for production profiles, enforce HTTPS/mTLS, and verify `RateLimitGatewayFilter` under load.
+- [ ] **IEEE Research Paper & Architecture Diagrams**: Complete the IEEE paper writeup with empirical MTTD/MTTR/FPR benchmark tables and updated architecture diagrams (`/docs/architecture.drawio`).
+
+---
+
+## Quick Start
+
+### 1. Environment Configuration
+Create or update `.env` in the repository root:
+```env
+DB_USERNAME=postgres
+DB_PASSWORD=shvetpass
+JWT_SECRET_KEY=<your-base64-or-hex-secret>
+GROQ_API_KEY=<your-groq-api-key>
+MAIL_USERNAME=<smtp-email>
+MAIL_PASSWORD=<smtp-app-password>
 ```
-Client Layer
-      │
-API Gateway & Traffic Layer  (Spring Cloud Gateway, Load Balancer, Service Discovery)
-      │
-Core Domain Microservices    (independently deployable, database-per-service)
-      │
-Async Messaging Backbone     (Kafka, RabbitMQ, DLQ)
-      │
-Data Layer                   (PostgreSQL, Redis, Time-Series Store)
-      │
-┌─────────────────────────────────────────┐
-│   SELF-HEALING CONTROL LOOP (core work)  │
-│   Watcher → Anomaly Detector →           │
-│   Decision Engine → Recovery Executor    │
-└─────────────────────────────────────────┘
-      │
-Observability Stack           (Prometheus, Grafana, Loki/ELK, Jaeger/OpenTelemetry)
-      │
-Container Orchestration       (Docker, Kubernetes, Helm)
-      │
-Resilience & Security Layer   (Resilience4j, Istio, OAuth2/RBAC, mTLS, Encryption)
-      │
-Chaos Testing & CI/CD         (Chaos Mesh/LitmusChaos, GitHub Actions/Jenkins)
-```
 
-A full `.drawio` diagram of the architecture is included in [`/docs/architecture.drawio`](./docs/architecture.drawio).
-
-### The Control Loop
-
-The Watcher follows the same reconciler pattern Kubernetes itself uses — observe, compare, act:
-
-1. **Detect** — Prometheus/Actuator metrics are continuously scraped; the Anomaly Detector (Isolation Forest / rolling z-score / autoencoder) flags deviations from learned normal behavior.
-2. **Decide** — The Decision Engine checks two things before acting: (a) is this service on the *auto-healable* list, and (b) is there an in-flight transaction on this specific instance right now?
-3. **Recover** — If both checks pass, the Recovery Executor calls the Kubernetes API to delete the pod (triggering automatic recreation) or scale the deployment. If not, it alerts a human and holds.
-
-### Kubernetes API — what the Watcher can actually do
-
-Kubernetes has no literal "restart" verb. The Watcher's entire toolkit is two primitives:
-
-| Action | Mechanism |
-|---|---|
-| **Delete pod** | Deployment/ReplicaSet controller automatically recreates it (the closest thing to a "restart") |
-| **Scale replicas** | Patch the Deployment's replica count up or down |
-
-Everything the system does under the banner of "healing" is built from these two operations — the intelligence lives entirely in *when* the Watcher is allowed to call them, gated by RBAC (technical permission) and the Decision Engine (operational judgment).
-
-### Auto-Healable vs. Human-Confirmation-Required
-
-| Category | Examples | Reasoning |
-|---|---|---|
-| **Fully automatic** | Stateless/read-path services, crashed pods with no in-flight writes, Kafka consumer lag, Redis cache/lock latency, DLQ reprocessing (transient errors) | Safe to restart because no unsaved state is lost |
-| **Alert-only, human confirms** | Services mid-write, mid-payment, or mid-emergency-decision; DB primary failover; low-confidence ML predictions near the decision boundary | A blind auto-heal here risks double-writes, lost confirmations, or data divergence |
-
-This distinction — **state-in-flight = human gate** — is the project's core design contribution and is what differentiates it from existing self-healing literature, which largely treats all failures as equally safe to auto-remediate.
-
----
-
-## Recent Updates & Architectural Deliverables
-
-### 1. Unified Design System & Visual Alignment
-- **Cohesive Theme Tokens**: Aligned the Clinical Terminal with the Administrative Console using deep slate-black navigation (`#0a0f1c`), active teal navigation pills, clean `bg-slate-50` body backdrops, and crisp `border-slate-200/90 shadow-2xs` cards.
-- **Light-Themed Clinical Authentication (`/clinical/login`)**: Modernized from a dark theme into a clean, light-mode station login equipped with real-time QR code badge video scanning, manual 32-character token authentication, and HIPAA security compliance notices.
-- **Consistent Clinical Badges & Typography**: Standardized status badges (Active Inpatient, Pending, Discharged) and clinician indicators across table and grid views.
-
-### 2. Full-Spectrum Mobile & Desktop Responsiveness
-- **Adaptive Drawer Navigation**: Introduced a responsive navigation drawer (`w-72 bg-[#0a0f1c]`) with backdrop blur and close controls on mobile and tablet screens (`< 1024px`), toggled via an accessible header hamburger menu button.
-- **Fluid Layout Offsets**: Eliminated rigid desktop sidebar offsets, utilizing adaptive `lg:pl-64` and fluid padding (`px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6`) across all pages.
-- **Touch-Friendly Controls**: Enabled smooth horizontal scrolling on touch devices for scope filter tabs, multi-filter dropdowns, and bedside chart navigation tabs (`scrollbar-none`).
-- **Responsive Inpatient Table**: Wrapped data tables in `overflow-x-auto` with a minimum width constraint (`min-w-[700px]`) to maintain tabular readability on small smartphone viewports without page distortion.
-
-### 3. Clinical Service Integration & Bedside Charting
-- **Comprehensive Clinical Workspace**: Activated dedicated bedside care tabs under `/terminal/workspace/[patientId]` powered by `clinical-service`:
-  - *Overview & Timeline*: Chronological episode events and interactive doctor-nurse clinical flags.
-  - *Initial Clinical Assessment*: Attending physician consultation, clinical findings, and differential diagnosis recording.
-  - *Bedside Vitals & Nursing Care*: Multi-vital monitoring (BP, Pulse, SpO2, Temp, RR) and nurse-to-doctor urgent flag communication.
-  - *Orders & Prescriptions*: Medical orders, dosage schedules, routes, and priority dispatch.
-  - *Progress Notes*: Attributable SOAP notes with addendum and correction tracking.
-  - *Discharge Documentation*: Discharge summaries, condition at discharge, and follow-up care instructions.
-
-### 4. Secure Patient Identifiers & Dynamic Staff Routing
-- **Secure System ID Routing**: Replaced exposed internal database primary keys (`/1`) with structured patient identifiers (`PT-2026-0001`), supporting seamless resolution across both Admissions and Clinical microservices.
-- **Dynamic Database Clinician Directory**: Admissions and clinical patient forms now dynamically retrieve verified active medical staff from PostgreSQL with live search filtering, eliminating static dummy placeholders.
-
-### 5. ML Anomaly Detection Engine & Telemetry Watcher (AIOps Control Loop)
-- **Decoupled ML Anomaly Detector Service (`ml-anomaly-detector`)**:
-  - Independent Python 3.11+ / FastAPI microservice running on port `8000`, strictly decoupled from Spring Boot domain services and Kubernetes logic.
-  - Exposes `/health`, `/metadata`, `/predict`, `/recalibrate`, and `/metrics` (Prometheus metric exposition) with Pydantic runtime schema validation.
-  - Trained **scikit-learn Isolation Forest** (`contamination=0.05`, threshold `0.620`) benchmarked against a rolling z-score baseline.
-- **Synthetic Telemetry Generator & Feature Engineering**:
-  - Generator (`src/data/generator.py`) modeling normal diurnal/seasonal cycles and 10 realistic anomaly scenarios (CPU spike, memory pressure, latency degradation, error burst, request rate anomaly, Kafka lag, combined failure, gradual degradation, transient spike, recovery) across distinct service profiles.
-  - Robust preprocessing pipeline (`clean_telemetry_data`, rolling window statistics, lag features).
-- **Application-Aware Telemetry Watcher & Decision Engine (`telemetry_watcher.py`)**:
-  - Reconciler loop continuously polling Prometheus Actuator metrics (JVM CPU, memory, HTTP request count, latency via `http_server_requests_seconds_sum/count`, Hikari active DB connections, 5xx error rate).
-  - Categorizes services into `STATELESS_AUTO_HEAL` (e.g. `api-gateway`, `identity-service`, `doctor-service`, `department-service`, `admin-analytics-service`) vs `STATEFUL_TRANSACTIONAL` (e.g. `patient-service`, `appointment-service`, `insurance-service`, `clinical-service`).
-  - **In-Flight Safety Gating**: Requires zero active database connections (`HikariCP`) and zero in-flight HTTP requests before executing automated recovery.
-  - **Flapping Prevention & Cooldowns**: Enforces a 3-cycle anomaly confirmation streak before acting and a 180-second post-recovery cooldown window per service.
-  - **Remediation Execution**: Executes automated Docker container restart for safe stateless services, escalating to human operators when transactional safety constraints are triggered.
-- **Observability & Dashboards**:
-  - Pre-configured Grafana AIOps dashboard (`docker/grafana/dashboards/aiops-ml-anomaly-detection.json`) with anomaly score gauges, detector decision timeline, per-service latency vs error rate correlations, and automated recovery audit events.
-  - Scraped by Prometheus (`ml-anomaly-detector:8000/metrics`) exposing `ml_detector_inference_seconds`, `ml_detector_anomalies_total`, `ml_detector_healthy_total`, and `ml_detector_score`.
-- **End-to-End Test Suite**:
-  - 100% test passing coverage across `test_generator.py`, `test_stage4_pipeline.py`, `test_stage5_api.py`, and `test_watcher_decision.py`.
-
----
-
-## Tech Stack
-
-### Frontend Client (MediCore HMS)
-- Next.js 16.3 (Turbopack, App Router)
-- React 19 & TypeScript
-- Tailwind CSS v4 & Lucide Icons
-- Framer Motion (animated multi-step slide-over drawers, modal transitions, and dynamic directory updates)
-- Responsive Dual-Portal Architecture:
-  - **Administrative Console (`/dashboard`, `/admin/login`)**: Clinician identity management, staff credentials, role-based clearance, and hospital operations.
-  - **Clinical Bedside Terminal (`/clinical/dashboard`, `/clinical/login`, `/terminal/workspace/[patientId]`)**: Real-time inpatient census, bedside charting, vital monitoring, doctor-nurse flag communication, SOAP progress notes, and order management.
-
-### Machine Learning & AIOps Control Loop
-- Python 3.11+, FastAPI, Uvicorn, Pydantic
-- Scikit-learn (Isolation Forest), NumPy, Pandas, Joblib
-- Prometheus Client Python (`prometheus_client`)
-- Telemetry Watcher reconciler with transactional safety gating & Docker socket recovery
-
-### Backend Microservices
-- Java 21, Spring Boot 3.x
-- Spring Cloud Gateway, Eureka (service discovery)
-- Spring Data JPA, Flyway (database migrations)
-- Spring Data Redis / Redisson (caching, distributed locks)
-- Spring for Apache Kafka, Spring AMQP (RabbitMQ)
-- Resilience4j (circuit breakers, retries, bulkheads)
-- Spring Security (OAuth2/JWT, RBAC)
-
-### Data
-- PostgreSQL (database-per-service pattern)
-- Redis (cache + distributed locks)
-- Prometheus TSDB (time-series telemetry storage)
-
-### Observability
-- Prometheus + Grafana (custom AIOps ML Anomaly Detection dashboard)
-- Micrometer (`/actuator/prometheus` endpoint exposition)
-- Loki / ELK Stack (logs)
-- Jaeger / OpenTelemetry (distributed tracing)
-
-### Orchestration & Infrastructure
-- Docker, Docker Compose, Kubernetes, Helm
-- Istio / Linkerd (service mesh, mTLS, traffic shifting)
-- Kubernetes Java Client (`io.kubernetes:client-java`) & Docker API client
-
-### Testing & Validation
-- Pytest (ML generator, pipeline, FastAPI, and Watcher decision tests)
-- Testcontainers (integration tests against real Postgres/Kafka/Redis)
-- Chaos Mesh / LitmusChaos (controlled fault injection)
-- JMeter / Gatling & Node.js synthetic telemetry verification scripts
-
-### CI/CD
-- GitHub Actions / Jenkins
-
----
-
-## Getting Started
-
-### Prerequisites
-- Java 21+ & Maven / Gradle
-- Node.js 20+ & npm
-- Python 3.11+
-- Docker & Docker Compose
-- kubectl + a local Kubernetes cluster (minikube / kind / Docker Desktop)
-
-### Local Setup
-
-#### 1. Start Infrastructure, Microservices & ML Detector
+### 2. Start Backend & Infrastructure
 ```bash
-git clone https://github.com/<your-username>/<repo-name>.git
-cd <repo-name>
-
-# Start databases, Kafka, Redis, Prometheus, Grafana, and ML Anomaly Detector
-docker-compose up -d
-
-# Run Spring Boot backend services
-./mvnw spring-boot:run      # or per-service under /services
+docker compose up -d
 ```
 
-#### 2. Start the Telemetry Watcher & Decision Engine (Optional Standalone)
-The Telemetry Watcher can also be run locally against Prometheus:
-```bash
-cd ml-anomaly-detector
-python -m venv .venv
-source .venv/bin/activate   # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-# Start Telemetry Watcher
-python -m src.watcher.telemetry_watcher
-```
-
-#### 3. Start Frontend Client (MediCore HMS)
+### 3. Start Frontend (`MediCore EHR`)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-#### 4. Run Automated Test Suites
-```bash
-# Test ML Anomaly Detector, API endpoints, and Watcher decision engine
-cd ml-anomaly-detector
-pytest tests/ -v
-
-# Verify Prometheus metrics ingestion
-cd ..
-node scripts/test_prometheus_metrics.mjs
-```
-
-#### 5. Access Portals & Dashboards
-- **Admin Management Console**: [http://localhost:3000/dashboard](http://localhost:3000/dashboard) (Login: [http://localhost:3000/admin/login](http://localhost:3000/admin/login))
-- **Clinical Bedside Terminal**: [http://localhost:3000/clinical/dashboard](http://localhost:3000/clinical/dashboard) (Login: [http://localhost:3000/clinical/login](http://localhost:3000/clinical/login))
-- **Patient Admissions**: [http://localhost:3000/admissions](http://localhost:3000/admissions)
-- **ML Anomaly Detector API & Docs**: [http://localhost:8000/docs](http://localhost:8000/docs) (Health: [http://localhost:8000/health](http://localhost:8000/health), Metrics: [http://localhost:8000/metrics](http://localhost:8000/metrics))
-- **Prometheus UI**: [http://localhost:9090](http://localhost:9090)
-- **Grafana AIOps Dashboard**: [http://localhost:3001](http://localhost:3001)
-
-### Deploying to Kubernetes
-```bash
-kubectl apply -f k8s/
-helm install self-healing ./helm-chart
-```
-
-### Running fault injection
-```bash
-kubectl apply -f chaos/pod-kill-experiment.yaml
-```
+### 4. Access Portals & Dashboards
+- **Landing Page**: [http://localhost:3000](http://localhost:3000)
+- **Admin Console**: [http://localhost:3000/dashboard](http://localhost:3000/dashboard) (Login: `/admin/login`)
+- **Clinical Bedside Terminal**: [http://localhost:3000/terminal](http://localhost:3000/terminal) (Login: `/clinical/login`)
+- **Laboratory & Diagnostics Workstation**: [http://localhost:3000/lab](http://localhost:3000/lab) (Login: `/clinical/login`)
+- **Patient Portal**: [http://localhost:3000/portal](http://localhost:3000/portal)
+- **ML Anomaly Detector**: [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Prometheus**: [http://localhost:9090](http://localhost:9090) | **Grafana**: [http://localhost:3001](http://localhost:3001)
 
 ---
-
-## Evaluation Metrics
-
-The system is benchmarked against a traditional reactive-only baseline (Kubernetes-native restart-on-crash) using:
-
-- **MTTD** — Mean Time to Detect
-- **MTTR** — Mean Time to Recover
-- **False Positive Rate** — unnecessary recovery actions triggered
-- **Precision / Recall / F1** — anomaly detector accuracy against labeled fault-injection runs
-
----
-
-## Roadmap
-
-- [x] Core microservices with Actuator-based health checkpoints
-- [x] Kafka/Redis telemetry pipeline into Prometheus
-- [x] Anomaly detector (baseline: rolling z-score + calibrated Isolation Forest)
-- [x] Decision Engine with auto-heal / alert-only classification & in-flight safety gating
-- [x] Recovery Executor (Docker container restart & Kubernetes reconciliation primitives)
-- [x] Grafana dashboard for live demo (MediCore AIOps ML Anomaly Detection & Control Plane)
-- [ ] Chaos-engineering test suite and MTTD/MTTR benchmarking
-- [ ] IEEE paper writeup
-
----
-
-## References
-
-This project builds on and differentiates itself from existing literature on self-healing microservices, including work on AWS/PostgreSQL insurance platforms, AI-enhanced self-healing Kubernetes, and AI-driven fault prediction for Java microservices. See [`/docs/literature-review.md`](./docs/literature-review.md) for the full comparative table and identified research gaps this project addresses.
-
----
-
-## License
-
-This project is licensed under the MIT License — see [`LICENSE`](./LICENSE) for details.
 
 ## Author
-
-**Shvet Santosh Ghare**
-Final-year B.E. Computer Engineering, Universal College of Engineering, University of Mumbai
-GitHub: [Shvet21](https://github.com/Shvet21)
+**Shvet Santosh Ghare** — Final-year B.E. Computer Engineering, Universal College of Engineering, University of Mumbai ([GitHub: Shvet21](https://github.com/Shvet21))
