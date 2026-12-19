@@ -153,5 +153,39 @@ npm run dev
 
 ---
 
+## Evaluation Metrics
+
+The system is benchmarked against a traditional reactive-only baseline (Kubernetes-native restart-on-crash) using:
+
+- **MTTD** — Mean Time to Detect
+- **MTTR** — Mean Time to Recover
+- **False Positive Rate** — unnecessary recovery actions triggered
+- **Precision / Recall / F1** — anomaly detector accuracy against labeled fault-injection runs
+
+---
+
+## Roadmap
+
+- [x] Core microservices with Actuator-based health checkpoints
+- [x] Kafka/Redis telemetry pipeline into Prometheus
+- [x] Anomaly detector (baseline: rolling z-score + calibrated Isolation Forest)
+- [x] Decision Engine with auto-heal / alert-only classification & in-flight safety gating
+- [x] Recovery Executor (Docker container restart & Kubernetes reconciliation primitives)
+- [x] Grafana dashboard for live demo (MediCore AIOps ML Anomaly Detection & Control Plane)
+- [ ] Chaos-engineering test suite and MTTD/MTTR benchmarking
+- [ ] IEEE paper writeup
+
+---
+
+## References
+
+This project builds on and differentiates itself from existing literature on self-healing microservices, including work on AWS/PostgreSQL insurance platforms, AI-enhanced self-healing Kubernetes, and AI-driven fault prediction for Java microservices. See [`/docs/literature-review.md`](./docs/literature-review.md) for the full comparative table and identified research gaps this project addresses.
+
+---
+
+## License
+
+This project is licensed under the MIT License — see [`LICENSE`](./LICENSE) for details.
+
 ## Author
 **Shvet Santosh Ghare** — Final-year B.E. Computer Engineering, Universal College of Engineering, University of Mumbai ([GitHub: Shvet21](https://github.com/Shvet21))
