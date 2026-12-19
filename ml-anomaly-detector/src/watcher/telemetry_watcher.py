@@ -17,7 +17,12 @@ import urllib.parse
 import urllib.request
 from collections import defaultdict, deque
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from src.config import settings
+from src.watcher.telemetry_logger import TelemetryStore
 
 logging.basicConfig(
     level=logging.INFO,
@@ -29,6 +34,7 @@ PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://127.0.0.1:9090")
 ML_DETECTOR_URL = os.getenv("ML_DETECTOR_URL", "http://127.0.0.1:8000")
 POLL_INTERVAL_SECONDS = int(os.getenv("POLL_INTERVAL_SECONDS", "10"))
 ENABLE_AUTO_HEAL = os.getenv("ENABLE_AUTO_HEAL", "true").lower() in ("true", "1", "yes")
+ENABLE_TELEMETRY_LOGGING = os.getenv("ENABLE_TELEMETRY_LOGGING", "false").lower() in ("true", "1", "yes")
 
 # Known services and their ports / instances in Prometheus
 SERVICES_MAP = {
@@ -122,11 +128,65 @@ class DecisionEngine:
     HEALTHY_ERROR_MAX = 5.0
     HEALTHY_KAFKA_LAG_MAX = 1000.0
 
-    def __init__(self):
+    def __init__(self, thresholds_path: str | Path | None = None):
         self.consecutive_anomalies: Dict[str, int] = {svc: 0 for svc in SERVICES_MAP}
         self.last_recovery_time: Dict[str, float] = {svc: 0.0 for svc in SERVICES_MAP}
         self.global_last_recovery_time: float = 0.0
         self.recovery_history: Dict[str, deque[float]] = defaultdict(lambda: deque(maxlen=20))
+        self.thresholds_path = (
+            Path(thresholds_path)
+            if thresholds_path is not None
+            else Path(settings.models_dir) / "thresholds_active.json"
+        )
+        self._thresholds_mtime: float = 0.0
+        self._service_profiles: Dict[str, Dict[str, Any]] = {}
+        self._refresh_thresholds()
+
+    def _refresh_thresholds(self) -> None:
+        """Hot-reload weekly adaptive thresholds whenever thresholds_active.json changes."""
+        if not self.thresholds_path.exists():
+            return
+        try:
+            mtime = self.thresholds_path.stat().st_mtime
+            if mtime != self._thresholds_mtime:
+                with open(self.thresholds_path, "r", encoding="utf-8") as fh:
+                    payload = json.load(fh)
+                self._service_profiles = payload.get("services", {}) or {}
+                self._thresholds_mtime = mtime
+                logger.info(
+                    "[THRESHOLDS_RELOADED] week=%s services=%d",
+                    payload.get("week", "unknown"),
+                    len(self._service_profiles),
+                )
+        except Exception as exc:
+            logger.warning("Failed to reload weekly thresholds from %s: %s", self.thresholds_path, exc)
+
+    def _service_bounds(self, svc: str) -> tuple[float, float, float, float, float]:
+        """Return (cpu_max, mem_max, latency_max, error_max, kafka_lag_max) for a service."""
+        self._refresh_thresholds()
+        profile = self._service_profiles.get(svc)
+        if not profile:
+            return (
+                self.HEALTHY_CPU_MAX,
+                self.HEALTHY_MEM_MAX,
+                self.HEALTHY_LATENCY_MAX,
+                self.HEALTHY_ERROR_MAX,
+                self.HEALTHY_KAFKA_LAG_MAX,
+            )
+
+        hour = datetime.now(timezone.utc).hour
+        is_daytime = 8 <= hour < 20
+        latency_max = float(
+            profile.get("daytime_latency_warn_ms" if is_daytime else "offpeak_latency_warn_ms")
+            or profile.get("latency_warn_ms", self.HEALTHY_LATENCY_MAX)
+        )
+        return (
+            float(profile.get("cpu_max", self.HEALTHY_CPU_MAX)),
+            float(profile.get("memory_max", self.HEALTHY_MEM_MAX)),
+            latency_max,
+            float(profile.get("error_rate_max", self.HEALTHY_ERROR_MAX)),
+            float(profile.get("kafka_lag_max", self.HEALTHY_KAFKA_LAG_MAX)),
+        )
 
     def evaluate(self, telemetry: ServiceTelemetry, ml_result: Dict[str, Any]) -> Dict[str, Any]:
         svc = telemetry.service_name
@@ -142,19 +202,21 @@ class DecisionEngine:
         consecutive = self.consecutive_anomalies[svc]
         now = time.time()
 
-        # Guardrail: Check whether raw metrics are within normal bounds
+        # Guardrail: Check whether raw metrics are within weekly adaptive service bounds
+        cpu_max, mem_max, lat_max, err_max, lag_max = self._service_bounds(svc)
         if (
-            telemetry.cpu_usage < self.HEALTHY_CPU_MAX
-            and telemetry.memory_usage < self.HEALTHY_MEM_MAX
-            and telemetry.latency_ms < self.HEALTHY_LATENCY_MAX
-            and telemetry.error_rate < self.HEALTHY_ERROR_MAX
-            and telemetry.kafka_lag < self.HEALTHY_KAFKA_LAG_MAX
+            telemetry.cpu_usage < cpu_max
+            and telemetry.memory_usage < mem_max
+            and telemetry.latency_ms < lat_max
+            and telemetry.error_rate < err_max
+            and telemetry.kafka_lag < lag_max
         ):
             return {
                 "action": "SUPPRESSED_HEALTHY_BOUNDS",
                 "reason": (
-                    f"Raw metrics within normal bounds "
-                    f"(CPU={telemetry.cpu_usage:.1f}%, Mem={telemetry.memory_usage:.1f}%, Lat={telemetry.latency_ms:.1f}ms); "
+                    f"Raw metrics within adaptive bounds "
+                    f"(CPU={telemetry.cpu_usage:.1f}%<{cpu_max:.1f}%, Mem={telemetry.memory_usage:.1f}%<{mem_max:.1f}%, "
+                    f"Lat={telemetry.latency_ms:.1f}ms<{lat_max:.1f}ms); "
                     f"recovery suppressed despite anomaly score={score:.3f} > {threshold:.3f}"
                 ),
             }
@@ -267,10 +329,11 @@ class RecoveryExecutor:
 class TelemetryWatcher:
     WARMUP_PERIOD_SECONDS = 45.0
 
-    def __init__(self):
+    def __init__(self, telemetry_store: TelemetryStore | None = None):
         self.prom = PrometheusClient(PROMETHEUS_URL)
         self.detector = AnomalyDetectorClient(ML_DETECTOR_URL)
         self.decision_engine = DecisionEngine()
+        self.telemetry_store = telemetry_store or TelemetryStore()
         self.last_recycle_time: Dict[str, float] = {}
 
     def fetch_all_telemetry(self) -> Dict[str, ServiceTelemetry]:
@@ -370,6 +433,27 @@ class TelemetryWatcher:
             result = self.detector.predict(t)
             if not result:
                 continue
+
+            # Persist observation to rolling 7-day telemetry store when full-system logging is enabled
+            if ENABLE_TELEMETRY_LOGGING:
+                try:
+                    self.telemetry_store.record(
+                        {
+                            "service_name": t.service_name,
+                            "cpu_usage": t.cpu_usage,
+                            "memory_usage": t.memory_usage,
+                            "request_rate": t.request_rate,
+                            "latency_ms": t.latency_ms,
+                            "error_rate": t.error_rate,
+                            "kafka_lag": t.kafka_lag,
+                            "active_db_connections": t.active_db_connections,
+                            "in_flight_requests": t.in_flight_requests,
+                        },
+                        is_healthy=not bool(result.get("anomaly", False)),
+                        recorded_at=now,
+                    )
+                except Exception as exc:
+                    logger.debug("Failed to log telemetry sample for %s: %s", svc, exc)
 
             decision = self.decision_engine.evaluate(t, result)
             score = float(result.get("anomaly_score", 0.0))

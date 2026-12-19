@@ -2,19 +2,52 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
+import os
+import time
+from collections import defaultdict
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
-from collections import defaultdict
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.responses import PlainTextResponse
 
 from src.api.schemas import HealthResponse, PredictionRequest, PredictionResponse
 from src.config import settings
 from src.inference.predictor import InferenceRuntime
+from src.training.weekly_retrainer import WeeklyThresholdTrainer
 
 logger = logging.getLogger(__name__)
+
+
+async def _weekly_retrain_loop(runtime: InferenceRuntime, trainer: WeeklyThresholdTrainer) -> None:
+    """Background loop checking every hour if 7 days elapsed since last threshold calibration."""
+    check_interval = int(os.getenv("WEEKLY_RETRAIN_CHECK_SECONDS", "3600"))
+    seven_days = 7 * 86400.0
+    while True:
+        try:
+            await asyncio.sleep(check_interval)
+            active_path = trainer.active_thresholds_path
+            should_run = False
+            if not active_path.exists():
+                should_run = True
+            else:
+                age = time.time() - active_path.stat().st_mtime
+                if age >= seven_days:
+                    should_run = True
+
+            if should_run:
+                result = trainer.recalibrate(days=7)
+                if result.get("model_retrained"):
+                    runtime.load()
+                    logger.info("Hot-reloaded Isolation Forest model after weekly recalibration.")
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:  # pragma: no cover
+            logger.warning("Weekly retrain check failed: %s", exc)
 
 
 @asynccontextmanager
@@ -26,10 +59,25 @@ async def lifespan(app: FastAPI):
         app.state.runtime.model_loaded = False
         logger.exception("Model load failed during startup: %s", exc)
         raise RuntimeError(f"Failed to initialize ML inference service: {exc}") from exc
-    yield
+
+    retrain_task: asyncio.Task | None = None
+    if os.getenv("ENABLE_WEEKLY_SCHEDULER", "false").lower() in ("true", "1", "yes"):
+        retrain_task = asyncio.create_task(_weekly_retrain_loop(app.state.runtime, app.state.trainer))
+    try:
+        yield
+    finally:
+        if retrain_task is not None:
+            retrain_task.cancel()
+            try:
+                await retrain_task
+            except asyncio.CancelledError:
+                pass
 
 
-def create_app(runtime: InferenceRuntime | None = None) -> FastAPI:
+def create_app(
+    runtime: InferenceRuntime | None = None,
+    trainer: WeeklyThresholdTrainer | None = None,
+) -> FastAPI:
     """Create the FastAPI application and attach the runtime model loader."""
     app = FastAPI(
         title="ML Anomaly Detector",
@@ -38,6 +86,9 @@ def create_app(runtime: InferenceRuntime | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.runtime = runtime or InferenceRuntime()
+    app.state.trainer = trainer or WeeklyThresholdTrainer(
+        models_dir=app.state.runtime.model_path.parent
+    )
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
@@ -134,6 +185,28 @@ def create_app(runtime: InferenceRuntime | None = None) -> FastAPI:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Prediction failed") from exc
 
         return PredictionResponse(**result)
+
+    @app.get("/thresholds/active")
+    async def get_active_thresholds() -> dict[str, Any]:
+        active_path = app.state.trainer.active_thresholds_path
+        if not active_path.exists():
+            return {
+                "status": "default_fallback",
+                "message": "No weekly calibration profile generated yet.",
+                "services": {},
+            }
+        with open(active_path, "r", encoding="utf-8") as fh:
+            return json.load(fh)
+
+    @app.post("/recalibrate/weekly")
+    async def recalibrate_weekly(
+        days: int = Query(default=7, ge=1, le=30),
+        retrain_model: bool = Query(default=True),
+    ) -> dict[str, Any]:
+        result = app.state.trainer.recalibrate(days=days, retrain_model=retrain_model)
+        if result.get("model_retrained") and app.state.runtime.model_loaded:
+            app.state.runtime.load()
+        return result
 
     return app
 
