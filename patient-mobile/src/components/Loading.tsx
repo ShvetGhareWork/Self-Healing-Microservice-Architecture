@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, ActivityIndicator, Text, StyleSheet } from 'react-native';
+import { ehrTokens } from '../theme/ehrTokens';
 
 interface LoadingProps {
   message?: string;
@@ -8,7 +9,7 @@ interface LoadingProps {
 export const Loading: React.FC<LoadingProps> = ({ message = 'Loading...' }) => {
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color="#0284c7" />
+      <ActivityIndicator size="large" color={ehrTokens.colors.primaryBlue} />
       {message ? <Text style={styles.message}>{message}</Text> : null}
     </View>
   );
@@ -20,12 +21,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#f8fafc',
+    backgroundColor: ehrTokens.colors.pageBg,
   },
   message: {
-    marginTop: 12,
-    fontSize: 15,
-    color: '#64748b',
+    fontFamily: ehrTokens.fonts.sans,
+    marginTop: 10,
+    fontSize: 13,
+    color: ehrTokens.colors.textSecondary,
   },
 });
-

@@ -50,6 +50,7 @@ public class DataInitializer implements CommandLineRunner {
         Department inpatientDept = ensureDepartment("Inpatient Ward", "INP");
         seedDefaultDoctor(inpatientDept);
         seedDefaultNurse(inpatientDept);
+        seedDefaultPatient();
         seedInitialAuditLogs();
     }
 
@@ -227,6 +228,47 @@ public class DataInitializer implements CommandLineRunner {
             staffRepository.save(staff);
         }
         log.info(" DEFAULT NURSE ACCOUNT READY:  {} | Badge: {}", nurseStaffId, nurseBadge);
+    }
+
+    public void seedDefaultPatient() {
+        String patientCode = "PT-2026-0001";
+        String patientEmail = "patient@medicore.org";
+
+        User patientUser = userRepository.findByStaffId(patientCode)
+                .or(() -> userRepository.findByEmail(patientEmail))
+                .or(() -> userRepository.findByUsername(patientEmail))
+                .orElse(null);
+
+        if (patientUser == null) {
+            log.info("Creating default Patient Portal account (PT-2026-0001)...");
+            patientUser = User.builder()
+                    .username(patientEmail)
+                    .email(patientEmail)
+                    .fullName("Robert Karlos")
+                    .staffId(patientCode)
+                    .password(passwordEncoder.encode("Patient@12345"))
+                    .providerType(AuthProviderType.EMAIL)
+                    .roles(Set.of(RoleType.PATIENT))
+                    .accessLevel(AccessLevelType.STANDARD)
+                    .loginMethod(LoginMethodType.PASSWORD)
+                    .status(StaffStatusType.ACTIVE)
+                    .build();
+        } else {
+            patientUser.setPassword(passwordEncoder.encode("Patient@12345"));
+            patientUser.setStaffId(patientCode);
+            patientUser.setRoles(Set.of(RoleType.PATIENT));
+            patientUser.setStatus(StaffStatusType.ACTIVE);
+            patientUser.setFailedLoginAttempts(0);
+            patientUser.setLockedUntil(null);
+        }
+
+        userRepository.save(patientUser);
+        log.info("==================================================================");
+        log.info(" DEFAULT PATIENT PORTAL ACCOUNT READY:");
+        log.info(" Username / Email: {}", patientEmail);
+        log.info(" Patient Code:     {}", patientCode);
+        log.info(" Password:         Patient@12345");
+        log.info("==================================================================");
     }
 
     public void seedInitialAuditLogs() {

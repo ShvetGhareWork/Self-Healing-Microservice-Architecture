@@ -18,6 +18,8 @@ import { getUserProfile } from "@/lib/auth";
 import {
   getPatientEncounters,
   getEncounterTimeline,
+  getPatientPortalSummary,
+  PatientPortalSummaryDto,
   searchMedicines,
   getMedicineById,
   EncounterDto,
@@ -26,6 +28,7 @@ import {
 } from "@/lib/api/clinicalApi";
 import { getPatientById, PatientDto } from "@/lib/api/patientApi";
 import MedicineSearchAutocomplete from "@/components/clinical/MedicineSearchAutocomplete";
+import DiagnosticPdfModal from "@/components/clinical/DiagnosticPdfModal";
 
 interface PrescribedMedicineDisplay {
   prescriptionItemId?: string;
@@ -49,7 +52,26 @@ export default function PatientPortal() {
   const [patient, setPatient] = useState<PatientDto | null>(null);
 
   // Active navigation
-  const [activeTab, setActiveTab] = useState<"PRESCRIPTIONS" | "ENCYCLOPEDIA" | "VISITS">("PRESCRIPTIONS");
+  const [activeTab, setActiveTab] = useState<
+    "REPORTS" | "PRESCRIPTIONS" | "CARE_SUMMARY" | "ENCYCLOPEDIA" | "VISITS"
+  >("REPORTS");
+
+  // Portal summary state (verified labs, vitals, diagnoses/discharge)
+  const [portalSummary, setPortalSummary] = useState<PatientPortalSummaryDto | null>(null);
+  const [viewerDoc, setViewerDoc] = useState<{ id: string; name?: string | null } | null>(null);
+
+  // Auto-authenticate if user signed in via /login with a PATIENT token
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("token");
+      if (token) {
+        const profile = getUserProfile(token);
+        if (profile?.roles?.includes("PATIENT")) {
+          setIsAuthenticated(true);
+        }
+      }
+    }
+  }, []);
 
   // Prescriptions state
   const [prescriptions, setPrescriptions] = useState<PrescribedMedicineDisplay[]>([]);
@@ -107,6 +129,40 @@ export default function PatientPortal() {
         }
 
         // 2. Fetch encounters
+        // 2. Fetch unified patient portal summary (verified diagnostics, prescriptions, vitals, diagnoses/discharge)
+        try {
+          const summary = await getPatientPortalSummary(patientId);
+          if (isMounted) {
+            setPortalSummary(summary);
+            setEncounters(
+              (summary.encounters || []).map((e) => ({
+                encounterId: e.encounterId,
+                patientId,
+                createdAt: e.createdAt,
+                createdBy: { userId: 0, staffId: "PHYSICIAN", role: "DOCTOR" },
+              }))
+            );
+            setPrescriptions(
+              (summary.prescriptions || []).map((rx) => ({
+                prescriptionItemId: rx.entryId,
+                medicationDisplay: rx.medicationDisplay,
+                doseValue: Number(rx.doseValue || 0),
+                doseUnit: rx.doseUnit,
+                route: rx.route,
+                frequency: rx.frequency || undefined,
+                duration: rx.duration || undefined,
+                authorStaffId: rx.prescribedByStaffId || undefined,
+                prescribedAt: rx.prescribedAt,
+                encounterId: "",
+              }))
+            );
+          }
+          if (isMounted) setIsLoadingRx(false);
+          return;
+        } catch {
+          // Fallback to clinical encounter timeline if staff is previewing
+        }
+
         const encPage = await getPatientEncounters(patientId);
         const encList = encPage.items || [];
         if (isMounted) setEncounters(encList);
@@ -350,8 +406,19 @@ export default function PatientPortal() {
       </div>
 
       {/* Flat Tabs Strip */}
-      <div className="bg-white border-b border-[#D1D5DB] px-4 shrink-0">
-        <div className="max-w-7xl mx-auto flex items-center gap-6">
+      <div className="bg-white border-b border-[#D1D5DB] px-4 shrink-0 overflow-x-auto">
+        <div className="max-w-7xl mx-auto flex items-center gap-6 whitespace-nowrap">
+          <button
+            type="button"
+            onClick={() => setActiveTab("REPORTS")}
+            className={`py-2 text-xs font-semibold transition-colors cursor-pointer border-b-2 ${
+              activeTab === "REPORTS"
+                ? "border-[#1D4ED8] text-[#1D4ED8]"
+                : "border-transparent text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Lab &amp; Diagnostic Reports ({portalSummary?.verifiedDiagnostics?.length || 0})
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab("PRESCRIPTIONS")}
@@ -365,6 +432,17 @@ export default function PatientPortal() {
           </button>
           <button
             type="button"
+            onClick={() => setActiveTab("CARE_SUMMARY")}
+            className={`py-2 text-xs font-semibold transition-colors cursor-pointer border-b-2 ${
+              activeTab === "CARE_SUMMARY"
+                ? "border-[#1D4ED8] text-[#1D4ED8]"
+                : "border-transparent text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Vitals &amp; Care Summary
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab("ENCYCLOPEDIA")}
             className={`py-2 text-xs font-semibold transition-colors cursor-pointer border-b-2 ${
               activeTab === "ENCYCLOPEDIA"
@@ -372,7 +450,7 @@ export default function PatientPortal() {
                 : "border-transparent text-slate-600 hover:text-slate-900"
             }`}
           >
-            Medicine Search & Safety Guide
+            Medicine Search &amp; Safety Guide
           </button>
           <button
             type="button"
@@ -390,6 +468,216 @@ export default function PatientPortal() {
 
       {/* Main Workspace Body */}
       <main className="max-w-7xl mx-auto px-4 py-4 w-full flex-1 space-y-4">
+        {/* TAB 0: VERIFIED LAB & DIAGNOSTIC REPORTS */}
+        {activeTab === "REPORTS" && (
+          <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-4 shadow-none space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E5E7EB]">
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Verified Laboratory &amp; Diagnostic Reports
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Pathologist-verified diagnostic results, condition summaries, and printable PDF soft copies.
+                </p>
+              </div>
+              <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-[2px] border border-emerald-200">
+                PATHOLOGIST VERIFIED
+              </span>
+            </div>
+
+            {isLoadingRx ? (
+              <div className="p-8 text-center text-slate-400 space-y-2">
+                <RefreshCw className="size-4 animate-spin mx-auto text-[#1D4ED8]" />
+                <p className="text-xs">Loading verified diagnostic reports...</p>
+              </div>
+            ) : (portalSummary?.verifiedDiagnostics?.length || 0) > 0 ? (
+              <div className="space-y-3">
+                {portalSummary!.verifiedDiagnostics.map((rep) => (
+                  <div
+                    key={rep.orderEntryId}
+                    className="border border-[#D1D5DB] rounded-[3px] bg-white overflow-hidden"
+                  >
+                    <div className="bg-[#F9FAFB] border-b border-[#D1D5DB] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-slate-900">{rep.requestedItem}</span>
+                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[2px] bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            VERIFIED
+                          </span>
+                          {rep.hasCriticalValue && (
+                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[2px] bg-red-50 text-[#DC2626] border border-red-300 font-bold">
+                              CRITICAL ALERT
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+                          {rep.orderKind} · Verified by {rep.verifiedByStaffId || "Pathologist"} ·{" "}
+                          {rep.verifiedAt ? new Date(rep.verifiedAt).toLocaleString() : ""}
+                        </div>
+                      </div>
+
+                      {rep.documentId && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setViewerDoc({ id: rep.documentId!, name: rep.documentFileName })
+                          }
+                          className="px-3 py-1.5 rounded-[3px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[11px] font-semibold cursor-pointer"
+                        >
+                          View / Print Soft Copy (PDF)
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="p-3.5 space-y-2.5 text-xs">
+                      {rep.clinicalSummary && (
+                        <div className="p-2.5 rounded-[3px] bg-blue-50/70 border border-blue-200 text-slate-800">
+                          <span className="font-mono text-[10px] font-bold uppercase text-[#1D4ED8] block mb-0.5">
+                            Condition Summary
+                          </span>
+                          {rep.clinicalSummary}
+                        </div>
+                      )}
+
+                      {rep.impression && (
+                        <div className="p-2.5 rounded-[3px] bg-emerald-50 border border-emerald-200 text-slate-800">
+                          <span className="font-mono text-[10px] font-bold uppercase text-emerald-800 block mb-0.5">
+                            Pathologist Impression
+                          </span>
+                          {rep.impression}
+                        </div>
+                      )}
+
+                      {rep.results && rep.results.length > 0 && (
+                        <div className="border border-[#D1D5DB] rounded-[3px] overflow-x-auto">
+                          <table className="w-full text-left border-collapse text-[11px]">
+                            <thead>
+                              <tr className="bg-[#F9FAFB] border-b border-[#D1D5DB] text-[10px] font-bold uppercase text-slate-600">
+                                <th className="px-3 py-1.5">Parameter</th>
+                                <th className="px-3 py-1.5">Value</th>
+                                <th className="px-3 py-1.5">Unit</th>
+                                <th className="px-3 py-1.5">Reference Range</th>
+                                <th className="px-3 py-1.5">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#E5E7EB]">
+                              {rep.results.map((r, i) => (
+                                <tr key={i}>
+                                  <td className="px-3 py-1.5 font-semibold text-slate-900">{r.parameter}</td>
+                                  <td className="px-3 py-1.5 font-mono text-slate-900">{r.value}</td>
+                                  <td className="px-3 py-1.5 text-slate-600">{r.unit}</td>
+                                  <td className="px-3 py-1.5 font-mono text-slate-500">{r.referenceRange}</td>
+                                  <td className="px-3 py-1.5">
+                                    <span
+                                      className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] border ${
+                                        r.flag === "CRITICAL"
+                                          ? "bg-red-50 text-[#DC2626] border-red-300"
+                                          : r.flag === "HIGH" || r.flag === "LOW"
+                                          ? "bg-amber-50 text-amber-800 border-amber-300"
+                                          : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                      }`}
+                                    >
+                                      {r.flag}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="border border-[#D1D5DB] rounded-[3px] p-6 text-center text-xs text-slate-500 bg-[#F9FAFB]">
+                No verified laboratory or diagnostic reports are available yet.
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB: VITALS & CARE SUMMARY */}
+        {activeTab === "CARE_SUMMARY" && (
+          <div className="space-y-4">
+            <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-4 space-y-3">
+              <div className="pb-2 border-b border-[#E5E7EB] flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Latest Recorded Vitals
+                </h2>
+                {portalSummary?.latestVitals?.recordedAt && (
+                  <span className="font-mono text-[10px] text-slate-500">
+                    Recorded {new Date(portalSummary.latestVitals.recordedAt).toLocaleString()}
+                  </span>
+                )}
+              </div>
+
+              {portalSummary?.latestVitals?.vitals ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  {Object.entries(portalSummary.latestVitals.vitals)
+                    .filter(([, v]) => v !== null && v !== undefined && typeof v !== "object")
+                    .map(([k, v]) => (
+                      <div key={k} className="p-2.5 rounded-[3px] border border-[#D1D5DB] bg-[#F9FAFB]">
+                        <div className="text-[10px] font-bold uppercase text-slate-500">
+                          {k.replace(/([A-Z])/g, " $1")}
+                        </div>
+                        <div className="font-mono text-sm font-bold text-slate-900 mt-0.5">
+                          {String(v)}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              ) : (
+                <div className="p-4 text-xs text-slate-500 bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px]">
+                  No vitals recorded yet for your active visits.
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-4 space-y-3">
+              <div className="pb-2 border-b border-[#E5E7EB]">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Diagnoses, Treatment Plans &amp; Discharge Summaries
+                </h2>
+              </div>
+
+              {(portalSummary?.diagnosesAndDischarge?.length || 0) > 0 ? (
+                <div className="space-y-2.5">
+                  {portalSummary!.diagnosesAndDischarge.map((item) => (
+                    <div
+                      key={item.entryId}
+                      className="p-3 rounded-[3px] border border-[#D1D5DB] bg-[#F9FAFB] text-xs space-y-1"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] bg-blue-50 text-[#1D4ED8] border border-blue-200">
+                          {item.type.replace(/_/g, " ")}
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-500">
+                          {item.authorStaffId} · {new Date(item.recordedAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="text-slate-800 space-y-0.5 pt-1">
+                        {Object.entries(item.content).map(([k, v]) => (
+                          <div key={k}>
+                            <span className="font-semibold text-slate-700 capitalize">
+                              {k.replace(/([A-Z])/g, " $1")}:{" "}
+                            </span>
+                            <span>{typeof v === "object" ? JSON.stringify(v) : String(v)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-4 text-xs text-slate-500 bg-[#F9FAFB] border border-[#D1D5DB] rounded-[3px]">
+                  No diagnoses or discharge summaries recorded yet.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         {/* TAB 1: PRESCRIPTIONS */}
         {activeTab === "PRESCRIPTIONS" && (
           <div className="bg-white border border-[#D1D5DB] rounded-[3px] p-4 shadow-none space-y-4">
@@ -688,6 +976,11 @@ export default function PatientPortal() {
           </a>
         </div>
       </footer>
+      <DiagnosticPdfModal
+        documentId={viewerDoc?.id || null}
+        fileName={viewerDoc?.name}
+        onClose={() => setViewerDoc(null)}
+      />
     </div>
   );
 }

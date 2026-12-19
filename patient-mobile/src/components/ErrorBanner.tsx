@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { ehrTokens } from '../theme/ehrTokens';
 
 interface ErrorBannerProps {
   message: string;
@@ -32,57 +33,56 @@ export const ErrorBanner: React.FC<ErrorBannerProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    padding: 12,
-    borderRadius: 8,
-    marginVertical: 8,
+    padding: 10,
+    borderRadius: ehrTokens.radii.panel,
+    marginVertical: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    borderWidth: 1,
   },
   error: {
-    backgroundColor: '#fee2e2',
-    borderColor: '#fca5a5',
-    borderWidth: 1,
+    backgroundColor: ehrTokens.colors.alertRedBg,
+    borderColor: ehrTokens.colors.alertRedBorder,
   },
   warning: {
-    backgroundColor: '#fef3c7',
-    borderColor: '#fcd34d',
-    borderWidth: 1,
+    backgroundColor: ehrTokens.colors.amberBg,
+    borderColor: ehrTokens.colors.amberBorder,
   },
   info: {
-    backgroundColor: '#e0f2fe',
-    borderColor: '#bae6fd',
-    borderWidth: 1,
+    backgroundColor: ehrTokens.colors.primaryBlueBg,
+    borderColor: ehrTokens.colors.primaryBlueBorder,
   },
   textContainer: {
     flex: 1,
     marginRight: 8,
   },
   message: {
-    fontSize: 14,
-    lineHeight: 18,
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 12,
+    lineHeight: 17,
   },
   errorText: {
-    color: '#b91c1c',
+    color: ehrTokens.colors.alertRed,
   },
   warningText: {
-    color: '#92400e',
+    color: ehrTokens.colors.amberText,
   },
   infoText: {
-    color: '#0369a1',
+    color: ehrTokens.colors.primaryBlue,
   },
   retryButton: {
-    backgroundColor: '#ffffff',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
+    backgroundColor: ehrTokens.colors.panelBg,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: ehrTokens.radii.control,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: ehrTokens.colors.panelBorder,
   },
   retryText: {
-    fontSize: 13,
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 12,
     fontWeight: '600',
-    color: '#0f172a',
+    color: ehrTokens.colors.textPrimary,
   },
 });
-

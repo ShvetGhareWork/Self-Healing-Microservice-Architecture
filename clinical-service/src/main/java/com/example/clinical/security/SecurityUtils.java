@@ -62,6 +62,24 @@ public final class SecurityUtils {
         return getValidatedClinicalRole();
     }
 
+    public static boolean isPatientCaller() {
+        ClinicalPrincipal principal = getCurrentPrincipal();
+        Set<String> roles = principal.roles();
+        return roles != null && roles.contains("PATIENT") && !roles.contains("DOCTOR") && !roles.contains("NURSE");
+    }
+
+    public static void requirePatientOrClinicalAccess() {
+        ClinicalPrincipal principal = getCurrentPrincipal();
+        Set<String> roles = principal.roles();
+        if (roles == null || roles.isEmpty()) {
+            throw new UnauthorizedClinicalOperationException("No roles assigned to authenticated principal");
+        }
+        if (roles.contains("PATIENT")) {
+            return;
+        }
+        getValidatedClinicalRole();
+    }
+
     public static void validateRoleForEntryType(AuthorRole role, EntryType entryType) {
         if (entryType.isDoctorType() && role != AuthorRole.DOCTOR) {
             throw new UnauthorizedClinicalOperationException("Role " + role + " is not authorized to create doctor entry type " + entryType);

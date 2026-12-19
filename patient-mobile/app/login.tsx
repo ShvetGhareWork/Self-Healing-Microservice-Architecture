@@ -14,6 +14,7 @@ import { Button } from '../src/components/Button';
 import { ErrorBanner } from '../src/components/ErrorBanner';
 import { getApiBaseUrl } from '../src/api/client';
 import { AppError } from '../src/types/api';
+import { ehrTokens } from '../src/theme/ehrTokens';
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -67,61 +68,70 @@ export default function LoginScreen() {
         style={styles.keyboardView}
       >
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.header}>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>MediCore Mobile</Text>
+          {/* Top EHR Header Strip */}
+          <View style={styles.topStrip}>
+            <Text style={styles.topStripBrand}>MEDICORE EHR | PATIENT PORTAL</Text>
+            <View style={styles.hipaaBadge}>
+              <Text style={styles.hipaaBadgeText}>HIPAA COMPLIANT</Text>
             </View>
-            <Text style={styles.title}>Patient Portal</Text>
-            <Text style={styles.subtitle}>Sign in to view your medical details and book appointments</Text>
           </View>
 
           <View style={styles.formCard}>
-            {errorMessage ? (
-              <ErrorBanner message={errorMessage} type="error" />
-            ) : null}
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Patient Code, Username, or Email</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. PT-2026-0001 or patient1@medicore.org"
-                placeholderTextColor="#94a3b8"
-                autoCapitalize="none"
-                autoCorrect={false}
-                value={username}
-                onChangeText={setUsername}
-                editable={!loading}
-              />
+            <View style={styles.cardHeader}>
+              <Text style={styles.cardHeaderTitle}>PATIENT PORTAL AUTHENTICATION</Text>
+              <Text style={styles.cardHeaderSub}>
+                Sign in with your Patient Code, username, or email to access records and appointments.
+              </Text>
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Password</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your password"
-                placeholderTextColor="#94a3b8"
-                secureTextEntry
-                autoCapitalize="none"
-                value={password}
-                onChangeText={setPassword}
-                editable={!loading}
+            <View style={styles.cardBody}>
+              {errorMessage ? (
+                <ErrorBanner message={errorMessage} type="error" />
+              ) : null}
+
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>PATIENT CODE / USERNAME / EMAIL</Text>
+                <TextInput
+                  style={[styles.input, styles.monoInput]}
+                  placeholder="e.g. PT-2026-0001 or patient@medicore.org"
+                  placeholderTextColor={ehrTokens.colors.textMuted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={username}
+                  onChangeText={setUsername}
+                  editable={!loading}
+                />
+              </View>
+
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>PASSWORD</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your password"
+                  placeholderTextColor={ehrTokens.colors.textMuted}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  value={password}
+                  onChangeText={setPassword}
+                  editable={!loading}
+                />
+              </View>
+
+              <Button
+                title="Sign In to Patient Portal"
+                onPress={handleLogin}
+                loading={loading}
+                disabled={loading}
+                style={styles.loginButton}
               />
             </View>
-
-            <Button
-              title="Sign In"
-              onPress={handleLogin}
-              loading={loading}
-              disabled={loading}
-              style={styles.loginButton}
-            />
           </View>
 
           <View style={styles.footer}>
-            <Text style={styles.footerLabel}>Connecting to API Gateway:</Text>
+            <Text style={styles.footerLabel}>API GATEWAY ENDPOINT</Text>
             <Text style={styles.footerUrl}>{apiBaseUrl}</Text>
             <Text style={styles.footerHelp}>
-              Configure EXPO_PUBLIC_API_BASE_URL in .env to point to your laptop's Wi-Fi IP.
+              Configure EXPO_PUBLIC_API_BASE_URL in .env to point to your laptop&apos;s Wi-Fi IP.
             </Text>
           </View>
         </ScrollView>
@@ -133,7 +143,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: ehrTokens.colors.pageBg,
   },
   keyboardView: {
     flex: 1,
@@ -141,92 +151,122 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 24,
+    padding: 18,
   },
-  header: {
+  topStrip: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 28,
-  },
-  badge: {
-    backgroundColor: '#e0f2fe',
+    justifyContent: 'space-between',
+    backgroundColor: ehrTokens.colors.panelBg,
+    borderWidth: 1,
+    borderColor: ehrTokens.colors.panelBorder,
+    borderRadius: ehrTokens.radii.panel,
     paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 16,
-    marginBottom: 10,
+    paddingVertical: 10,
+    marginBottom: 12,
   },
-  badgeText: {
-    color: '#0284c7',
-    fontWeight: '700',
+  topStripBrand: {
+    fontFamily: ehrTokens.fonts.sans,
     fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontWeight: '700',
+    color: ehrTokens.colors.textPrimary,
+    letterSpacing: -0.2,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#0f172a',
-    textAlign: 'center',
+  hipaaBadge: {
+    backgroundColor: ehrTokens.colors.emeraldBg,
+    borderWidth: 1,
+    borderColor: ehrTokens.colors.emeraldBorder,
+    borderRadius: ehrTokens.radii.badge,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
   },
-  subtitle: {
-    fontSize: 14,
-    color: '#64748b',
-    textAlign: 'center',
-    marginTop: 6,
-    maxWidth: 280,
+  hipaaBadgeText: {
+    fontFamily: ehrTokens.fonts.mono,
+    fontSize: 9,
+    fontWeight: '700',
+    color: ehrTokens.colors.emeraldText,
   },
   formCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
+    backgroundColor: ehrTokens.colors.panelBg,
+    borderRadius: ehrTokens.radii.panel,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: ehrTokens.colors.panelBorder,
+    overflow: 'hidden',
+  },
+  cardHeader: {
+    backgroundColor: ehrTokens.colors.tableHeaderBg,
+    borderBottomWidth: 1,
+    borderBottomColor: ehrTokens.colors.subtleBorder,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  cardHeaderTitle: {
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 13,
+    fontWeight: '700',
+    color: ehrTokens.colors.textPrimary,
+    letterSpacing: 0.2,
+  },
+  cardHeaderSub: {
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 12,
+    color: ehrTokens.colors.textSecondary,
+    marginTop: 3,
+    lineHeight: 17,
+  },
+  cardBody: {
+    padding: 16,
   },
   inputGroup: {
-    marginBottom: 16,
+    marginBottom: 14,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#334155',
-    marginBottom: 6,
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 10,
+    fontWeight: '700',
+    color: ehrTokens.colors.textSecondary,
+    letterSpacing: 0.6,
+    marginBottom: 5,
   },
   input: {
-    backgroundColor: '#f8fafc',
+    fontFamily: ehrTokens.fonts.sans,
+    backgroundColor: ehrTokens.colors.tableHeaderBg,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: '#0f172a',
+    borderColor: ehrTokens.colors.panelBorder,
+    borderRadius: ehrTokens.radii.control,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: ehrTokens.colors.textPrimary,
+  },
+  monoInput: {
+    fontFamily: ehrTokens.fonts.mono,
   },
   loginButton: {
-    marginTop: 8,
+    marginTop: 6,
   },
   footer: {
-    marginTop: 32,
+    marginTop: 22,
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
   },
   footerLabel: {
-    fontSize: 12,
-    color: '#94a3b8',
-    fontWeight: '500',
+    fontFamily: ehrTokens.fonts.mono,
+    fontSize: 10,
+    fontWeight: '700',
+    color: ehrTokens.colors.textMuted,
   },
   footerUrl: {
-    fontSize: 13,
-    color: '#475569',
-    fontWeight: '700',
+    fontFamily: ehrTokens.fonts.mono,
+    fontSize: 12,
+    color: ehrTokens.colors.textSecondary,
+    fontWeight: '600',
     marginTop: 2,
   },
   footerHelp: {
+    fontFamily: ehrTokens.fonts.sans,
     fontSize: 11,
-    color: '#94a3b8',
+    color: ehrTokens.colors.textMuted,
     textAlign: 'center',
     marginTop: 4,
   },

@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { ehrTokens } from '../theme/ehrTokens';
 
 interface CardProps {
   title?: string;
@@ -24,34 +25,35 @@ export const Card: React.FC<CardProps> = ({ title, subtitle, children, style }) 
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 16,
-    marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: ehrTokens.colors.panelBg,
+    borderRadius: ehrTokens.radii.panel,
+    marginVertical: 6,
     borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderColor: ehrTokens.colors.panelBorder,
+    overflow: 'hidden',
   },
   header: {
-    marginBottom: 12,
+    backgroundColor: ehrTokens.colors.tableHeaderBg,
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-    paddingBottom: 8,
+    borderBottomColor: ehrTokens.colors.subtleBorder,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   title: {
-    fontSize: 17,
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#0f172a',
+    color: ehrTokens.colors.textPrimary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
   },
   subtitle: {
-    fontSize: 13,
-    color: '#64748b',
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 11,
+    color: ehrTokens.colors.textMuted,
     marginTop: 2,
   },
-  content: {},
+  content: {
+    padding: 14,
+  },
 });
-

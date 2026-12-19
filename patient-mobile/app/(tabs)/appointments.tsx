@@ -15,6 +15,7 @@ import { ErrorBanner } from '../../src/components/ErrorBanner';
 import { Loading } from '../../src/components/Loading';
 import { Button } from '../../src/components/Button';
 import { AppError } from '../../src/types/api';
+import { ehrTokens } from '../../src/theme/ehrTokens';
 
 export default function AppointmentsScreen() {
   const { patientId } = useAuth();
@@ -158,7 +159,7 @@ export default function AppointmentsScreen() {
         renderItem={renderItem}
         contentContainerStyle={styles.listContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0284c7']} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[ehrTokens.colors.primaryBlue]} />
         }
         ListEmptyComponent={
           !loading && !errorMessage ? (
@@ -192,135 +193,146 @@ export default function AppointmentsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: ehrTokens.colors.pageBg,
   },
   errorContainer: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingTop: 8,
   },
   listContent: {
-    padding: 16,
-    paddingBottom: 90,
+    padding: 14,
+    paddingBottom: 88,
   },
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: ehrTokens.colors.panelBg,
+    borderRadius: ehrTokens.radii.panel,
+    padding: 14,
+    marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: ehrTokens.colors.panelBorder,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: ehrTokens.colors.subtleBorder,
   },
   statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: ehrTokens.radii.badge,
+    borderWidth: 1,
   },
   badgeUpcoming: {
-    backgroundColor: '#dcfce7',
+    backgroundColor: ehrTokens.colors.emeraldBg,
+    borderColor: ehrTokens.colors.emeraldBorder,
   },
   badgePast: {
-    backgroundColor: '#f1f5f9',
+    backgroundColor: ehrTokens.colors.tableHeaderBg,
+    borderColor: ehrTokens.colors.panelBorder,
   },
   statusText: {
-    fontSize: 12,
+    fontFamily: ehrTokens.fonts.mono,
+    fontSize: 10,
     fontWeight: '700',
+    textTransform: 'uppercase',
   },
   textUpcoming: {
-    color: '#15803d',
+    color: ehrTokens.colors.emeraldText,
   },
   textPast: {
-    color: '#64748b',
+    color: ehrTokens.colors.textMuted,
   },
   appointmentId: {
-    fontSize: 12,
-    color: '#94a3b8',
+    fontFamily: ehrTokens.fonts.mono,
+    fontSize: 11,
+    color: ehrTokens.colors.textMuted,
     fontWeight: '600',
   },
   timeText: {
-    fontSize: 16,
+    fontFamily: ehrTokens.fonts.mono,
+    fontSize: 12,
     fontWeight: '700',
-    color: '#0f172a',
+    color: ehrTokens.colors.textPrimary,
     marginBottom: 8,
   },
   doctorSection: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: ehrTokens.colors.tableHeaderBg,
+    borderWidth: 1,
+    borderColor: ehrTokens.colors.subtleBorder,
     padding: 10,
-    borderRadius: 8,
+    borderRadius: ehrTokens.radii.panel,
     marginBottom: 8,
   },
   doctorName: {
-    fontSize: 15,
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#1e293b',
+    color: ehrTokens.colors.textPrimary,
   },
   doctorSpecialization: {
-    fontSize: 13,
-    color: '#0284c7',
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 12,
+    color: ehrTokens.colors.primaryBlue,
     fontWeight: '500',
     marginTop: 2,
   },
   reasonSection: {
     flexDirection: 'row',
-    paddingTop: 4,
+    paddingTop: 2,
   },
   reasonLabel: {
-    fontSize: 13,
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 12,
     fontWeight: '600',
-    color: '#64748b',
+    color: ehrTokens.colors.textMuted,
     marginRight: 6,
   },
   reasonValue: {
-    fontSize: 13,
-    color: '#334155',
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 12,
+    color: ehrTokens.colors.textSecondary,
     flex: 1,
   },
   emptyContainer: {
-    padding: 32,
+    padding: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 40,
+    marginTop: 32,
+    backgroundColor: ehrTokens.colors.panelBg,
+    borderWidth: 1,
+    borderColor: ehrTokens.colors.panelBorder,
+    borderRadius: ehrTokens.radii.panel,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: 6,
+    color: ehrTokens.colors.textPrimary,
+    marginBottom: 4,
   },
   emptySubtitle: {
-    fontSize: 14,
-    color: '#64748b',
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 12,
+    color: ehrTokens.colors.textSecondary,
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
   },
   emptyButton: {
-    minWidth: 220,
+    minWidth: 200,
   },
   bottomBar: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    padding: 16,
-    backgroundColor: '#ffffff',
+    padding: 12,
+    backgroundColor: ehrTokens.colors.panelBg,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: ehrTokens.colors.panelBorder,
   },
-  bookButton: {
-    shadowColor: '#0284c7',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
-  },
+  bookButton: {},
 });

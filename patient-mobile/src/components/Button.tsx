@@ -7,6 +7,7 @@ import {
   ViewStyle,
   TextStyle,
 } from 'react-native';
+import { ehrTokens } from '../theme/ehrTokens';
 
 interface ButtonProps {
   title: string;
@@ -44,7 +45,7 @@ export const Button: React.FC<ButtonProps> = ({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'outline' || variant === 'secondary' ? '#0284c7' : '#ffffff'}
+          color={variant === 'outline' || variant === 'secondary' ? ehrTokens.colors.primaryBlue : '#FFFFFF'}
         />
       ) : (
         <Text
@@ -63,45 +64,47 @@ export const Button: React.FC<ButtonProps> = ({
 
 const styles = StyleSheet.create({
   base: {
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    borderRadius: ehrTokens.radii.control,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
   },
   primary: {
-    backgroundColor: '#0284c7', // MediCore blue
+    backgroundColor: ehrTokens.colors.primaryBlue,
   },
   secondary: {
-    backgroundColor: '#e0f2fe',
+    backgroundColor: ehrTokens.colors.tableHeaderBg,
+    borderWidth: 1,
+    borderColor: ehrTokens.colors.panelBorder,
   },
   danger: {
-    backgroundColor: '#ef4444',
+    backgroundColor: ehrTokens.colors.alertRed,
   },
   outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: '#0284c7',
+    backgroundColor: ehrTokens.colors.panelBg,
+    borderWidth: 1,
+    borderColor: ehrTokens.colors.panelBorder,
   },
   disabled: {
     opacity: 0.5,
   },
   textBase: {
-    fontSize: 16,
+    fontFamily: ehrTokens.fonts.sans,
+    fontSize: 13,
     fontWeight: '600',
   },
   primaryText: {
-    color: '#ffffff',
+    color: '#FFFFFF',
   },
   secondaryText: {
-    color: '#0369a1',
+    color: ehrTokens.colors.textPrimary,
   },
   dangerText: {
-    color: '#ffffff',
+    color: '#FFFFFF',
   },
   outlineText: {
-    color: '#0284c7',
+    color: ehrTokens.colors.primaryBlue,
   },
 });
-

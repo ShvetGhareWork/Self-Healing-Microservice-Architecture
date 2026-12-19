@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from '../src/auth/AuthContext';
 import { Loading } from '../src/components/Loading';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ehrTokens } from '../src/theme/ehrTokens';
 
 function NavigationGuard({ children }: { children: React.ReactNode }) {
   const { token, isLoading } = useAuth();
@@ -40,15 +41,17 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerStyle: {
-                backgroundColor: '#ffffff',
+                backgroundColor: ehrTokens.colors.headerBg,
               },
-              headerTintColor: '#0f172a',
+              headerTintColor: ehrTokens.colors.textPrimary,
               headerTitleStyle: {
+                fontFamily: ehrTokens.fonts.sans,
+                fontSize: 14,
                 fontWeight: '700',
               },
               headerShadowVisible: false,
               contentStyle: {
-                backgroundColor: '#f8fafc',
+                backgroundColor: ehrTokens.colors.pageBg,
               },
             }}
           >

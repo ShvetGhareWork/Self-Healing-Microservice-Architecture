@@ -51,7 +51,7 @@ public class LabDiagnosticsController {
 
     @GetMapping("/documents/{documentId}")
     public ResponseEntity<byte[]> streamDocument(@PathVariable("documentId") UUID documentId) {
-        SecurityUtils.getAuthenticatedClinicalRole();
+        SecurityUtils.requirePatientOrClinicalAccess();
         DiagnosticReportDocument doc = labDiagnosticsService.getDocument(documentId);
 
         HttpHeaders headers = new HttpHeaders();

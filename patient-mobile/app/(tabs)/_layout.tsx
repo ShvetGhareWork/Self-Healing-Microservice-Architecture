@@ -1,11 +1,29 @@
 import React from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/auth/AuthContext';
+import { ehrTokens } from '../../src/theme/ehrTokens';
+
+function TabDot({ focused }: { focused: boolean }) {
+  return (
+    <View
+      style={{
+        width: 18,
+        height: 2,
+        borderRadius: 1,
+        backgroundColor: focused ? ehrTokens.colors.primaryBlue : 'transparent',
+        marginBottom: 2,
+      }}
+    />
+  );
+}
 
 export default function TabLayout() {
   const { logout } = useAuth();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 14);
 
   const handleLogout = async () => {
     await logout();
@@ -15,26 +33,34 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#0284c7',
-        tabBarInactiveTintColor: '#64748b',
+        tabBarActiveTintColor: ehrTokens.colors.primaryBlue,
+        tabBarInactiveTintColor: ehrTokens.colors.textSecondary,
         tabBarStyle: {
-          backgroundColor: '#ffffff',
-          borderTopColor: '#e2e8f0',
+          backgroundColor: ehrTokens.colors.panelBg,
+          borderTopColor: ehrTokens.colors.panelBorder,
           borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 8,
+          height: 48 + bottomPad,
+          paddingBottom: bottomPad,
+          paddingTop: 6,
         },
         tabBarLabelStyle: {
+          fontFamily: ehrTokens.fonts.sans,
           fontSize: 12,
           fontWeight: '600',
         },
+        tabBarIconStyle: {
+          height: 8,
+        },
         headerStyle: {
-          backgroundColor: '#ffffff',
+          backgroundColor: ehrTokens.colors.headerBg,
+          borderBottomWidth: 1,
+          borderBottomColor: ehrTokens.colors.panelBorder,
         },
         headerTitleStyle: {
+          fontFamily: ehrTokens.fonts.sans,
+          fontSize: 14,
           fontWeight: '700',
-          color: '#0f172a',
+          color: ehrTokens.colors.textPrimary,
         },
         headerShadowVisible: false,
         headerRight: () => (
@@ -43,7 +69,7 @@ export default function TabLayout() {
             style={styles.logoutButton}
             activeOpacity={0.7}
           >
-            <Text style={styles.logoutText}>Sign Out</Text>
+            <Text style={styles.logoutText}>Sign out</Text>
           </TouchableOpacity>
         ),
       }}
@@ -52,8 +78,9 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'My Profile',
-          tabBarLabel: 'Home',
-          headerTitle: 'MediCore Health',
+          tabBarLabel: 'Overview',
+          headerTitle: 'MEDICORE EHR | Patient Portal',
+          tabBarIcon: ({ focused }) => <TabDot focused={focused} />,
         }}
       />
       <Tabs.Screen
@@ -61,7 +88,17 @@ export default function TabLayout() {
         options={{
           title: 'Appointments',
           tabBarLabel: 'Appointments',
-          headerTitle: 'My Appointments',
+          headerTitle: 'MEDICORE EHR | Appointments',
+          tabBarIcon: ({ focused }) => <TabDot focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="records"
+        options={{
+          title: 'Health Records',
+          tabBarLabel: 'Records',
+          headerTitle: 'MEDICORE EHR | Health Records',
+          tabBarIcon: ({ focused }) => <TabDot focused={focused} />,
         }}
       />
     </Tabs>
@@ -70,16 +107,18 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   logoutButton: {
-    marginRight: 16,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-    backgroundColor: '#fee2e2',
+    marginRight: 14,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: ehrTokens.radii.control,
+    borderWidth: 1,
+    borderColor: ehrTokens.colors.panelBorder,
+    backgroundColor: ehrTokens.colors.tableHeaderBg,
   },
   logoutText: {
-    color: '#dc2626',
-    fontSize: 13,
+    fontFamily: ehrTokens.fonts.sans,
+    color: ehrTokens.colors.primaryBlue,
+    fontSize: 12,
     fontWeight: '600',
   },
 });
-
