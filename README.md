@@ -38,6 +38,7 @@ This project builds an **application-aware self-healing architecture** applied t
 | `clinical-service` | `8088` | Spring Boot, Flyway, PDFBox, Groq | Append-only clinical encounters, orders, vitals, lab worklist, PDF storage & AI extraction |
 | `ml-anomaly-detector` | `8000` | Python, FastAPI, Scikit-learn | Isolation Forest anomaly detection, Prometheus metrics, Telemetry Watcher |
 | `frontend` | `3000` | Next.js 16, React 19, Tailwind v4 | Unified EHR Web Client (Landing, Admin, Clinical, Lab, Patient portals) |
+| `patient-mobile` | Expo | React Native, Expo, TypeScript | Patient mobile app (login, appointment booking, records & API integration) |
 | `postgres-db` | `7777` (`5432`) | PostgreSQL | Database-per-service persistence |
 | `kafka` | `9092` | Apache Kafka | Event streaming & transactional outbox relay |
 | `prometheus` | `9090` | Prometheus | Actuator & ML detector TSDB scraping |
@@ -90,30 +91,72 @@ This project builds an **application-aware self-healing architecture** applied t
 - **Telemetry Watcher (`telemetry_watcher.py`)**: Polls Prometheus Actuator metrics, classifies services as `STATELESS_AUTO_HEAL` vs `STATEFUL_TRANSACTIONAL`, gates automated Docker container restarts on **zero active DB connections (`HikariCP`) & zero in-flight HTTP requests**, enforces 3-cycle confirmation & 180s cooldowns, and escalates stateful anomalies to humans.
 - **Observability & Tests**: Grafana AIOps dashboard (`docker/grafana/dashboards/aiops-ml-anomaly-detection.json`) and passing `pytest` suite (`test_generator.py`, `test_stage4_pipeline.py`, `test_stage5_api.py`, `test_watcher_decision.py`).
 
+### 6. Patient Portal & Mobile Application (`frontend` + `patient-mobile`)
+- **Web Patient Portal (`/portal`)**: Implemented `PatientPortal.tsx` for patient authentication, profile/encounter viewing, and appointment access.
+- **Mobile App (`patient-mobile/`)**: Expo / React Native TypeScript application scaffolded with `login.tsx`, `book.tsx`, `(tabs)` navigation, and `docs/patient-mobile-api-map.md` API integration.
+
 ---
 
-## Important Steps Yet to Be Completed
+## Important Steps Yet to Be Completed (Serial Execution Order)
 
-### 1. Clinical & Portal Loop Closure
-- [ ] **Patient Portal Diagnostic Reports (`/portal` & `patient-mobile`)**: Surface **only** `VERIFIED` (pathologist-attested) diagnostic reports, AI condition summaries, and PDF download/print access in `PatientPortal.tsx` and the mobile app.
-- [ ] **Real-Time Critical Value & STAT Alerts**: Add WebSocket/SSE or Kafka-backed live notifications to alert attending doctors and nurses immediately when a `CRITICAL` lab result is verified or a `STAT` order is dispatched.
-- [ ] **Dedicated Pharmacy & eMAR Queue**: Add a pharmacist dispensation worklist for `PRESCRIPTION` entries (linking `MedicineCatalog` stock/dispensing to nurse `MEDICATION_ADMINISTRATION`).
-- [ ] **Dedicated Insurance Coordinator Console**: Build the `INSURANCE_COORDINATOR` UI for claims verification, pre-authorization approvals, and billing settlement.
+Proceed through these steps in exact numerical order:
 
-### 2. Automated Testing & E2E Coverage
-- [ ] **Lab & PDF Pipeline Tests (`clinical-service`)**: Add JUnit/MockMvc & integration tests for `LabDiagnosticsController`, `DiagnosticPdfExtractorService` (Groq mock + fallback parser), and Flyway `V3`/`V4` migrations.
-- [ ] **Update E2E Smoke Suite (`frontend/verify_e2e_all_workflows.mjs`)**: Extend the Playwright/Node E2E suite to cover the full diagnostics lifecycle (`Doctor Order → Specimen Collection → PDF Upload & AI Auto-Fill → Pathologist Sign-Off → Doctor PDF View`).
-- [ ] **Frontend Production Build Check**: Run `npm run build` across all routes including `/lab` and verify zero ESLint/Next.js build warnings.
+1. **Step 1 — Adaptive Weekly Latency & Threshold Training (`ml-anomaly-detector`)**:
+   - **Continuous Site Telemetry Logging**: Log per-service HTTP latency (`p50`, `p95`, `p99`), request frequency (RPS), CPU/memory, HikariCP active connections, and 5xx error rates from Prometheus into a rolling 7-day store (PostgreSQL / Parquet).
+   - **Weekly Scheduled Retraining Job**: Run a weekly cron/APScheduler job (e.g., Sunday 02:00) over the trailing 7 days of healthy traffic to recompute dynamic per-service latency/frequency thresholds (`p95`/`p99` + rolling mean + 3σ / IQR) and retrain the `IsolationForest` model via `/recalibrate`.
+   - **Zero-Downtime Hot Reload**: Persist versioned threshold profiles (`thresholds_v{week}.json`) so `telemetry_watcher.py` uses versatile, traffic-adapted thresholds instead of fixed constants.
+2. **Step 2 — Patient Portal & Mobile App Diagnostics Sync (`/portal` & `patient-mobile`)**:
+   - Surface **only** `VERIFIED` (pathologist-attested) lab/imaging results, AI condition summaries, and PDF soft-copy downloads in both `PatientPortal.tsx` and `patient-mobile`.
+   - Complete mobile app feature parity (appointment rescheduling, prescription history, vitals trends, and Expo push notifications).
+3. **Step 3 — Lab & PDF Pipeline Automated Tests (`clinical-service` + `frontend`)**:
+   - Add JUnit/MockMvc & integration tests for `LabDiagnosticsController`, `DiagnosticPdfExtractorService` (Groq mock + fallback parser), and Flyway `V3`/`V4` migrations.
+   - Extend `frontend/verify_e2e_all_workflows.mjs` for the full diagnostics lifecycle (`Doctor Order → Specimen Collection → PDF Upload & AI Auto-Fill → Pathologist Sign-Off → Doctor PDF View`) and run `npm run build` across all routes.
+4. **Step 4 — Real-Time Critical Value & STAT Alerts**:
+   - Add WebSocket/SSE or Kafka-backed live notifications to alert attending doctors and nurses immediately when a `CRITICAL` lab result is verified or a `STAT` order is dispatched.
+5. **Step 5 — Dedicated Pharmacy / eMAR & Insurance Coordinator Consoles**:
+   - Build the pharmacist dispensation worklist for `PRESCRIPTION` entries (linking `MedicineCatalog` stock to nurse `MEDICATION_ADMINISTRATION`).
+   - Build the `INSURANCE_COORDINATOR` UI for claims verification, pre-authorization approvals, and billing settlement.
+6. **Step 6 — Local-Model AI Remediation Agent (Actual Self-Healing Code Agent)**:
+   - Deploy a lightweight local LLM (e.g., **Ollama** with `qwen2.5-coder:3b` or `llama3.2:3b`) wired to the Watcher/Decision Engine for escalated failures.
+   - **Codebase Understanding**: Indexes repo source, recent commits, and live stacktraces to diagnose root causes.
+   - **Minor Issue Auto-Fix**: Patches minor/low-risk issues, runs tests (`mvn test` / `pytest` / `tsc`), and pushes to a staging Git branch / PR.
+   - **Developer Screening Draft**: For high-risk or stateful/transactional issues, generates a detailed change draft (diff, root-cause analysis, blast radius) and sends it to the developer for screening.
+7. **Step 7 — Kubernetes Manifests, Helm Charts & K8s Recovery Executor**:
+   - Package all microservices, Postgres, Kafka, Prometheus, Grafana, and `ml-anomaly-detector` in `k8s/` and `helm-chart/`.
+   - Wire the Watcher's Recovery Executor to the Kubernetes API (`delete pod` / `scale replicas`) alongside the Docker executor.
+8. **Step 8 — Distributed Tracing, Centralized Logging & Security Hardening**:
+   - Integrate OpenTelemetry/Jaeger tracing and Loki/ELK log aggregation across `api-gateway` and domain services.
+   - Remove fallback default JWT secrets for production, enforce HTTPS/mTLS, and load-test `RateLimitGatewayFilter` + Resilience4j circuit breakers (`k6` / `JMeter`).
+9. **Step 9 — Chaos Engineering & MTTD / MTTR Benchmarking**:
+   - Run controlled fault-injection experiments (Chaos Mesh / LitmusChaos) and benchmark **MTTD**, **MTTR**, **False Positive Rate**, and **Precision / Recall / F1** against a reactive Kubernetes-native baseline.
+10. **Step 10 — Lowest-Cost AWS Production Deployment**:
+    - Deploy the full stack on AWS using the cost-optimized single-node architecture below (`~$12–$25/mo`), migrating diagnostic PDFs to S3 Standard-IA.
+11. **Step 11 — IEEE Research Paper & Final Architecture Diagrams**:
+    - Complete the IEEE paper writeup with empirical MTTD/MTTR/FPR benchmark tables, weekly adaptive threshold results, and updated `/docs/architecture.drawio`.
 
-### 3. Kubernetes, Chaos Engineering & Benchmarking (Thesis / Research Core)
-- [ ] **Kubernetes Manifests & Helm Charts (`k8s/`, `helm-chart/`)**: Package all 10+ microservices, Postgres, Kafka, Prometheus, Grafana, and `ml-anomaly-detector` for Kubernetes deployment.
-- [ ] **Kubernetes Recovery Executor**: Wire the Watcher's Recovery Executor to the Kubernetes API (`delete pod` / `scale replicas`) in addition to the current Docker container restart executor.
-- [ ] **Chaos Engineering & Evaluation Suite**: Run controlled fault-injection experiments (Chaos Mesh / LitmusChaos) and benchmark **MTTD**, **MTTR**, **False Positive Rate**, and **Precision / Recall / F1** against a reactive Kubernetes-native baseline.
-- [ ] **Distributed Tracing & Centralized Logging**: Integrate OpenTelemetry/Jaeger tracing and Loki/ELK log aggregation across `api-gateway` and domain services.
+---
 
-### 4. Production Hardening & Documentation
-- [ ] **Secrets & Security Hardening**: Remove fallback default JWT secrets in `application.yaml`/`docker-compose.yml` for production profiles, enforce HTTPS/mTLS, and verify `RateLimitGatewayFilter` under load.
-- [ ] **IEEE Research Paper & Architecture Diagrams**: Complete the IEEE paper writeup with empirical MTTD/MTTR/FPR benchmark tables and updated architecture diagrams (`/docs/architecture.drawio`).
+## Lowest-Cost AWS Deployment Plan
+
+To host the full stack on AWS at the **lowest possible monthly cost** (avoiding expensive managed EKS control planes at ~$73/mo and NAT Gateways at ~$32+/mo each):
+
+| Layer | Lowest-Cost AWS Choice | Why / Cost Optimization | Est. Cost / Mo |
+|---|---|---|---|
+| **Compute (Backend + Watcher)** | Single **EC2 `t4g.medium` (ARM64) or `t3.medium`** (Spot or 1-Yr Savings Plan) running **Docker Compose** or **k3s** | Runs all Spring Boot microservices + FastAPI detector + Kafka + Prometheus/Grafana in one public-subnet VPC (no NAT Gateway needed) | **~$10–$22** (Spot) |
+| **Database** | Containerized PostgreSQL on **EBS `gp3`** (or **RDS `db.t4g.micro` Free Tier** for 12 months) | Avoids RDS multi-AZ charges; use automated `pg_dump` cron to S3 | **$0–$2** |
+| **Frontend (`Next.js`)** | **S3 + CloudFront** (static export) or **Nginx reverse proxy** on the same EC2 with Let's Encrypt TLS | Zero extra compute cost when reverse-proxied; CloudFront Free Tier covers 1 TB/mo | **$0** |
+| **Diagnostic PDFs** | **AWS S3 Standard-IA** (with presigned URLs) | Offloads `BYTEA` blobs from Postgres for ~$0.0125/GB | **<$0.50** |
+| **Container Registry** | **GitHub Container Registry (`ghcr.io`)** or **AWS ECR** (500 MB free) | Free private image hosting | **$0** |
+| **Total Estimated Cost** | | **~$12–$25 / month** (or **<$5/mo** on Free Tier demo) | |
+
+---
+
+## Suggested Future Improvements
+1. **HL7 FHIR R4 Interoperability**: Expose `/fhir/r4/Patient`, `/Observation`, and `/DiagnosticReport` endpoints in `clinical-service` for standards-compliant hospital & external lab exchange.
+2. **S3 / MinIO Object Storage for PDFs**: Migrate `diagnostic_report_document.pdf_bytes` from Postgres `BYTEA` to S3/MinIO pre-signed URLs as report volume grows.
+3. **ML-Gated Canary Rollbacks**: Connect `ml-anomaly-detector` to CI/CD so any anomaly spike after a deployment automatically triggers a rollback.
+4. **Tamper-Evident Hash-Chained Audit Logs**: Chain cryptographic hashes across `AdminAuditLog` and `clinical_entry` records for verifiable HIPAA audit integrity.
+5. **Load & Resilience Testing (`k6` / `JMeter`)**: Stress-test `RateLimitGatewayFilter`, Resilience4j circuit breakers, and HikariCP pools to calibrate anomaly detector thresholds.
 
 ---
 
