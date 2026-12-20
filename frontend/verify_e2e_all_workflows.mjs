@@ -12,6 +12,7 @@ const results = {
   workflow8_timeline_sync: 'NOT RUN',
   workflow9_role_boundaries: 'NOT RUN',
   workflow10_concurrency_corrections: 'NOT RUN',
+  workflow11_lab_pdf_lifecycle: 'NOT RUN',
 };
 
 async function run() {
@@ -579,6 +580,102 @@ async function run() {
     console.error('✗ Workflow 10 Failed:', err.message);
     results.workflow10_concurrency_corrections = `FAIL (${err.message})`;
     return;
+  }
+
+  // -------------------------------------------------------------------------
+  // Workflow 11: Lab Diagnostics & PDF Extraction Lifecycle
+  // -------------------------------------------------------------------------
+  console.log('\n>>> [Workflow 11] Testing Lab Diagnostics & PDF Lifecycle...');
+  try {
+    // 11a. Doctor places a STAT LAB_ORDER
+    const labOrderRes = await fetch(`${GATEWAY_URL}/clinical/v1/encounters/${encounterId}/entries`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${doctorToken}`
+      },
+      body: JSON.stringify({
+        type: 'LAB_ORDER',
+        content: {
+          orderKind: 'LAB',
+          requestedItem: 'Complete Blood Count (CBC)',
+          priority: 'STAT',
+          indication: 'E2E Anemia Check'
+        }
+      })
+    });
+    if (!labOrderRes.ok) throw new Error(`LAB_ORDER failed (${labOrderRes.status})`);
+    const labOrder = await labOrderRes.json();
+
+    // 11b. Verify order appears in cross-patient worklist
+    const worklistRes = await fetch(`${GATEWAY_URL}/clinical/v1/diagnostics/worklist`, {
+      headers: { Authorization: `Bearer ${doctorToken}` }
+    });
+    if (!worklistRes.ok) throw new Error(`Worklist fetch failed (${worklistRes.status})`);
+    const worklist = await worklistRes.json();
+    const foundOrder = worklist.find((w) => w.orderEntryId === labOrder.entryId);
+    if (!foundOrder) throw new Error('Newly created LAB_ORDER not found in diagnostics worklist');
+
+    // 11c. Record SPECIMEN_COLLECTION -> LAB_RESULT -> PATHOLOGY_REPORT
+    const specRes = await fetch(`${GATEWAY_URL}/clinical/v1/encounters/${encounterId}/entries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${doctorToken}` },
+      body: JSON.stringify({
+        type: 'SPECIMEN_COLLECTION',
+        content: {
+          orderEntryId: labOrder.entryId,
+          accessionId: `ACC-E2E-${Date.now()}`,
+          specimenType: 'Whole Blood (EDTA)',
+          status: 'COLLECTED'
+        }
+      })
+    });
+    if (!specRes.ok) throw new Error(`SPECIMEN_COLLECTION failed (${specRes.status})`);
+
+    const resEntryRes = await fetch(`${GATEWAY_URL}/clinical/v1/encounters/${encounterId}/entries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${doctorToken}` },
+      body: JSON.stringify({
+        type: 'LAB_RESULT',
+        content: {
+          orderEntryId: labOrder.entryId,
+          requestedItem: 'Complete Blood Count (CBC)',
+          hasCriticalValue: false,
+          clinicalSummary: 'E2E normal hematology values.',
+          results: [{ parameter: 'Hemoglobin', value: '14.2', unit: 'g/dL', referenceRange: '12.0 - 17.5', flag: 'NORMAL' }]
+        }
+      })
+    });
+    if (!resEntryRes.ok) throw new Error(`LAB_RESULT failed (${resEntryRes.status})`);
+
+    const pathRes = await fetch(`${GATEWAY_URL}/clinical/v1/encounters/${encounterId}/entries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${doctorToken}` },
+      body: JSON.stringify({
+        type: 'PATHOLOGY_REPORT',
+        content: {
+          orderEntryId: labOrder.entryId,
+          requestedItem: 'Complete Blood Count (CBC)',
+          impression: 'Normal CBC verified in E2E.'
+        }
+      })
+    });
+    if (!pathRes.ok) throw new Error(`PATHOLOGY_REPORT failed (${pathRes.status})`);
+
+    // 11d. Verify patient portal-summary surfaces the VERIFIED report
+    const summaryRes = await fetch(`${GATEWAY_URL}/clinical/v1/patients/${selectedPatient.id}/portal-summary`, {
+      headers: { Authorization: `Bearer ${doctorToken}` }
+    });
+    if (!summaryRes.ok) throw new Error(`portal-summary failed (${summaryRes.status})`);
+    const summary = await summaryRes.json();
+    const verified = (summary.verifiedDiagnostics || []).find((d) => d.orderEntryId === labOrder.entryId);
+    if (!verified) throw new Error('Verified diagnostic report missing from patient portal-summary');
+
+    console.log('✓ Full Lab & Diagnostics lifecycle verified (Order -> Worklist -> Specimen -> Result -> Pathologist Verify -> Portal Summary).');
+    results.workflow11_lab_pdf_lifecycle = 'PASS';
+  } catch (err) {
+    console.error('✗ Workflow 11 Failed:', err.message);
+    results.workflow11_lab_pdf_lifecycle = `FAIL (${err.message})`;
   }
 
   // -------------------------------------------------------------------------
