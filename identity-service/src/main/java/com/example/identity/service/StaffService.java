@@ -71,6 +71,7 @@ public class StaffService {
             case INSURANCE_COORDINATOR -> "INS";
             case ADMINISTRATIVE -> "ADM";
             case LAB_TECHNICIAN -> "LTC";
+            case PHARMACIST -> "PHM";
             default -> "STF";
         };
     }

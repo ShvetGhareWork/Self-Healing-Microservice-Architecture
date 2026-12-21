@@ -96,6 +96,8 @@ public class StaffCredentialEmailService {
     private String resolveTerminalName(String roleCode) {
         return switch (roleCode) {
             case "PATHOLOGIST", "LAB_TECHNICIAN" -> "Laboratory & Diagnostics Workstation";
+            case "PHARMACIST" -> "Pharmacy & eMAR Workstation";
+            case "INSURANCE_COORDINATOR" -> "Insurance & Billing Workstation";
             case "ADMIN", "ADMINISTRATIVE" -> "Administrative Operations Console";
             default -> "Clinical Bedside Workstation";
         };

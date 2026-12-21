@@ -4,5 +4,6 @@ public enum AuthorRole {
     DOCTOR,
     NURSE,
     LAB_TECHNICIAN,
-    PATHOLOGIST
+    PATHOLOGIST,
+    PHARMACIST
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getUserProfile, clearAuthSession, UserProfile } from "@/lib/auth";
 import InactivityLogout from "../clinical/InactivityLogout";
+import ClinicalAlertBell from "../clinical/ClinicalAlertBell";
 import { ehrTokens } from "@/lib/ehrTokens";
 
 export type LabTabId = "queue" | "bench" | "verify" | "archive";
@@ -79,7 +80,9 @@ export default function LabWorkstationShell({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <ClinicalAlertBell />
+          <span className="text-slate-300">|</span>
           <span className="text-slate-800 font-medium">
             {displayName}{" "}
             <span className="font-mono text-slate-500 text-[11px]">[{staffId}]</span>

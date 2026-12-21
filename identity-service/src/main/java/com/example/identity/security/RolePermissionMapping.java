@@ -21,7 +21,8 @@ public class RolePermissionMapping {
             PATHOLOGIST, Set.of(PATIENT_READ, REPORT_VIEW),
             INSURANCE_COORDINATOR, Set.of(PATIENT_READ, REPORT_VIEW),
             ADMINISTRATIVE, Set.of(PATIENT_READ, APPOINTMENT_READ, APPOINTMENT_WRITE),
-            LAB_TECHNICIAN, Set.of(PATIENT_READ, REPORT_VIEW)
+            LAB_TECHNICIAN, Set.of(PATIENT_READ, REPORT_VIEW),
+            PHARMACIST, Set.of(PATIENT_READ, REPORT_VIEW)
     );
 
     public static Set<SimpleGrantedAuthority> getAuthoritiesForRole(RoleType role) {

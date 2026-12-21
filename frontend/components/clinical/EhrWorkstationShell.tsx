@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getUserProfile, clearAuthSession, UserProfile } from "@/lib/auth";
 import InactivityLogout from "./InactivityLogout";
+import ClinicalAlertBell from "./ClinicalAlertBell";
 import { ehrTokens } from "@/lib/ehrTokens";
 
 interface EhrWorkstationShellProps {
@@ -50,7 +51,9 @@ export default function EhrWorkstationShell({ children }: EhrWorkstationShellPro
           <span className="text-slate-500 font-normal">Clinical Workstation</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <ClinicalAlertBell />
+          <span className="text-slate-300">|</span>
           <span className="text-slate-800 font-medium">
             {displayName}
           </span>

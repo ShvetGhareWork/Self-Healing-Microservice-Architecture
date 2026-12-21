@@ -49,6 +49,9 @@ public final class SecurityUtils {
         if (roles.contains("LAB_TECHNICIAN")) {
             return AuthorRole.LAB_TECHNICIAN;
         }
+        if (roles.contains("PHARMACIST")) {
+            return AuthorRole.PHARMACIST;
+        }
         if (roles.contains("NURSE")) {
             return AuthorRole.NURSE;
         }

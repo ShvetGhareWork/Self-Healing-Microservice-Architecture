@@ -101,6 +101,7 @@ export function AddMedicModal({ isOpen, onClose, onStaffAdded }: AddMedicModalPr
             'Nurse': 'NURSE',
             'Pathologist': 'PATHOLOGIST',
             'Lab Technician': 'LAB_TECHNICIAN',
+            'Pharmacist': 'PHARMACIST',
             'Insurance Coordinator': 'INSURANCE_COORDINATOR',
             'Administrative': 'ADMINISTRATIVE'
         };
@@ -359,6 +360,8 @@ export function AddMedicModal({ isOpen, onClose, onStaffAdded }: AddMedicModalPr
                                             <option value="Nurse">Nurse (Registered Nurse / Triage)</option>
                                             <option value="Pathologist">Pathologist (Laboratory Specialist)</option>
                                             <option value="Lab Technician">Lab Technician (Diagnostics)</option>
+                                            <option value="Pharmacist">Pharmacist (Pharmacy &amp; eMAR)</option>
+                                            <option value="Insurance Coordinator">Insurance Coordinator (Claims &amp; Billing)</option>
                                             <option value="Administrative">Administrative (Operations / Audit)</option>
                                         </select>
                                     </div>

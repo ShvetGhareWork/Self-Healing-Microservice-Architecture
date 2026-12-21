@@ -64,7 +64,13 @@ function ClinicalDashboardContent({ initialTab = "all" }: ClinicalDashboardConte
     try {
       const data = await getPatients({ page: 0, size: 100 });
       if (Array.isArray(data)) {
-        setPatients(data);
+        const seenIds = new Set<string | number>();
+        const uniquePatients = data.filter((item) => {
+          if (item?.id == null || seenIds.has(item.id)) return false;
+          seenIds.add(item.id);
+          return true;
+        });
+        setPatients(uniquePatients);
       }
     } catch (err) {
       console.error("Failed to load patients:", err);
@@ -273,14 +279,14 @@ function ClinicalDashboardContent({ initialTab = "all" }: ClinicalDashboardConte
             </thead>
             <tbody className="divide-y divide-slate-200 text-xs">
               {filteredPatients.length > 0 ? (
-                filteredPatients.map((p) => {
+                filteredPatients.map((p, index) => {
                   const fullName = p.name || `${p.firstName || ""} ${p.lastName || ""}`.trim() || `Patient #${p.id}`;
                   const mrn = p.patientId || (String(p.id).startsWith("PT-") ? String(p.id) : `PT-2026-${String(p.id).padStart(4, "0")}`);
                   const blood = formatBloodGroup(p.bloodGroup);
                   const isBloodUnknown = blood.toUpperCase() === "UNKNOWN";
 
                   return (
-                    <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={`${p.id}-${index}`} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-3 py-2 font-mono text-xs font-bold text-slate-900">
                         {mrn}
                       </td>
