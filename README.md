@@ -29,15 +29,15 @@ This project builds an **application-aware self-healing architecture** applied t
 | `eureka-server` | `8761` | Spring Cloud Netflix Eureka | Service discovery & registry |
 | `api-gateway` | `8080` | Spring Cloud Gateway, Resilience4j | Routing, CORS, Circuit Breakers, `RateLimitGatewayFilter` |
 | `identity-service` | `8081` | Spring Boot, JPA, Kafka, JavaMail | Staff & patient auth, JWT, 2FA/TOTP, QR badge tokens, Outbox credential emails |
-| `patient-service` | `8082` | Spring Boot, JPA, PostgreSQL | Patient demographics, `PT-YYYY-XXXX` MRNs, inpatient admissions |
+| `patient-service` | `8082` | Spring Boot, JPA, PostgreSQL | Patient demographics, UHIDs, 10-section intake profiles, documents, AI text/image intake (Groq + fallback) |
 | `doctor-service` | `8083` | Spring Boot, JPA, PostgreSQL | Clinician profiles & specialty directory |
 | `department-service` | `8084` | Spring Boot, JPA, PostgreSQL | Hospital departments, wards, bed roster |
 | `appointment-service` | `8085` | Spring Boot, JPA, PostgreSQL | Scheduling & appointment lifecycle |
-| `insurance-service` | `8086` | Spring Boot, JPA, Kafka | Insurance policies & pre-authorizations |
+| `insurance-service` | `8086` | Spring Boot, JPA, Kafka | Insurance policies, claims adjudication, govt schemes (PM-JAY/ESI/CGHS), billing & guarantors |
 | `admin-analytics-service` | `8087` | Spring Boot | Administrative operational telemetry |
-| `clinical-service` | `8088` | Spring Boot, Flyway, PDFBox, Groq | Append-only clinical encounters, orders, vitals, lab worklist, PDF storage & AI extraction |
-| `ml-anomaly-detector` | `8000` | Python, FastAPI, Scikit-learn | Isolation Forest anomaly detection, Prometheus metrics, Telemetry Watcher |
-| `frontend` | `3000` | Next.js 16, React 19, Tailwind v4 | Unified EHR Web Client (Landing, Admin, Clinical, Lab, Patient portals) |
+| `clinical-service` | `8088` | Spring Boot, Flyway, PDFBox, Groq | Append-only clinical encounters, orders, vitals, lab worklist, pharmacy dispensation, SSE alerts, PDF storage |
+| `ml-anomaly-detector` | `8000` | Python, FastAPI, Scikit-learn | Isolation Forest anomaly detection, weekly adaptive thresholds, Prometheus metrics, Telemetry Watcher |
+| `frontend` | `3000` | Next.js 16, React 19, Tailwind v4 | Unified EHR Web Client (Landing, Admin, Clinical, Lab, Pharmacy, Insurance, Patient portals) |
 | `patient-mobile` | Expo | React Native, Expo, TypeScript | Patient mobile app (login, appointment booking, records & API integration) |
 | `postgres-db` | `7777` (`5432`) | PostgreSQL | Database-per-service persistence |
 | `kafka` | `9092` | Apache Kafka | Event streaming & transactional outbox relay |
@@ -91,31 +91,37 @@ This project builds an **application-aware self-healing architecture** applied t
 - **Telemetry Watcher (`telemetry_watcher.py`)**: Polls Prometheus Actuator metrics, classifies services as `STATELESS_AUTO_HEAL` vs `STATEFUL_TRANSACTIONAL`, gates automated Docker container restarts on **zero active DB connections (`HikariCP`) & zero in-flight HTTP requests**, enforces 3-cycle confirmation & 180s cooldowns, and escalates stateful anomalies to humans.
 - **Observability & Tests**: Grafana AIOps dashboard (`docker/grafana/dashboards/aiops-ml-anomaly-detection.json`) and passing `pytest` suite (`test_generator.py`, `test_stage4_pipeline.py`, `test_stage5_api.py`, `test_watcher_decision.py`).
 
-### 6. Patient Portal & Mobile Application (`frontend` + `patient-mobile`)
-- **Web Patient Portal (`/portal`)**: Implemented `PatientPortal.tsx` for patient authentication, profile/encounter viewing, and appointment access.
-- **Mobile App (`patient-mobile/`)**: Expo / React Native TypeScript application scaffolded with `login.tsx`, `book.tsx`, `(tabs)` navigation, and `docs/patient-mobile-api-map.md` API integration.
+### 6. Patient Portal & Mobile App Diagnostics Sync (Step 2 Completed)
+- **Web Patient Portal (`/portal`) & Mobile App (`patient-mobile/`)**: Styled to match MediCore EHR, surfacing **only** `VERIFIED` (pathologist-attested) lab/imaging results, AI condition summaries, and PDF soft-copy downloads alongside appointments, prescriptions, and vitals.
+
+### 7. Adaptive Weekly Latency & Threshold Training (Step 1 Completed)
+- **Continuous Telemetry & Weekly Retraining (`ml-anomaly-detector`)**: Logs per-service Prometheus latency/RPS/HikariCP/5xx telemetry, runs weekly scheduled retraining over healthy trailing 7-day traffic to compute dynamic thresholds (`thresholds_v{week}.json`), and hot-reloads them in `telemetry_watcher.py`.
+
+### 8. Lab & PDF Pipeline Automated Tests (Step 3 Completed)
+- **Backend & E2E Verification**: Added `DiagnosticPdfExtractorServiceTest` and `LabDiagnosticsControllerTest` (`clinical-service`), extended `frontend/verify_e2e_all_workflows.mjs` with `workflow11_lab_pdf_lifecycle`, and verified `frontend` production builds (`npm run build`).
+
+### 9. Real-Time Critical Value & STAT Alerts (Step 4 Completed)
+- **SSE Alert Pipeline (`clinical-service` + `frontend`)**: Added `ClinicalAlertService` and `ClinicalAlertController` (`/clinical/v1/alerts/stream`, `/recent`, `/{alertId}/acknowledge`). `ClinicalEntryService` automatically emits `STAT_ORDER_DISPATCHED` and `CRITICAL_LAB_RESULT` alerts to targeted clinical/lab roles, rendered live via `ClinicalAlertBell` in both `EhrWorkstationShell` and `LabWorkstationShell`.
+
+### 10. Dedicated Pharmacy / eMAR & Insurance Coordinator Consoles (Step 5 Completed)
+- **Pharmacy & eMAR Workstation (`/pharmacy`)**: Added `PHARMACIST` role (`identity-service` + `clinical-service`), Flyway `V5` (`pharmacy_dispensation`), `PharmacyController` (`/clinical/v1/pharmacy/worklist`, `/dispense`), and `PharmacyWorkstation` linking `PRESCRIPTION` items to `MedicineCatalog` stock and nurse `MEDICATION_ADMINISTRATION` counts.
+- **Insurance & Billing Workstation (`/insurance`)**: Added `InsuranceClaim`, `GovernmentSchemeRecord`, `BillingAccount`, and `InsuranceController` (`/insurance/v1/claims/*`, `/policies`, `/schemes`, `/billing-accounts`) with `InsuranceWorkstation` for pre-authorizations, claim verification, and billing settlements.
+
+### 11. Comprehensive 10-Section Patient Admission & AI Smart Intake
+- **Full Patient Record Schema**: Extended `patient-service` (`Patient`, `PatientDocument`, `/patients/{id}/full-profile`, `/patients/{id}/documents`), `identity-service` (`bloodGroup` persistence), `clinical-service` (Flyway `V6` `admission_metadata`), and `insurance-service` (schemes & financial guarantors).
+- **10-Section Admission Wizard + AI Auto-Fill (`ComprehensiveAdmissionModal.tsx`)**: Includes **Emergency Fast-Track Mode**, **AI Text Auto-Fill Drop Box** (`/patients/ai-extract/text`), and **AI Medical Image / Scan Dropzone** (`/patients/ai-extract/image` via Groq Vision) populating all 10 sections and syncing to `PatientOverview.tsx`.
 
 ---
 
 ## Important Steps Yet to Be Completed (Serial Execution Order)
 
-Proceed through these steps in exact numerical order:
+Steps 1–5 are complete. Proceed through the remaining steps in exact numerical order:
 
-1. **Step 1 — Adaptive Weekly Latency & Threshold Training (`ml-anomaly-detector`)**:
-   - **Continuous Site Telemetry Logging**: Log per-service HTTP latency (`p50`, `p95`, `p99`), request frequency (RPS), CPU/memory, HikariCP active connections, and 5xx error rates from Prometheus into a rolling 7-day store (PostgreSQL / Parquet).
-   - **Weekly Scheduled Retraining Job**: Run a weekly cron/APScheduler job (e.g., Sunday 02:00) over the trailing 7 days of healthy traffic to recompute dynamic per-service latency/frequency thresholds (`p95`/`p99` + rolling mean + 3σ / IQR) and retrain the `IsolationForest` model via `/recalibrate`.
-   - **Zero-Downtime Hot Reload**: Persist versioned threshold profiles (`thresholds_v{week}.json`) so `telemetry_watcher.py` uses versatile, traffic-adapted thresholds instead of fixed constants.
-2. **Step 2 — Patient Portal & Mobile App Diagnostics Sync (`/portal` & `patient-mobile`)**:
-   - Surface **only** `VERIFIED` (pathologist-attested) lab/imaging results, AI condition summaries, and PDF soft-copy downloads in both `PatientPortal.tsx` and `patient-mobile`.
-   - Complete mobile app feature parity (appointment rescheduling, prescription history, vitals trends, and Expo push notifications).
-3. **Step 3 — Lab & PDF Pipeline Automated Tests (`clinical-service` + `frontend`)**:
-   - Add JUnit/MockMvc & integration tests for `LabDiagnosticsController`, `DiagnosticPdfExtractorService` (Groq mock + fallback parser), and Flyway `V3`/`V4` migrations.
-   - Extend `frontend/verify_e2e_all_workflows.mjs` for the full diagnostics lifecycle (`Doctor Order → Specimen Collection → PDF Upload & AI Auto-Fill → Pathologist Sign-Off → Doctor PDF View`) and run `npm run build` across all routes.
-4. **Step 4 — Real-Time Critical Value & STAT Alerts**:
-   - Add WebSocket/SSE or Kafka-backed live notifications to alert attending doctors and nurses immediately when a `CRITICAL` lab result is verified or a `STAT` order is dispatched.
-5. **Step 5 — Dedicated Pharmacy / eMAR & Insurance Coordinator Consoles**:
-   - Build the pharmacist dispensation worklist for `PRESCRIPTION` entries (linking `MedicineCatalog` stock to nurse `MEDICATION_ADMINISTRATION`).
-   - Build the `INSURANCE_COORDINATOR` UI for claims verification, pre-authorization approvals, and billing settlement.
+1. ~~**Step 1 — Adaptive Weekly Latency & Threshold Training (`ml-anomaly-detector`)**~~ *(Completed)*
+2. ~~**Step 2 — Patient Portal & Mobile App Diagnostics Sync (`/portal` & `patient-mobile`)**~~ *(Completed)*
+3. ~~**Step 3 — Lab & PDF Pipeline Automated Tests (`clinical-service` + `frontend`)**~~ *(Completed)*
+4. ~~**Step 4 — Real-Time Critical Value & STAT Alerts**~~ *(Completed)*
+5. ~~**Step 5 — Dedicated Pharmacy / eMAR & Insurance Coordinator Consoles**~~ *(Completed)*
 6. **Step 6 — Local-Model AI Remediation Agent (Actual Self-Healing Code Agent)**:
    - Deploy a lightweight local LLM (e.g., **Ollama** with `qwen2.5-coder:3b` or `llama3.2:3b`) wired to the Watcher/Decision Engine for escalated failures.
    - **Codebase Understanding**: Indexes repo source, recent commits, and live stacktraces to diagnose root causes.
@@ -190,6 +196,8 @@ npm run dev
 - **Admin Console**: [http://localhost:3000/dashboard](http://localhost:3000/dashboard) (Login: `/admin/login`)
 - **Clinical Bedside Terminal**: [http://localhost:3000/terminal](http://localhost:3000/terminal) (Login: `/clinical/login`)
 - **Laboratory & Diagnostics Workstation**: [http://localhost:3000/lab](http://localhost:3000/lab) (Login: `/clinical/login`)
+- **Pharmacy & eMAR Workstation**: [http://localhost:3000/pharmacy](http://localhost:3000/pharmacy) (Login: `/clinical/login`)
+- **Insurance & Billing Workstation**: [http://localhost:3000/insurance](http://localhost:3000/insurance) (Login: `/clinical/login`)
 - **Patient Portal**: [http://localhost:3000/portal](http://localhost:3000/portal)
 - **ML Anomaly Detector**: [http://localhost:8000/docs](http://localhost:8000/docs)
 - **Prometheus**: [http://localhost:9090](http://localhost:9090) | **Grafana**: [http://localhost:3001](http://localhost:3001)
