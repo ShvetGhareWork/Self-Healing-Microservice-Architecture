@@ -32,6 +32,8 @@ public class Patient {
 
     private String gender;
 
+    private String bloodGroup;
+
     @Column(columnDefinition = "TEXT")
     private String address;
 
@@ -129,6 +131,14 @@ public class Patient {
 
     public void setGender(String gender) {
         this.gender = gender;
+    }
+
+    public String getBloodGroup() {
+        return bloodGroup;
+    }
+
+    public void setBloodGroup(String bloodGroup) {
+        this.bloodGroup = bloodGroup;
     }
 
     public String getAddress() {

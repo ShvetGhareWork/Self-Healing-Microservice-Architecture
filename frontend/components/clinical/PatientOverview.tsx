@@ -35,6 +35,7 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
 
   // Patient Demographics State (Patient Service)
   const [patient, setPatient] = useState<PatientDto | null>(null);
+  const [fullProfile, setFullProfile] = useState<Record<string, any> | null>(null);
   const [isLoadingPatient, setIsLoadingPatient] = useState<boolean>(true);
   const [patientError, setPatientError] = useState<string | null>(null);
 
@@ -73,12 +74,28 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
     setProfile(getUserProfile());
   }, []);
 
-  // 1. Fetch Patient Demographics
+  // 1. Fetch Patient Demographics & Full Intake Profile
   const loadPatient = useCallback(async () => {
     setIsLoadingPatient(true);
     setPatientError(null);
     try {
       const p = await getPatientById(patientId);
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+      try {
+        const res = await fetch(`${apiBase}/patients/${patientId}/full-profile`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        });
+        if (res.ok) {
+          const fp = await res.json();
+          setFullProfile(fp);
+          if ((!p.bloodGroup || p.bloodGroup === "UNKNOWN") && fp.bloodGroupType) {
+            p.bloodGroup = fp.bloodGroupType;
+          }
+        }
+      } catch {
+        // Optional full-profile enrichment
+      }
       setPatient(p);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to load patient demographics";
@@ -525,6 +542,111 @@ export default function PatientOverview({ patientId }: PatientOverviewProps) {
           )}
         </div>
       </section>
+
+      {/* 4b. Comprehensive Admission & Medical Profile (from Patient Service) */}
+      {fullProfile && (
+        <section className="bg-white border border-[#D1D5DB] rounded-[3px] p-3 text-xs space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-2">
+            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+              Patient Admission &amp; Medical Profile
+            </h2>
+            <div className="flex items-center gap-2 font-mono text-[11px] text-slate-600">
+              {fullProfile.uhid && <span>UHID: <strong>{fullProfile.uhid}</strong></span>}
+              {fullProfile.idType && fullProfile.idNumber && (
+                <span>· {fullProfile.idType}: {fullProfile.idNumber}</span>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <div className="font-semibold text-slate-800">Contacts &amp; Address</div>
+              <div>Mobile: <strong>{fullProfile.primaryMobile || patient?.contactNumber || "N/A"}</strong>{fullProfile.alternateMobile ? ` / ${fullProfile.alternateMobile}` : ""}</div>
+              <div>Language: {fullProfile.preferredLanguage || "N/A"} · Marital: {fullProfile.maritalStatus || "N/A"}</div>
+              {fullProfile.profileDetails?.addresses?.permanent && (
+                <div className="text-slate-600">
+                  Address:{" "}
+                  {[
+                    fullProfile.profileDetails.addresses.permanent.houseFlatNo,
+                    fullProfile.profileDetails.addresses.permanent.streetLocality,
+                    fullProfile.profileDetails.addresses.permanent.cityVillage,
+                    fullProfile.profileDetails.addresses.permanent.state,
+                    fullProfile.profileDetails.addresses.permanent.pinCode,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "N/A"}
+                </div>
+              )}
+              {Array.isArray(fullProfile.profileDetails?.emergencyContacts) &&
+                fullProfile.profileDetails.emergencyContacts.length > 0 && (
+                  <div className="text-slate-700 pt-1">
+                    Emergency:{" "}
+                    {fullProfile.profileDetails.emergencyContacts
+                      .map((ec: any) => `${ec.name} (${ec.relationship}) ${ec.primaryPhone || ""}`)
+                      .join(" | ")}
+                  </div>
+                )}
+            </div>
+
+            <div className="space-y-1">
+              <div className="font-semibold text-slate-800">Medical History &amp; Allergies</div>
+              <div>
+                Allergy Status:{" "}
+                <span
+                  className={`font-mono text-[10px] px-1.5 py-0.5 rounded-[2px] border ${
+                    fullProfile.profileDetails?.medicalHistory?.allergyStatus === "HAS_ALLERGIES"
+                      ? "bg-red-50 text-red-800 border-red-300 font-bold"
+                      : "bg-slate-50 text-slate-700 border-slate-300"
+                  }`}
+                >
+                  {fullProfile.profileDetails?.medicalHistory?.allergyStatus || "UNKNOWN"}
+                </span>
+              </div>
+              {fullProfile.profileDetails?.medicalHistory?.allergyDetails && (
+                <div className="text-red-700 font-medium">
+                  {fullProfile.profileDetails.medicalHistory.allergyDetails}
+                </div>
+              )}
+              {fullProfile.profileDetails?.medicalHistory?.existingConditions && (
+                <div className="text-slate-700">
+                  Conditions: {fullProfile.profileDetails.medicalHistory.existingConditions}
+                </div>
+              )}
+              {fullProfile.profileDetails?.medicalHistory?.currentMedications && (
+                <div className="text-slate-700">
+                  Medications: {fullProfile.profileDetails.medicalHistory.currentMedications}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <div className="font-semibold text-slate-800">Triage Vitals, Special Needs &amp; Belongings</div>
+              {fullProfile.profileDetails?.clinicalAssessment && (
+                <div className="font-mono text-[11px] text-slate-700">
+                  {[
+                    fullProfile.profileDetails.clinicalAssessment.bp && `BP: ${fullProfile.profileDetails.clinicalAssessment.bp}`,
+                    fullProfile.profileDetails.clinicalAssessment.hr && `HR: ${fullProfile.profileDetails.clinicalAssessment.hr}`,
+                    fullProfile.profileDetails.clinicalAssessment.spo2 && `SpO2: ${fullProfile.profileDetails.clinicalAssessment.spo2}%`,
+                    fullProfile.profileDetails.clinicalAssessment.temp && `Temp: ${fullProfile.profileDetails.clinicalAssessment.temp}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "No admission vitals captured"}
+                </div>
+              )}
+              {fullProfile.profileDetails?.specialRequirements?.dietaryRestrictions && (
+                <div className="text-slate-700">
+                  Diet / Special: {fullProfile.profileDetails.specialRequirements.dietaryRestrictions}
+                </div>
+              )}
+              {fullProfile.profileDetails?.belongings?.items && (
+                <div className="text-slate-600">
+                  Belongings: {fullProfile.profileDetails.belongings.items}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 5. Clinical Entry Stream: Table-like list with plain text filter row */}
       <section className="space-y-1.5">

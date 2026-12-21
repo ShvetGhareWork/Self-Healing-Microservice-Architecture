@@ -4,10 +4,15 @@ import com.example.insurance.dto.InsuranceClaimDecisionDto;
 import com.example.insurance.dto.InsuranceClaimRequestDto;
 import com.example.insurance.dto.InsuranceRequestDto;
 import com.example.insurance.dto.InsuranceResponseDto;
+import com.example.insurance.entity.BillingAccount;
+import com.example.insurance.entity.GovernmentSchemeRecord;
 import com.example.insurance.entity.InsuranceClaim;
+import com.example.insurance.repository.BillingAccountRepository;
+import com.example.insurance.repository.GovernmentSchemeRepository;
 import com.example.insurance.service.InsuranceClaimService;
 import com.example.insurance.service.InsuranceService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,10 +32,22 @@ public class InsuranceController {
 
     private final InsuranceService insuranceService;
     private final InsuranceClaimService claimService;
+    private final GovernmentSchemeRepository schemeRepository;
+    private final BillingAccountRepository billingAccountRepository;
 
     public InsuranceController(InsuranceService insuranceService, InsuranceClaimService claimService) {
+        this(insuranceService, claimService, null, null);
+    }
+
+    @Autowired
+    public InsuranceController(InsuranceService insuranceService,
+                               InsuranceClaimService claimService,
+                               GovernmentSchemeRepository schemeRepository,
+                               BillingAccountRepository billingAccountRepository) {
         this.insuranceService = insuranceService;
         this.claimService = claimService;
+        this.schemeRepository = schemeRepository;
+        this.billingAccountRepository = billingAccountRepository;
     }
 
     @GetMapping("/policies")
@@ -85,5 +102,25 @@ public class InsuranceController {
             @PathVariable("claimId") UUID claimId,
             @RequestBody(required = false) InsuranceClaimDecisionDto decision) {
         return ResponseEntity.ok(claimService.denyClaim(claimId, decision));
+    }
+
+    @GetMapping("/schemes/patient/{patientId}")
+    public ResponseEntity<List<GovernmentSchemeRecord>> getPatientSchemes(@PathVariable("patientId") Long patientId) {
+        return ResponseEntity.ok(schemeRepository == null ? List.of() : schemeRepository.findByPatientIdOrderByCreatedAtDesc(patientId));
+    }
+
+    @PostMapping("/schemes")
+    public ResponseEntity<GovernmentSchemeRecord> saveScheme(@RequestBody GovernmentSchemeRecord record) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(schemeRepository.save(record));
+    }
+
+    @GetMapping("/billing-accounts/patient/{patientId}")
+    public ResponseEntity<List<BillingAccount>> getPatientBillingAccounts(@PathVariable("patientId") Long patientId) {
+        return ResponseEntity.ok(billingAccountRepository == null ? List.of() : billingAccountRepository.findByPatientIdOrderByCreatedAtDesc(patientId));
+    }
+
+    @PostMapping("/billing-accounts")
+    public ResponseEntity<BillingAccount> saveBillingAccount(@RequestBody BillingAccount account) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(billingAccountRepository.save(account));
     }
 }

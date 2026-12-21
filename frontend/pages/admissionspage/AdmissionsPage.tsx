@@ -15,6 +15,7 @@ import {
     getAdmissionsList
 } from '../../lib/api/admissionsApi';
 import ThemedSelect from '@/components/ui/ThemedSelect';
+import ComprehensiveAdmissionModal from '@/components/admissions/ComprehensiveAdmissionModal';
 
 /* =========================================
    CENTERED MULTI-STEP ADMISSION MODAL
@@ -966,8 +967,8 @@ export default function AdmissionsPage() {
                 </div>
             </div>
 
-            {/* ADD ADMISSION MODAL (Centered Dialog) */}
-            <AddAdmissionModal
+            {/* ADD ADMISSION MODAL (10-Section Comprehensive EHR Intake + AI Text/Image Auto-Fill) */}
+            <ComprehensiveAdmissionModal
                 isOpen={isAddModalOpen}
                 onClose={() => setIsAddModalOpen(false)}
                 onAdmissionAdded={handleAdmissionAdded}

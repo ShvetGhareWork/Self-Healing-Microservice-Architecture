@@ -7,6 +7,7 @@ import { clearAuthSession, getUserProfile, UserProfile } from "@/lib/auth";
 import { ehrTokens } from "@/lib/ehrTokens";
 import InactivityLogout from "../clinical/InactivityLogout";
 import ClinicalAlertBell from "../clinical/ClinicalAlertBell";
+import ThemedSelect from "@/components/ui/ThemedSelect";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -599,16 +600,11 @@ export default function InsuranceWorkstation() {
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Claim Type *</label>
-                <select
+                <ThemedSelect
                   value={claimForm.claimType}
-                  onChange={(e) => setClaimForm({ ...claimForm, claimType: e.target.value })}
-                  className="w-full border border-[#D1D5DB] rounded-[2px] px-2.5 py-1.5"
-                >
-                  <option value="PRE_AUTH">PRE_AUTH</option>
-                  <option value="INPATIENT_CLAIM">INPATIENT_CLAIM</option>
-                  <option value="DIAGNOSTIC_CLAIM">DIAGNOSTIC_CLAIM</option>
-                  <option value="PHARMACY_CLAIM">PHARMACY_CLAIM</option>
-                </select>
+                  onChange={(val) => setClaimForm({ ...claimForm, claimType: val })}
+                  options={["PRE_AUTH", "INPATIENT_CLAIM", "DIAGNOSTIC_CLAIM", "PHARMACY_CLAIM"]}
+                />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">

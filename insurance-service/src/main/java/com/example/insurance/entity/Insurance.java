@@ -30,6 +30,19 @@ public class Insurance {
     @Column(name = "patient_id")
     private Long patientId;
 
+    private String policyholderName;
+    private String relationshipToPolicyholder;
+    private String memberId;
+    private String groupPolicyNumber;
+    private String tpaName;
+    private String tpaId;
+    private LocalDate policyStartDate;
+    private java.math.BigDecimal sumInsured;
+    private java.math.BigDecimal availableCoverage;
+    private Boolean cashlessFacility;
+    private String preAuthNumber;
+    private String authorizationStatus;
+
     public Insurance() {
     }
 
@@ -136,4 +149,40 @@ public class Insurance {
     public void setPatientId(Long patientId) {
         this.patientId = patientId;
     }
+
+    public String getPolicyholderName() { return policyholderName; }
+    public void setPolicyholderName(String policyholderName) { this.policyholderName = policyholderName; }
+
+    public String getRelationshipToPolicyholder() { return relationshipToPolicyholder; }
+    public void setRelationshipToPolicyholder(String relationshipToPolicyholder) { this.relationshipToPolicyholder = relationshipToPolicyholder; }
+
+    public String getMemberId() { return memberId; }
+    public void setMemberId(String memberId) { this.memberId = memberId; }
+
+    public String getGroupPolicyNumber() { return groupPolicyNumber; }
+    public void setGroupPolicyNumber(String groupPolicyNumber) { this.groupPolicyNumber = groupPolicyNumber; }
+
+    public String getTpaName() { return tpaName; }
+    public void setTpaName(String tpaName) { this.tpaName = tpaName; }
+
+    public String getTpaId() { return tpaId; }
+    public void setTpaId(String tpaId) { this.tpaId = tpaId; }
+
+    public LocalDate getPolicyStartDate() { return policyStartDate; }
+    public void setPolicyStartDate(LocalDate policyStartDate) { this.policyStartDate = policyStartDate; }
+
+    public java.math.BigDecimal getSumInsured() { return sumInsured; }
+    public void setSumInsured(java.math.BigDecimal sumInsured) { this.sumInsured = sumInsured; }
+
+    public java.math.BigDecimal getAvailableCoverage() { return availableCoverage; }
+    public void setAvailableCoverage(java.math.BigDecimal availableCoverage) { this.availableCoverage = availableCoverage; }
+
+    public Boolean getCashlessFacility() { return cashlessFacility; }
+    public void setCashlessFacility(Boolean cashlessFacility) { this.cashlessFacility = cashlessFacility; }
+
+    public String getPreAuthNumber() { return preAuthNumber; }
+    public void setPreAuthNumber(String preAuthNumber) { this.preAuthNumber = preAuthNumber; }
+
+    public String getAuthorizationStatus() { return authorizationStatus; }
+    public void setAuthorizationStatus(String authorizationStatus) { this.authorizationStatus = authorizationStatus; }
 }

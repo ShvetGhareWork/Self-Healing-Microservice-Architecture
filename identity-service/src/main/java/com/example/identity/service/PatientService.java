@@ -101,6 +101,7 @@ public class PatientService {
         patient.setContactNumber(request.getContactNumber());
         patient.setDateOfBirth(request.getDateOfBirth());
         patient.setGender(request.getGender());
+        patient.setBloodGroup(request.getBloodGroup());
         patient.setAddress(request.getAddress());
         patient.setEmergencyContactName(request.getEmergencyContactName());
         patient.setEmergencyContactPhone(request.getEmergencyContactPhone());
@@ -166,7 +167,7 @@ public class PatientService {
         Long deptId = patient.getDepartment() != null ? patient.getDepartment().getId() : null;
         String deptName = patient.getDepartment() != null ? patient.getDepartment().getName() : null;
 
-        return new PatientResponse(
+        PatientResponse resp = new PatientResponse(
                 patient.getId(),
                 patient.getPatientId(),
                 patient.getFullName(),
@@ -191,5 +192,7 @@ public class PatientService {
                 patient.getCreatedAt(),
                 patient.getUpdatedAt()
         );
+        resp.setBloodGroup(patient.getBloodGroup());
+        return resp;
     }
 }

@@ -31,6 +31,12 @@ spring:
 jwt:
   secretKey: ${JWT_SECRET_KEY:defaultSecretKeyForDevelopmentShouldBeAtLeast32BytesLong}
 
+groq:
+  api:
+    key: ${GROQ_API_KEY:}
+    model: ${GROQ_MODEL:llama-3.1-8b-instant}
+    vision-model: ${GROQ_VISION_MODEL:meta-llama/llama-4-scout-17b-16e-instruct}
+
 eureka:
   client:
     service-url:

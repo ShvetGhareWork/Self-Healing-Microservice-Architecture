@@ -6,12 +6,14 @@ import { PatientDto } from "@/lib/api/patientApi";
 function formatBloodGroup(bg?: string | null): string {
   if (!bg) return "UNKNOWN";
   const clean = bg
+    .replace("_POSITIVE", "+")
+    .replace("_NEGATIVE", "-")
     .replace("_POS", "+")
     .replace("_NEG", "-")
+    .replace("POSITIVE", "+")
+    .replace("NEGATIVE", "-")
     .replace("POS", "+")
-    .replace("NEG", "-")
-    .replace("_POSITIVE", "+")
-    .replace("_NEGATIVE", "-");
+    .replace("NEG", "-");
   return clean.toUpperCase() === "UNKNOWN" ? "UNKNOWN" : clean;
 }
 

@@ -60,6 +60,7 @@ services:
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
       - MAIL_HOST=${MAIL_HOST:-smtp.gmail.com}
       - MAIL_PORT=${MAIL_PORT:-587}
       - MAIL_USERNAME=${MAIL_USERNAME:-}
@@ -94,6 +95,7 @@ services:
       - DB_PASSWORD=shvetpass
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-asdfhads9f67as98dfyaisudhfa98s67dfy89aishudfuays89dfyasi8df7asdf87987g98a7sg986a89sdf7y}
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
     networks:
       - hospital-network
     depends_on:
@@ -194,6 +196,7 @@ services:
       - DB_PASSWORD=shvetpass
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-asdfhads9f67as98dfyaisudhfa98s67dfy89aishudfuays89dfyasi8df7asdf87987g98a7sg986a89sdf7y}
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
     networks:
       - hospital-network
     depends_on:

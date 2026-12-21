@@ -100,6 +100,10 @@ public class PatientResponseDto {
         this.bloodGroup = bloodGroup;
     }
 
+    public void setBloodGroupType(BloodGroupType bloodGroupType) {
+        this.bloodGroup = bloodGroupType;
+    }
+
     public Long getUserId() {
         return userId;
     }

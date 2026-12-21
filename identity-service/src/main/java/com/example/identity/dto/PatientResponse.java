@@ -13,6 +13,7 @@ public class PatientResponse {
     private String contactNumber;
     private LocalDate dateOfBirth;
     private String gender;
+    private String bloodGroup;
     private String address;
     private String emergencyContactName;
     private String emergencyContactPhone;
@@ -113,6 +114,14 @@ public class PatientResponse {
 
     public void setGender(String gender) {
         this.gender = gender;
+    }
+
+    public String getBloodGroup() {
+        return bloodGroup;
+    }
+
+    public void setBloodGroup(String bloodGroup) {
+        this.bloodGroup = bloodGroup;
     }
 
     public String getAddress() {
