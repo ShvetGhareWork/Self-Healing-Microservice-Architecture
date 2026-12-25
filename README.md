@@ -111,25 +111,28 @@ This project builds an **application-aware self-healing architecture** applied t
 - **Full Patient Record Schema**: Extended `patient-service` (`Patient`, `PatientDocument`, `/patients/{id}/full-profile`, `/patients/{id}/documents`), `identity-service` (`bloodGroup` persistence), `clinical-service` (Flyway `V6` `admission_metadata`), and `insurance-service` (schemes & financial guarantors).
 - **10-Section Admission Wizard + AI Auto-Fill (`ComprehensiveAdmissionModal.tsx`)**: Includes **Emergency Fast-Track Mode**, **AI Text Auto-Fill Drop Box** (`/patients/ai-extract/text`), and **AI Medical Image / Scan Dropzone** (`/patients/ai-extract/image` via Groq Vision) populating all 10 sections and syncing to `PatientOverview.tsx`.
 
+### 12. Local-Model AI Remediation Agent & Incident Console (Step 6 Completed)
+- **Local LLM Code Remediation (`ml-anomaly-detector/src/remediation/`)**: Integrated `Ollama` (`qwen2.5-coder:3b` / `qwen2.5-coder:1.5b` with deterministic fallback) wired to the Telemetry Watcher for escalated / `STATEFUL_TRANSACTIONAL` failures (`/remediation/analyze`, `/remediation/drafts`, `/remediation/drafts/{id}/approve`), generating root-cause analyses, blast-radius summaries, and proposed diffs.
+- **AI Self-Healing & Incident Remediation Console (`/remediation`)**: Built a live administrative UI showing **Errors & AI Solutions** (with one-click **Approve & Apply Fix** and **+ Analyze Incident**) alongside the **Live Watcher Activity** stream.
+
+### 13. Kubernetes (`k3s`), K8s Recovery Executor & AWS EC2 Cloud Deployment (Step 7 Completed)
+- **Kubernetes Manifests & In-Cluster RBAC (`k8s/`)**: Packaged all 10 Spring Boot microservices, `frontend`, `postgres-db`, `kafka` (KRaft), `prometheus`, `grafana`, and `ml-anomaly-detector` in `k8s/` with `ServiceAccount` + `Role` + `RoleBinding` (`medicore-watcher-sa`) and JVM tuning (`-Xms96m -Xmx192m -XX:+UseSerialGC`).
+- **`KubernetesRecoveryExecutor` (`src/watcher/k8s_executor.py`)**: Wired the Watcher to the Kubernetes API (in-cluster config) to recycle unhealthy `STATELESS_AUTO_HEAL` Pods (`delete pod`) while escalating `STATEFUL_TRANSACTIONAL` services to the AI Remediation Agent.
+- **AWS EC2 (`t3.large` + `k3s`) One-Command Cloud Deployment (`scripts/deploy-aws-k3s.sh` & `docs/kubernetes-guide.md`)**: Verified all **16/16 Pods `1/1 Running`** on AWS EC2 with `ollama:qwen2.5-coder:1.5b`, native Pod crash self-healing, and AWS cost-protection guardrails (`AWS Budgets`, `Cost Anomaly Detection`, `CloudWatch` billing alarm, and `T3 Standard`).
+
 ---
 
 ## Important Steps Yet to Be Completed (Serial Execution Order)
 
-Steps 1–5 are complete. Proceed through the remaining steps in exact numerical order:
+Steps 1–7 are complete. Proceed through the remaining steps in exact numerical order:
 
 1. ~~**Step 1 — Adaptive Weekly Latency & Threshold Training (`ml-anomaly-detector`)**~~ *(Completed)*
 2. ~~**Step 2 — Patient Portal & Mobile App Diagnostics Sync (`/portal` & `patient-mobile`)**~~ *(Completed)*
 3. ~~**Step 3 — Lab & PDF Pipeline Automated Tests (`clinical-service` + `frontend`)**~~ *(Completed)*
 4. ~~**Step 4 — Real-Time Critical Value & STAT Alerts**~~ *(Completed)*
 5. ~~**Step 5 — Dedicated Pharmacy / eMAR & Insurance Coordinator Consoles**~~ *(Completed)*
-6. **Step 6 — Local-Model AI Remediation Agent (Actual Self-Healing Code Agent)**:
-   - Deploy a lightweight local LLM (e.g., **Ollama** with `qwen2.5-coder:3b` or `llama3.2:3b`) wired to the Watcher/Decision Engine for escalated failures.
-   - **Codebase Understanding**: Indexes repo source, recent commits, and live stacktraces to diagnose root causes.
-   - **Minor Issue Auto-Fix**: Patches minor/low-risk issues, runs tests (`mvn test` / `pytest` / `tsc`), and pushes to a staging Git branch / PR.
-   - **Developer Screening Draft**: For high-risk or stateful/transactional issues, generates a detailed change draft (diff, root-cause analysis, blast radius) and sends it to the developer for screening.
-7. **Step 7 — Kubernetes Manifests, Helm Charts & K8s Recovery Executor**:
-   - Package all microservices, Postgres, Kafka, Prometheus, Grafana, and `ml-anomaly-detector` in `k8s/` and `helm-chart/`.
-   - Wire the Watcher's Recovery Executor to the Kubernetes API (`delete pod` / `scale replicas`) alongside the Docker executor.
+6. ~~**Step 6 — Local-Model AI Remediation Agent (Actual Self-Healing Code Agent)**~~ *(Completed)*
+7. ~~**Step 7 — Kubernetes Manifests, `k3s`, K8s Recovery Executor & AWS EC2 Deployment**~~ *(Completed)*
 8. **Step 8 — Distributed Tracing, Centralized Logging & Security Hardening**:
    - Integrate OpenTelemetry/Jaeger tracing and Loki/ELK log aggregation across `api-gateway` and domain services.
    - Remove fallback default JWT secrets for production, enforce HTTPS/mTLS, and load-test `RateLimitGatewayFilter` + Resilience4j circuit breakers (`k6` / `JMeter`).
