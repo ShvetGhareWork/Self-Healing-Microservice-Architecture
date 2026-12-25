@@ -1,0 +1,444 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity-service
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: identity-service
+  template:
+    metadata:
+      labels:
+        app: identity-service
+        state-category: STATELESS_AUTO_HEAL
+    spec:
+      containers:
+        - name: identity-service
+          image: selfhealingmicroservicearchitecture-identity-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: medicore-config
+            - secretRef:
+                name: medicore-secrets
+          env:
+            - name: SERVER_PORT
+              value: "8081"
+            - name: IDENTITY_DB_NAME
+              value: "heal_identity"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 45
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity-service
+  namespace: medicore
+spec:
+  selector:
+    app: identity-service
+  ports:
+    - port: 8081
+      targetPort: 8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: patient-service
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: patient-service
+  template:
+    metadata:
+      labels:
+        app: patient-service
+        state-category: STATEFUL_TRANSACTIONAL
+    spec:
+      containers:
+        - name: patient-service
+          image: selfhealingmicroservicearchitecture-patient-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: medicore-config
+            - secretRef:
+                name: medicore-secrets
+          env:
+            - name: SERVER_PORT
+              value: "8082"
+            - name: PATIENT_DB_NAME
+              value: "heal_patient"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8082
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8082
+            initialDelaySeconds: 45
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: patient-service
+  namespace: medicore
+spec:
+  selector:
+    app: patient-service
+  ports:
+    - port: 8082
+      targetPort: 8082
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doctor-service
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: doctor-service
+  template:
+    metadata:
+      labels:
+        app: doctor-service
+        state-category: STATELESS_AUTO_HEAL
+    spec:
+      containers:
+        - name: doctor-service
+          image: selfhealingmicroservicearchitecture-doctor-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8083
+          envFrom:
+            - configMapRef:
+                name: medicore-config
+            - secretRef:
+                name: medicore-secrets
+          env:
+            - name: SERVER_PORT
+              value: "8083"
+            - name: DOCTOR_DB_NAME
+              value: "heal_doctor"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8083
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: doctor-service
+  namespace: medicore
+spec:
+  selector:
+    app: doctor-service
+  ports:
+    - port: 8083
+      targetPort: 8083
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: department-service
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: department-service
+  template:
+    metadata:
+      labels:
+        app: department-service
+        state-category: STATELESS_AUTO_HEAL
+    spec:
+      containers:
+        - name: department-service
+          image: selfhealingmicroservicearchitecture-department-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8084
+          envFrom:
+            - configMapRef:
+                name: medicore-config
+            - secretRef:
+                name: medicore-secrets
+          env:
+            - name: SERVER_PORT
+              value: "8084"
+            - name: DEPARTMENT_DB_NAME
+              value: "heal_department"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8084
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: department-service
+  namespace: medicore
+spec:
+  selector:
+    app: department-service
+  ports:
+    - port: 8084
+      targetPort: 8084
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: appointment-service
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: appointment-service
+  template:
+    metadata:
+      labels:
+        app: appointment-service
+        state-category: STATEFUL_TRANSACTIONAL
+    spec:
+      containers:
+        - name: appointment-service
+          image: selfhealingmicroservicearchitecture-appointment-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8085
+          envFrom:
+            - configMapRef:
+                name: medicore-config
+            - secretRef:
+                name: medicore-secrets
+          env:
+            - name: SERVER_PORT
+              value: "8085"
+            - name: APPOINTMENT_DB_NAME
+              value: "heal_appointment"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: appointment-service
+  namespace: medicore
+spec:
+  selector:
+    app: appointment-service
+  ports:
+    - port: 8085
+      targetPort: 8085
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: insurance-service
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: insurance-service
+  template:
+    metadata:
+      labels:
+        app: insurance-service
+        state-category: STATEFUL_TRANSACTIONAL
+    spec:
+      containers:
+        - name: insurance-service
+          image: selfhealingmicroservicearchitecture-insurance-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8086
+          envFrom:
+            - configMapRef:
+                name: medicore-config
+            - secretRef:
+                name: medicore-secrets
+          env:
+            - name: SERVER_PORT
+              value: "8086"
+            - name: INSURANCE_DB_NAME
+              value: "heal_insurance"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8086
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: insurance-service
+  namespace: medicore
+spec:
+  selector:
+    app: insurance-service
+  ports:
+    - port: 8086
+      targetPort: 8086
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admin-analytics-service
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: admin-analytics-service
+  template:
+    metadata:
+      labels:
+        app: admin-analytics-service
+        state-category: STATELESS_AUTO_HEAL
+    spec:
+      containers:
+        - name: admin-analytics-service
+          image: selfhealingmicroservicearchitecture-admin-analytics-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8087
+          envFrom:
+            - configMapRef:
+                name: medicore-config
+            - secretRef:
+                name: medicore-secrets
+          env:
+            - name: SERVER_PORT
+              value: "8087"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8087
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: admin-analytics-service
+  namespace: medicore
+spec:
+  selector:
+    app: admin-analytics-service
+  ports:
+    - port: 8087
+      targetPort: 8087
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clinical-service
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: clinical-service
+  template:
+    metadata:
+      labels:
+        app: clinical-service
+        state-category: STATEFUL_TRANSACTIONAL
+    spec:
+      containers:
+        - name: clinical-service
+          image: selfhealingmicroservicearchitecture-clinical-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8088
+          envFrom:
+            - configMapRef:
+                name: medicore-config
+            - secretRef:
+                name: medicore-secrets
+          env:
+            - name: SERVER_PORT
+              value: "8088"
+            - name: CLINICAL_DB_NAME
+              value: "heal_clinical"
+          resources:
+            requests:
+              memory: "384Mi"
+              cpu: "150m"
+            limits:
+              memory: "768Mi"
+              cpu: "750m"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8088
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8088
+            initialDelaySeconds: 50
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clinical-service
+  namespace: medicore
+spec:
+  selector:
+    app: clinical-service
+  ports:
+    - port: 8088
+      targetPort: 8088

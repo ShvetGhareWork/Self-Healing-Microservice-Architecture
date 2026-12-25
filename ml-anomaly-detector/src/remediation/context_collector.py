@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -17,8 +18,12 @@ class RepoContextCollector:
 
     def __init__(self, repo_root: Path | None = None) -> None:
         if repo_root is None:
-            # ml-anomaly-detector/src/remediation/context_collector.py -> repo root is 3 parents up
-            repo_root = Path(__file__).resolve().parents[3]
+            env_root = os.getenv("REPO_ROOT")
+            if env_root:
+                repo_root = Path(env_root)
+            else:
+                # ml-anomaly-detector/src/remediation/context_collector.py -> repo root is 3 parents up
+                repo_root = Path(__file__).resolve().parents[3]
         self.repo_root = Path(repo_root)
 
     def service_dir(self, service_name: str) -> Path:

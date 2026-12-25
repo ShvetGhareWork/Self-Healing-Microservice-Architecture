@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespace }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: medicore-config
+  namespace: {{ .Values.namespace }}
+data:
+  EUREKA_SERVER_URL: "http://eureka-server:8761/eureka/"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  DB_HOST: "postgres-db"
+  DB_PORT: "5432"
+  PROMETHEUS_URL: "http://prometheus:9090"
+  ML_DETECTOR_URL: "http://127.0.0.1:8000"
+  RECOVERY_BACKEND: {{ .Values.aiops.recoveryBackend | quote }}
+  K8S_NAMESPACE: {{ .Values.namespace | quote }}
+  ENABLE_AUTO_HEAL: {{ .Values.aiops.enableAutoHeal | quote }}
+  ENABLE_AI_REMEDIATION: {{ .Values.aiops.enableAiRemediation | quote }}
+  ENABLE_TELEMETRY_WATCHER: {{ .Values.aiops.enableTelemetryWatcher | quote }}
+  ANOMALY_THRESHOLD: {{ .Values.aiops.anomalyThreshold | quote }}
+  OLLAMA_BASE_URL: {{ .Values.aiops.ollamaBaseUrl | quote }}
+  OLLAMA_MODEL: {{ .Values.aiops.ollamaModel | quote }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: medicore-secrets
+  namespace: {{ .Values.namespace }}
+type: Opaque
+stringData:
+  DB_USERNAME: {{ .Values.secrets.dbUsername | quote }}
+  DB_PASSWORD: {{ .Values.secrets.dbPassword | quote }}
+  JWT_SECRET_KEY: {{ .Values.secrets.jwtSecretKey | quote }}
+  GROQ_API_KEY: {{ .Values.secrets.groqApiKey | quote }}

@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional
 
 from src.config import settings
 from src.remediation.agent import RemediationAgent
+from src.watcher.k8s_executor import KubernetesRecoveryExecutor
 from src.watcher.telemetry_logger import TelemetryStore
 
 logging.basicConfig(
@@ -38,6 +39,11 @@ ENABLE_AUTO_HEAL = os.getenv("ENABLE_AUTO_HEAL", "true").lower() in ("true", "1"
 ENABLE_TELEMETRY_LOGGING = os.getenv("ENABLE_TELEMETRY_LOGGING", "false").lower() in ("true", "1", "yes")
 ENABLE_AI_REMEDIATION = os.getenv("ENABLE_AI_REMEDIATION", "false").lower() in ("true", "1", "yes")
 REMEDIATION_COOLDOWN_SECONDS = int(os.getenv("REMEDIATION_COOLDOWN_SECONDS", "300"))
+RECOVERY_BACKEND = os.getenv(
+    "RECOVERY_BACKEND",
+    "kubernetes" if os.getenv("KUBERNETES_SERVICE_HOST") else "docker",
+).lower()
+K8S_NAMESPACE = os.getenv("K8S_NAMESPACE", "medicore")
 
 WATCHER_EVENTS: deque[Dict[str, Any]] = deque(maxlen=100)
 
@@ -319,11 +325,16 @@ class DecisionEngine:
 
 
 class RecoveryExecutor:
-    """Executes safe container recycling or scaling."""
+    """Executes safe container/Pod recycling or scaling (Docker or Kubernetes)."""
 
     @staticmethod
-    def execute_restart(container_name: str) -> bool:
-        logger.info("[Recovery Executor] Initiating automated recovery for container: %s", container_name)
+    def execute_restart(container_name: str, backend: str | None = None) -> bool:
+        selected_backend = (backend or RECOVERY_BACKEND).lower()
+        if selected_backend == "kubernetes":
+            logger.info("[Recovery Executor] Using Kubernetes backend for %s (ns=%s)", container_name, K8S_NAMESPACE)
+            return KubernetesRecoveryExecutor(namespace=K8S_NAMESPACE).restart_service(container_name)
+
+        logger.info("[Recovery Executor] Initiating automated Docker recovery for container: %s", container_name)
         try:
             res = subprocess.run(["docker", "restart", container_name], capture_output=True, text=True, timeout=30)
             if res.returncode == 0:

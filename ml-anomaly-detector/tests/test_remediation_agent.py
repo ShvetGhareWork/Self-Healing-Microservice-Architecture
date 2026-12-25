@@ -172,3 +172,50 @@ def test_remediation_api_endpoints_analyze_list_and_approve(tmp_path: Path):
     approve_resp = client.post(f"/remediation/drafts/{incident_id}/approve")
     assert approve_resp.status_code == 200
     assert approve_resp.json()["status"] == "APPROVED_BY_DEVELOPER"
+
+
+def test_approve_draft_actually_applies_code_patch(tmp_path: Path):
+    svc_dir = tmp_path / "patient-service"
+    svc_dir.mkdir(parents=True)
+    target_file = svc_dir / "Sample.java"
+    target_file.write_text("public class Sample { String s = null; }\n", encoding="utf-8")
+
+    app = create_app()
+    app.state.remediation_agent = RemediationAgent(
+        ollama_client=StubOllamaClient(
+            {
+                "root_cause": "Null pointer risk",
+                "risk_level": "HIGH_RISK",
+                "blast_radius": "patient-service",
+                "target_file": "patient-service/Sample.java",
+                "search_text": "String s = null;",
+                "replace_text": 'String s = "";',
+                "verification_command": "python -c \"assert True\"",
+            }
+        ),
+        context_collector=RepoContextCollector(repo_root=tmp_path),
+        drafts_dir=tmp_path / "apply_drafts",
+    )
+    client = TestClient(app)
+
+    res = client.post(
+        "/remediation/analyze",
+        json={
+            "service_name": "patient-service",
+            "state_category": "STATEFUL_TRANSACTIONAL",
+            "reason": "NPE in Sample.java",
+            "telemetry": {"error_rate": 0.5},
+            "logs_override": "NullPointerException at Sample.java:1",
+        },
+    )
+    assert res.status_code == 200
+    incident_id = res.json()["incident_id"]
+    assert res.json()["status"] == "PENDING_DEVELOPER_SCREENING"
+    assert "String s = null;" in target_file.read_text(encoding="utf-8")
+
+    approve_res = client.post(f"/remediation/drafts/{incident_id}/approve")
+    assert approve_res.status_code == 200
+    body = approve_res.json()
+    assert body["status"] == "APPLIED_BY_AI"
+    assert body["patch_result"]["applied"] is True
+    assert 'String s = "";' in target_file.read_text(encoding="utf-8")

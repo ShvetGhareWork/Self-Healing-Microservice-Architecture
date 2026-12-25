@@ -1,0 +1,192 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: medicore-watcher-sa
+  namespace: medicore
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: medicore-watcher-role
+  namespace: medicore
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: medicore-watcher-binding
+  namespace: medicore
+subjects:
+  - kind: ServiceAccount
+    name: medicore-watcher-sa
+    namespace: medicore
+roleRef:
+  kind: Role
+  name: medicore-watcher-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ml-anomaly-detector
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ml-anomaly-detector
+  template:
+    metadata:
+      labels:
+        app: ml-anomaly-detector
+    spec:
+      serviceAccountName: medicore-watcher-sa
+      containers:
+        - name: ml-anomaly-detector
+          image: selfhealingmicroservicearchitecture-ml-anomaly-detector:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: medicore-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ml-anomaly-detector
+  namespace: medicore
+spec:
+  type: NodePort
+  selector:
+    app: ml-anomaly-detector
+  ports:
+    - port: 8000
+      targetPort: 8000
+      nodePort: 30800
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: medicore
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 10s
+      evaluation_interval: 10s
+      scrape_timeout: 5s
+    scrape_configs:
+      - job_name: "prometheus"
+        static_configs:
+          - targets: ["localhost:9090"]
+      - job_name: "spring-microservices"
+        metrics_path: "/actuator/prometheus"
+        scrape_interval: 5s
+        scrape_timeout: 4s
+        static_configs:
+          - targets:
+              - "api-gateway:8080"
+              - "identity-service:8081"
+              - "patient-service:8082"
+              - "doctor-service:8083"
+              - "department-service:8084"
+              - "appointment-service:8085"
+              - "insurance-service:8086"
+              - "admin-analytics-service:8087"
+              - "clinical-service:8088"
+              - "eureka-server:8761"
+      - job_name: "ml-anomaly-detector"
+        metrics_path: "/metrics"
+        scrape_interval: 5s
+        scrape_timeout: 4s
+        static_configs:
+          - targets: ["ml-anomaly-detector:8000"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:latest
+          ports:
+            - containerPort: 9090
+          volumeMounts:
+            - name: prometheus-config-vol
+              mountPath: /etc/prometheus/prometheus.yml
+              subPath: prometheus.yml
+      volumes:
+        - name: prometheus-config-vol
+          configMap:
+            name: prometheus-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: medicore
+spec:
+  selector:
+    app: prometheus
+  ports:
+    - port: 9090
+      targetPort: 9090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: medicore
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:latest
+          ports:
+            - containerPort: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: medicore
+spec:
+  type: NodePort
+  selector:
+    app: grafana
+  ports:
+    - port: 3000
+      targetPort: 3000
+      nodePort: 30301

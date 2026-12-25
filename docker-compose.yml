@@ -374,6 +374,9 @@ services:
       - ENABLE_TELEMETRY_LOGGING=${ENABLE_TELEMETRY_LOGGING:-true}
       - PROMETHEUS_URL=http://prometheus:9090
       - ML_DETECTOR_URL=http://127.0.0.1:8000
+      - REPO_ROOT=/workspace
+    volumes:
+      - .:/workspace
     networks:
       - hospital-network
     healthcheck:

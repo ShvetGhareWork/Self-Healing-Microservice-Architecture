@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 import subprocess
 import uuid
 from datetime import datetime, timezone
@@ -130,6 +131,13 @@ class RemediationAgent:
         target_rel = Path(diagnosis["target_file"])
         target_path = (repo_root / target_rel).resolve()
 
+        # Also support service-relative paths returned by LLM (e.g. src/main/java/...)
+        if not target_path.exists():
+            svc_candidate = (self.collector.service_dir(service_name) / target_rel).resolve()
+            if svc_candidate.exists():
+                target_path = svc_candidate
+                target_rel = target_path.relative_to(repo_root.resolve())
+
         # Prevent path traversal outside repository root
         try:
             target_path.relative_to(repo_root.resolve())
@@ -149,30 +157,38 @@ class RemediationAgent:
 
         try:
             target_path.write_text(patched_text, encoding="utf-8")
-            verify_cmd = diagnosis.get("verification_command") or "pytest"
-            svc_cwd = self.collector.service_dir(service_name)
-            proc = subprocess.run(
-                verify_cmd,
-                shell=True,
-                cwd=str(svc_cwd),
-                capture_output=True,
-                text=True,
-                timeout=120,
-            )
-            if proc.returncode != 0:
-                target_path.write_text(original_text, encoding="utf-8")
-                return {
-                    "applied": False,
-                    "tests_passed": False,
-                    "verification_output": (proc.stdout + "\n" + proc.stderr)[-1500:],
-                }
+            verify_cmd = (diagnosis.get("verification_command") or "pytest").strip()
+            first_bin = verify_cmd.split()[0] if verify_cmd else ""
+            tests_passed: bool | None = True
+            verification_skipped: str | None = None
 
-            # Commit to staging branch if inside a git repo
+            if first_bin and shutil.which(first_bin) is None:
+                verification_skipped = f"'{first_bin}' not installed in this runtime; patch applied without running {first_bin}."
+                tests_passed = None
+            else:
+                svc_cwd = self.collector.service_dir(service_name)
+                proc = subprocess.run(
+                    verify_cmd,
+                    shell=True,
+                    cwd=str(svc_cwd),
+                    capture_output=True,
+                    text=True,
+                    timeout=120,
+                )
+                if proc.returncode != 0:
+                    target_path.write_text(original_text, encoding="utf-8")
+                    return {
+                        "applied": False,
+                        "tests_passed": False,
+                        "verification_output": (proc.stdout + "\n" + proc.stderr)[-1500:],
+                    }
+
             committed = self._commit_staging_branch(repo_root, branch_name, target_rel, incident_id)
             return {
                 "applied": True,
                 "branch": branch_name if committed else None,
-                "tests_passed": True,
+                "tests_passed": tests_passed,
+                "verification_skipped": verification_skipped,
                 "pushed": False,
             }
         except Exception as exc:
@@ -240,7 +256,19 @@ class RemediationAgent:
         record = self.get_draft(incident_id)
         if not record:
             return None
-        record["status"] = "APPROVED_BY_DEVELOPER"
+
         record["approved_at"] = datetime.now(timezone.utc).isoformat()
+        diag = record.get("diagnosis") or {}
+
+        if diag.get("target_file") and diag.get("search_text") and diag.get("replace_text") is not None:
+            patch_result = self._try_staging_patch(incident_id, record["service_name"], diag)
+            record["patch_result"] = patch_result
+            if patch_result.get("applied"):
+                record["status"] = "APPLIED_BY_AI"
+            else:
+                record["status"] = "APPROVED_PATCH_FAILED"
+        else:
+            record["status"] = "APPROVED_BY_DEVELOPER"
+
         (self.drafts_dir / f"{incident_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
         return record

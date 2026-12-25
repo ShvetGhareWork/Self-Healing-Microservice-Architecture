@@ -1,0 +1,68 @@
+namespace: medicore
+
+imagePullPolicy: IfNotPresent
+
+aiops:
+  recoveryBackend: kubernetes
+  enableAutoHeal: true
+  enableAiRemediation: true
+  enableTelemetryWatcher: true
+  anomalyThreshold: "0.620"
+  ollamaBaseUrl: "http://ollama:11434"
+  ollamaModel: "qwen2.5-coder:3b"
+
+secrets:
+  dbUsername: postgres
+  dbPassword: change-me-in-production
+  jwtSecretKey: replace-with-at-least-32-bytes-production-jwt-secret
+  groqApiKey: ""
+
+services:
+  - name: identity-service
+    image: selfhealingmicroservicearchitecture-identity-service:latest
+    port: 8081
+    replicas: 1
+    stateCategory: STATELESS_AUTO_HEAL
+    dbName: heal_identity
+  - name: patient-service
+    image: selfhealingmicroservicearchitecture-patient-service:latest
+    port: 8082
+    replicas: 1
+    stateCategory: STATEFUL_TRANSACTIONAL
+    dbName: heal_patient
+  - name: doctor-service
+    image: selfhealingmicroservicearchitecture-doctor-service:latest
+    port: 8083
+    replicas: 1
+    stateCategory: STATELESS_AUTO_HEAL
+    dbName: heal_doctor
+  - name: department-service
+    image: selfhealingmicroservicearchitecture-department-service:latest
+    port: 8084
+    replicas: 1
+    stateCategory: STATELESS_AUTO_HEAL
+    dbName: heal_department
+  - name: appointment-service
+    image: selfhealingmicroservicearchitecture-appointment-service:latest
+    port: 8085
+    replicas: 1
+    stateCategory: STATEFUL_TRANSACTIONAL
+    dbName: heal_appointment
+  - name: insurance-service
+    image: selfhealingmicroservicearchitecture-insurance-service:latest
+    port: 8086
+    replicas: 1
+    stateCategory: STATEFUL_TRANSACTIONAL
+    dbName: heal_insurance
+  - name: admin-analytics-service
+    image: selfhealingmicroservicearchitecture-admin-analytics-service:latest
+    port: 8087
+    replicas: 1
+    stateCategory: STATELESS_AUTO_HEAL
+    dbName: ""
+  - name: clinical-service
+    image: selfhealingmicroservicearchitecture-clinical-service:latest
+    port: 8088
+    replicas: 1
+    stateCategory: STATEFUL_TRANSACTIONAL
+    dbName: heal_clinical

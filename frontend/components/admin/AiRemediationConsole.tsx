@@ -33,6 +33,7 @@ interface RemediationDraft {
     applied?: boolean;
     branch?: string | null;
     tests_passed?: boolean | null;
+    verification_skipped?: string | null;
     error?: string;
   };
   status: string;
@@ -135,8 +136,12 @@ export default function AiRemediationConsole() {
 
   const stats = useMemo(() => {
     const pending = drafts.filter((d) => d.status === "PENDING_DEVELOPER_SCREENING").length;
-    const autoPatched = drafts.filter((d) => d.status === "AUTO_PATCHED_STAGING").length;
-    const approved = drafts.filter((d) => d.status === "APPROVED_BY_DEVELOPER").length;
+    const autoPatched = drafts.filter(
+      (d) => d.status === "AUTO_PATCHED_STAGING" || d.status === "APPLIED_BY_AI"
+    ).length;
+    const approved = drafts.filter(
+      (d) => d.status === "APPROVED_BY_DEVELOPER" || d.status === "APPLIED_BY_AI"
+    ).length;
     return { total: drafts.length, pending, autoPatched, approved };
   }, [drafts]);
 
@@ -446,7 +451,7 @@ export default function AiRemediationConsole() {
                           onClick={() => handleApprove(selectedDraft.incident_id)}
                           className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-[2px] text-xs font-medium cursor-pointer"
                         >
-                          Approve Solution
+                          Approve &amp; Apply Fix
                         </button>
                       )}
                     </div>
@@ -511,6 +516,29 @@ export default function AiRemediationConsole() {
                         <div className="font-mono text-[11px] bg-[#F9FAFB] border border-[#E5E7EB] p-2 rounded-[2px]">
                           <strong>Verify:</strong> {selectedDraft.diagnosis?.verification_command || "mvn test"}
                         </div>
+                        {selectedDraft.patch_result && (selectedDraft.patch_result.applied || selectedDraft.patch_result.error) && (
+                          <div
+                            className={`p-2 rounded-[2px] border text-[11px] font-mono ${
+                              selectedDraft.patch_result.applied
+                                ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+                                : "bg-amber-50 border-amber-300 text-amber-900"
+                            }`}
+                          >
+                            {selectedDraft.patch_result.applied ? (
+                              <>
+                                <div>Patch Applied Successfully</div>
+                                {selectedDraft.patch_result.branch && (
+                                  <div>Branch: {selectedDraft.patch_result.branch}</div>
+                                )}
+                                {selectedDraft.patch_result.verification_skipped && (
+                                  <div>Note: {selectedDraft.patch_result.verification_skipped}</div>
+                                )}
+                              </>
+                            ) : (
+                              <div>Patch Not Applied: {selectedDraft.patch_result.error}</div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </>
