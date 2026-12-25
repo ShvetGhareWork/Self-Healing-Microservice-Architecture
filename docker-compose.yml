@@ -367,6 +367,13 @@ services:
       - METADATA_PATH=/app/models/model_metadata.json
       - PREPROCESSING_PATH=/app/models/preprocessing.joblib
       - ANOMALY_THRESHOLD=0.620
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5-coder:3b}
+      - ENABLE_AI_REMEDIATION=${ENABLE_AI_REMEDIATION:-true}
+      - ENABLE_TELEMETRY_WATCHER=${ENABLE_TELEMETRY_WATCHER:-true}
+      - ENABLE_TELEMETRY_LOGGING=${ENABLE_TELEMETRY_LOGGING:-true}
+      - PROMETHEUS_URL=http://prometheus:9090
+      - ML_DETECTOR_URL=http://127.0.0.1:8000
     networks:
       - hospital-network
     healthcheck:
@@ -376,6 +383,18 @@ services:
       retries: 3
       start_period: 10s
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    profiles: ["ai-agent"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - hospital-network
+
 volumes:
   prometheus_data:
   grafana_data:
+  ollama_data:

@@ -12,12 +12,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, status
+from fastapi import Body, FastAPI, HTTPException, Query, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 
 from src.api.schemas import HealthResponse, PredictionRequest, PredictionResponse
 from src.config import settings
 from src.inference.predictor import InferenceRuntime
+from src.remediation.agent import RemediationAgent
 from src.training.weekly_retrainer import WeeklyThresholdTrainer
 
 logger = logging.getLogger(__name__)
@@ -63,6 +65,21 @@ async def lifespan(app: FastAPI):
     retrain_task: asyncio.Task | None = None
     if os.getenv("ENABLE_WEEKLY_SCHEDULER", "false").lower() in ("true", "1", "yes"):
         retrain_task = asyncio.create_task(_weekly_retrain_loop(app.state.runtime, app.state.trainer))
+
+    if os.getenv("ENABLE_TELEMETRY_WATCHER", "false").lower() in ("true", "1", "yes"):
+        import threading
+        from src.watcher.telemetry_watcher import TelemetryWatcher
+
+        def _run_watcher() -> None:
+            try:
+                TelemetryWatcher().start()
+            except Exception as exc:  # pragma: no cover
+                logger.exception("Background TelemetryWatcher stopped: %s", exc)
+
+        watcher_thread = threading.Thread(target=_run_watcher, name="telemetry-watcher", daemon=True)
+        watcher_thread.start()
+        logger.info("Background TelemetryWatcher thread started.")
+
     try:
         yield
     finally:
@@ -85,9 +102,19 @@ def create_app(
         description="Detector-only API for the Isolation Forest anomaly model. It produces anomaly scores and predictions; it does not perform recovery actions.",
         lifespan=lifespan,
     )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.state.runtime = runtime or InferenceRuntime()
     app.state.trainer = trainer or WeeklyThresholdTrainer(
         models_dir=app.state.runtime.model_path.parent
+    )
+    app.state.remediation_agent = RemediationAgent(
+        auto_apply_low_risk=os.getenv("ENABLE_AI_AUTO_PATCH", "false").lower() in ("true", "1", "yes")
     )
 
     @app.get("/health", response_model=HealthResponse)
@@ -207,6 +234,42 @@ def create_app(
         if result.get("model_retrained") and app.state.runtime.model_loaded:
             app.state.runtime.load()
         return result
+
+    @app.post("/remediation/analyze")
+    async def analyze_incident(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        service_name = str(payload.get("service_name", "")).strip()
+        if not service_name:
+            raise HTTPException(status_code=422, detail="service_name is required")
+        return app.state.remediation_agent.handle_incident(
+            service_name=service_name,
+            state_category=str(payload.get("state_category", "STATEFUL_TRANSACTIONAL")),
+            reason=str(payload.get("reason", "Escalated anomaly")),
+            telemetry=dict(payload.get("telemetry", {})),
+            logs_override=payload.get("logs_override"),
+        )
+
+    @app.get("/remediation/drafts")
+    async def list_remediation_drafts() -> list[dict[str, Any]]:
+        return app.state.remediation_agent.list_drafts()
+
+    @app.get("/remediation/events")
+    async def list_watcher_events(limit: int = Query(default=50, ge=1, le=100)) -> list[dict[str, Any]]:
+        from src.watcher.telemetry_watcher import get_recent_watcher_events
+        return get_recent_watcher_events(limit=limit)
+
+    @app.get("/remediation/drafts/{incident_id}")
+    async def get_remediation_draft(incident_id: str) -> dict[str, Any]:
+        draft = app.state.remediation_agent.get_draft(incident_id)
+        if draft is None:
+            raise HTTPException(status_code=404, detail=f"Draft not found: {incident_id}")
+        return draft
+
+    @app.post("/remediation/drafts/{incident_id}/approve")
+    async def approve_remediation_draft(incident_id: str) -> dict[str, Any]:
+        draft = app.state.remediation_agent.approve_draft(incident_id)
+        if draft is None:
+            raise HTTPException(status_code=404, detail=f"Draft not found: {incident_id}")
+        return draft
 
     return app
 

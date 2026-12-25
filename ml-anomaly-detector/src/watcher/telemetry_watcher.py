@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from src.config import settings
+from src.remediation.agent import RemediationAgent
 from src.watcher.telemetry_logger import TelemetryStore
 
 logging.basicConfig(
@@ -35,6 +36,15 @@ ML_DETECTOR_URL = os.getenv("ML_DETECTOR_URL", "http://127.0.0.1:8000")
 POLL_INTERVAL_SECONDS = int(os.getenv("POLL_INTERVAL_SECONDS", "10"))
 ENABLE_AUTO_HEAL = os.getenv("ENABLE_AUTO_HEAL", "true").lower() in ("true", "1", "yes")
 ENABLE_TELEMETRY_LOGGING = os.getenv("ENABLE_TELEMETRY_LOGGING", "false").lower() in ("true", "1", "yes")
+ENABLE_AI_REMEDIATION = os.getenv("ENABLE_AI_REMEDIATION", "false").lower() in ("true", "1", "yes")
+REMEDIATION_COOLDOWN_SECONDS = int(os.getenv("REMEDIATION_COOLDOWN_SECONDS", "300"))
+
+WATCHER_EVENTS: deque[Dict[str, Any]] = deque(maxlen=100)
+
+
+def get_recent_watcher_events(limit: int = 50) -> List[Dict[str, Any]]:
+    items = list(WATCHER_EVENTS)
+    return list(reversed(items[-max(1, min(limit, 100)):]))
 
 # Known services and their ports / instances in Prometheus
 SERVICES_MAP = {
@@ -466,12 +476,66 @@ class TelemetryWatcher:
                 "[%s] service=%s score=%.3f threshold=%.3f | cpu=%.1f%% mem=%.1f%% lat=%.1fms | reason=%s",
                 action, svc, score, threshold, t.cpu_usage, t.memory_usage, t.latency_ms, reason
             )
+            WATCHER_EVENTS.append(
+                {
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "service_name": svc,
+                    "action": action,
+                    "score": round(score, 4),
+                    "threshold": round(threshold, 4),
+                    "cpu_usage": round(t.cpu_usage, 2),
+                    "memory_usage": round(t.memory_usage, 2),
+                    "latency_ms": round(t.latency_ms, 2),
+                    "error_rate": round(t.error_rate, 4),
+                    "active_db_connections": t.active_db_connections,
+                    "in_flight_requests": t.in_flight_requests,
+                    "reason": reason,
+                }
+            )
+
+            state_cat = SERVICES_MAP.get(svc, {}).get("state_category", "STATEFUL_TRANSACTIONAL")
+            should_run_ai = (
+                action in ("HUMAN_ESCALATION", "ESCALATE", "ALERT_ONLY", "ESCALATE_TO_HUMAN", "CAP_REACHED")
+                or (action == "AUTO_RECOVER" and (t.error_rate > 5.0 or state_cat == "STATEFUL_TRANSACTIONAL"))
+            )
 
             if action == "AUTO_RECOVER" and ENABLE_AUTO_HEAL:
                 container = decision.get("container", svc)
                 recycled = RecoveryExecutor.execute_restart(container)
                 if recycled:
                     self.last_recycle_time[svc] = time.time()
+
+            if should_run_ai and ENABLE_AI_REMEDIATION:
+                last_rem = getattr(self, "_last_remediation_time", {}).get(svc, 0.0)
+                if now - last_rem >= REMEDIATION_COOLDOWN_SECONDS:
+                    if not hasattr(self, "_last_remediation_time"):
+                        self._last_remediation_time = {}
+                    if not hasattr(self, "_remediation_agent"):
+                        self._remediation_agent = RemediationAgent()
+                    self._last_remediation_time[svc] = now
+                    try:
+                        draft = self._remediation_agent.handle_incident(
+                            service_name=svc,
+                            state_category=state_cat,
+                            reason=reason,
+                            telemetry={
+                                "cpu_usage": t.cpu_usage,
+                                "memory_usage": t.memory_usage,
+                                "latency_ms": t.latency_ms,
+                                "error_rate": t.error_rate,
+                                "active_db_connections": t.active_db_connections,
+                                "in_flight_requests": t.in_flight_requests,
+                            },
+                        )
+                        logger.info(
+                            "[AI_REMEDIATION] service=%s incident_id=%s status=%s risk=%s",
+                            svc,
+                            draft.get("incident_id"),
+                            draft.get("status"),
+                            draft.get("diagnosis", {}).get("risk_level"),
+                        )
+                    except Exception as exc:
+                        logger.warning("AI remediation failed for %s: %s", svc, exc)
 
     def start(self):
         logger.info("MediCore Telemetry Watcher Started. Polling Prometheus every %ds...", POLL_INTERVAL_SECONDS)

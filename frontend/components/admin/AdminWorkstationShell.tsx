@@ -60,6 +60,11 @@ export default function AdminWorkstationShell({
       label: "Audit Logs & System Activity",
       href: "/activity",
     },
+    {
+      id: "remediation",
+      label: "AI Self-Healing & Remediation",
+      href: "/remediation",
+    },
   ];
 
   return (
