@@ -45,8 +45,13 @@ metadata:
   name: medicore-ingress
   namespace: medicore
 spec:
+  tls:
+    - hosts:
+        - medicore.localhost
+      secretName: medicore-tls
   rules:
-    - http:
+    - host: medicore.localhost
+      http:
         paths:
           - path: /
             pathType: Prefix

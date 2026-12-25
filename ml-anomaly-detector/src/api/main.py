@@ -91,6 +91,29 @@ async def lifespan(app: FastAPI):
                 pass
 
 
+def _configure_otel_tracing(app: FastAPI) -> None:
+    """Enable OTLP trace export to Jaeger when OTEL_EXPORTER_OTLP_ENDPOINT is configured."""
+    endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()
+    if not endpoint:
+        return
+    try:
+        from opentelemetry import trace
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+        from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+        from opentelemetry.sdk.resources import Resource
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+        resource = Resource.create({"service.name": os.getenv("OTEL_SERVICE_NAME", "ml-anomaly-detector")})
+        provider = TracerProvider(resource=resource)
+        provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
+        trace.set_tracer_provider(provider)
+        FastAPIInstrumentor.instrument_app(app)
+        logger.info("OpenTelemetry tracing enabled -> %s", endpoint)
+    except Exception as exc:  # pragma: no cover
+        logger.warning("OpenTelemetry tracing skipped: %s", exc)
+
+
 def create_app(
     runtime: InferenceRuntime | None = None,
     trainer: WeeklyThresholdTrainer | None = None,
@@ -102,6 +125,7 @@ def create_app(
         description="Detector-only API for the Isolation Forest anomaly model. It produces anomaly scores and predictions; it does not perform recovery actions.",
         lifespan=lifespan,
     )
+    _configure_otel_tracing(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],

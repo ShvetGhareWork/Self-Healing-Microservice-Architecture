@@ -4,7 +4,9 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -27,6 +29,26 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
 
     @Value("${jwt.secretKey}")
     private String jwtSecretKey;
+
+    private final Environment environment;
+
+    public JwtAuthGatewayFilter(Environment environment) {
+        this.environment = environment;
+    }
+
+    @PostConstruct
+    void validateJwtSecretInProd() {
+        boolean isProd = List.of(environment.getActiveProfiles()).contains("prod");
+        if (!isProd) {
+            return;
+        }
+        if (jwtSecretKey == null || jwtSecretKey.isBlank() || jwtSecretKey.length() < 32
+                || jwtSecretKey.contains("replace-with")
+                || jwtSecretKey.startsWith("asdfhads9f67")) {
+            throw new IllegalStateException(
+                    "Production startup blocked: JWT_SECRET_KEY must be a strong, non-default secret (>= 32 chars).");
+        }
+    }
 
     // Routes that do NOT require a JWT token
     private static final List<String> PUBLIC_PREFIXES = List.of(

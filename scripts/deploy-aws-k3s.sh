@@ -68,6 +68,22 @@ cp -r "$REPO_ROOT/k8s/"* "$TMP_K8S/"
 sed -i "s|http://localhost:30000|http://${EC2_PUBLIC_IP}:30000|g" "$TMP_K8S/01-configmap-secrets.yaml"
 sed -i "s|http://localhost:30080|http://${EC2_PUBLIC_IP}:30080|g" "$TMP_K8S/06-frontend.yaml"
 sed -i "s|http://localhost:30800|http://${EC2_PUBLIC_IP}:30800|g" "$TMP_K8S/06-frontend.yaml"
+sed -i "s|medicore.localhost|${EC2_PUBLIC_IP}.nip.io|g" "$TMP_K8S/06-frontend.yaml"
+
+# Generate a strong production JWT secret if the manifest still contains the placeholder
+if grep -q "replace-with-at-least-32-bytes-production-jwt-secret" "$TMP_K8S/01-configmap-secrets.yaml"; then
+  STRONG_JWT="$(openssl rand -hex 32)"
+  sed -i "s|replace-with-at-least-32-bytes-production-jwt-secret|${STRONG_JWT}|g" "$TMP_K8S/01-configmap-secrets.yaml"
+fi
+
+# Generate TLS secret for k3s Traefik Ingress (enables https://<EC2_IP>.nip.io for webcam QR login)
+TLS_DIR="$(mktemp -d)"
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+  -keyout "$TLS_DIR/tls.key" -out "$TLS_DIR/tls.crt" \
+  -subj "/CN=${EC2_PUBLIC_IP}.nip.io" \
+  -addext "subjectAltName=DNS:${EC2_PUBLIC_IP}.nip.io,IP:${EC2_PUBLIC_IP}" >/dev/null 2>&1
+kubectl create secret tls medicore-tls --cert="$TLS_DIR/tls.crt" --key="$TLS_DIR/tls.key" -n medicore --dry-run=client -o yaml | kubectl apply -f -
+rm -rf "$TLS_DIR"
 
 # On k3s, allow Pods to reach host services via the EC2 host IP if ollama runs on host
 HOST_IP="$(hostname -I | awk '{print $1}')"
