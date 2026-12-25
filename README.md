@@ -120,11 +120,20 @@ This project builds an **application-aware self-healing architecture** applied t
 - **`KubernetesRecoveryExecutor` (`src/watcher/k8s_executor.py`)**: Wired the Watcher to the Kubernetes API (in-cluster config) to recycle unhealthy `STATELESS_AUTO_HEAL` Pods (`delete pod`) while escalating `STATEFUL_TRANSACTIONAL` services to the AI Remediation Agent.
 - **AWS EC2 (`t3.large` + `k3s`) One-Command Cloud Deployment (`scripts/deploy-aws-k3s.sh` & `docs/kubernetes-guide.md`)**: Verified all **16/16 Pods `1/1 Running`** on AWS EC2 with `ollama:qwen2.5-coder:1.5b`, native Pod crash self-healing, and AWS cost-protection guardrails (`AWS Budgets`, `Cost Anomaly Detection`, `CloudWatch` billing alarm, and `T3 Standard`).
 
+### 14. Distributed Tracing, Centralized Logging & Security Hardening (Step 8 Completed)
+- **OpenTelemetry + Jaeger (`pom.xml`, `k8s/08-tracing-logging.yaml`)**: Added `micrometer-tracing-bridge-otel` and `opentelemetry-exporter-otlp` across all 10 Spring Boot services plus FastAPI OTLP instrumentation in `ml-anomaly-detector`, exporting traces to Jaeger (`NodePort 30686`).
+- **Centralized Logging (`Loki` + `Promtail` + `Grafana` Provisioning)**: Deployed `Loki` (`3100`) and `Promtail` (`DaemonSet`) with `traceId`/`spanId` log correlation and pre-provisioned Prometheus/Loki/Jaeger datasources in `k8s/05-observability-ml.yaml`.
+- **Security Hardening & Resilience Verification**: Added `@PostConstruct validateJwtSecretInProd()` in `JwtAuthGatewayFilter`, automated `JWT_SECRET_KEY` generation and `nip.io` TLS secret provisioning in `scripts/deploy-aws-k3s.sh`, and added `scripts/verify-step8-resilience.py`.
+
+### 15. Chaos Engineering & MTTD / MTTR Benchmarking (Step 9 Completed)
+- **Live Kubernetes Chaos Harness (`scripts/chaos_benchmark.py`)**: Measures Pod crash recovery MTTD/MTTR, HTTP burst Watcher detection latency, and `STATEFUL_TRANSACTIONAL` Pod preservation + AI remediation draft generation, exporting `docs/benchmarks/step9_report.md` and `step9_results.json`.
+- **Comparative ML vs. Baseline Evaluation (`ml-anomaly-detector/scripts/benchmark_comparison.py`)**: Benchmarks IsolationForest + adaptive thresholds against Static Z-Score and Reactive Kubernetes Crash-Only baselines (`Precision`, `Recall`, `F1`, `FPR`).
+
 ---
 
 ## Important Steps Yet to Be Completed (Serial Execution Order)
 
-Steps 1–7 are complete. Proceed through the remaining steps in exact numerical order:
+Steps 1–9 are complete. Proceed through the remaining steps in exact numerical order:
 
 1. ~~**Step 1 — Adaptive Weekly Latency & Threshold Training (`ml-anomaly-detector`)**~~ *(Completed)*
 2. ~~**Step 2 — Patient Portal & Mobile App Diagnostics Sync (`/portal` & `patient-mobile`)**~~ *(Completed)*
@@ -133,11 +142,8 @@ Steps 1–7 are complete. Proceed through the remaining steps in exact numerical
 5. ~~**Step 5 — Dedicated Pharmacy / eMAR & Insurance Coordinator Consoles**~~ *(Completed)*
 6. ~~**Step 6 — Local-Model AI Remediation Agent (Actual Self-Healing Code Agent)**~~ *(Completed)*
 7. ~~**Step 7 — Kubernetes Manifests, `k3s`, K8s Recovery Executor & AWS EC2 Deployment**~~ *(Completed)*
-8. **Step 8 — Distributed Tracing, Centralized Logging & Security Hardening**:
-   - Integrate OpenTelemetry/Jaeger tracing and Loki/ELK log aggregation across `api-gateway` and domain services.
-   - Remove fallback default JWT secrets for production, enforce HTTPS/mTLS, and load-test `RateLimitGatewayFilter` + Resilience4j circuit breakers (`k6` / `JMeter`).
-9. **Step 9 — Chaos Engineering & MTTD / MTTR Benchmarking**:
-   - Run controlled fault-injection experiments (Chaos Mesh / LitmusChaos) and benchmark **MTTD**, **MTTR**, **False Positive Rate**, and **Precision / Recall / F1** against a reactive Kubernetes-native baseline.
+8. ~~**Step 8 — Distributed Tracing, Centralized Logging & Security Hardening**~~ *(Completed)*
+9. ~~**Step 9 — Chaos Engineering & MTTD / MTTR Benchmarking**~~ *(Completed)*
 10. **Step 10 — Lowest-Cost AWS Production Deployment**:
     - Deploy the full stack on AWS using the cost-optimized single-node architecture below (`~$12–$25/mo`), migrating diagnostic PDFs to S3 Standard-IA.
 11. **Step 11 — IEEE Research Paper & Final Architecture Diagrams**:
