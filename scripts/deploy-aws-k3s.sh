@@ -55,12 +55,15 @@ sudo docker build \
   -t selfhealingmicroservicearchitecture-frontend:latest \
   "$REPO_ROOT/frontend"
 
-echo "=== [5/6] Importing Images into k3s containerd ==="
+echo "=== [5/6] Importing Images into k3s containerd & Cleaning Build Cache ==="
+rm -rf ~/.m2 "$REPO_ROOT"/*/target
 IMAGES=$(sudo docker images --format '{{.Repository}}:{{.Tag}}' | grep '^selfhealingmicroservicearchitecture-' || true)
 for img in $IMAGES; do
   echo "Importing $img into k3s..."
   sudo docker save "$img" | sudo k3s ctr images import -
+  sudo docker rmi "$img" >/dev/null 2>&1 || true
 done
+sudo docker builder prune -af >/dev/null 2>&1 || true
 
 echo "=== [6/6] Patching EC2 IP & Applying Kubernetes Manifests ==="
 TMP_K8S="$(mktemp -d)"
