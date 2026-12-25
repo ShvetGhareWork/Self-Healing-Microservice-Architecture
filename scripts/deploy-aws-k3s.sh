@@ -79,6 +79,11 @@ if grep -q "replace-with-at-least-32-bytes-production-jwt-secret" "$TMP_K8S/01-c
   sed -i "s|replace-with-at-least-32-bytes-production-jwt-secret|${STRONG_JWT}|g" "$TMP_K8S/01-configmap-secrets.yaml"
 fi
 
+# Inject GROQ_API_KEY from shell environment into temporary manifest if provided (never committed to Git)
+if [ -n "${GROQ_API_KEY:-}" ]; then
+  sed -i "s|GROQ_API_KEY: \"\"|GROQ_API_KEY: \"${GROQ_API_KEY}\"|g" "$TMP_K8S/01-configmap-secrets.yaml"
+fi
+
 # Generate TLS secret for k3s Traefik Ingress (enables https://<EC2_IP>.nip.io for webcam QR login)
 TLS_DIR="$(mktemp -d)"
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \

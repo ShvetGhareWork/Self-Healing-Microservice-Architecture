@@ -56,6 +56,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: medicore-config
+            - secretRef:
+                name: medicore-secrets
           readinessProbe:
             httpGet:
               path: /health

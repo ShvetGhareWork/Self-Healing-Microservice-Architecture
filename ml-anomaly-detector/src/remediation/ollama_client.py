@@ -1,4 +1,4 @@
-"""Local Ollama LLM client with deterministic fallback for code remediation."""
+"""LLM remediation client (Groq Cloud primary + local Ollama + deterministic fallback)."""
 
 from __future__ import annotations
 
@@ -8,28 +8,42 @@ import os
 import urllib.request
 from typing import Any
 
+from src.remediation.context_collector import redact_phi
+
 logger = logging.getLogger("RemediationOllama")
 
 DEFAULT_OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 DEFAULT_OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:3b")
+DEFAULT_GROQ_URL = os.getenv("GROQ_API_URL", "https://api.groq.com/openai/v1/chat/completions")
+DEFAULT_GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 
 
 class OllamaClient:
-    """Thin HTTP client for local Ollama inference with offline fallback."""
+    """Thin HTTP client for Groq / local Ollama inference with offline fallback."""
 
     def __init__(
         self,
         base_url: str = DEFAULT_OLLAMA_URL,
         model: str = DEFAULT_OLLAMA_MODEL,
         timeout_seconds: int = 90,
+        groq_api_key: str | None = None,
+        groq_model: str | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout_seconds = timeout_seconds
+        self.groq_api_key = (groq_api_key if groq_api_key is not None else os.getenv("GROQ_API_KEY", "")).strip()
+        self.groq_model = (groq_model or os.getenv("GROQ_MODEL", DEFAULT_GROQ_MODEL)).strip()
 
     def diagnose_and_propose(self, prompt_context: dict[str, Any]) -> dict[str, Any]:
-        """Ask the local Ollama model for a structured JSON diagnosis and patch."""
+        """Ask Groq (if configured) or local Ollama for a structured JSON diagnosis and patch."""
         prompt = self._build_prompt(prompt_context)
+
+        if self.groq_api_key:
+            groq_result = self._call_groq(prompt)
+            if groq_result is not None:
+                return groq_result
+
         payload = json.dumps(
             {
                 "model": self.model,
@@ -59,8 +73,51 @@ class OllamaClient:
 
         return self._fallback_diagnosis(prompt_context)
 
+    def _call_groq(self, prompt: str) -> dict[str, Any] | None:
+        payload = json.dumps(
+            {
+                "model": self.groq_model,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "You are a senior reliability engineer. Respond ONLY with a valid JSON object.",
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                "temperature": 0.1,
+                "response_format": {"type": "json_object"},
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            DEFAULT_GROQ_URL,
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.groq_api_key}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+                content = (
+                    body.get("choices", [{}])[0]
+                    .get("message", {})
+                    .get("content", "")
+                    .strip()
+                )
+                parsed = json.loads(content)
+                if isinstance(parsed, dict):
+                    parsed.setdefault("_llm_source", f"groq:{self.groq_model}")
+                    return parsed
+        except Exception as exc:
+            logger.warning("Groq inference failed (%s); falling back.", exc)
+        return None
+
     @staticmethod
     def _build_prompt(ctx: dict[str, Any]) -> str:
+        safe_logs = redact_phi(str(ctx.get("logs_excerpt", "") or ""))
+        safe_reason = redact_phi(str(ctx.get("reason", "") or ""))
         return (
             "You are a senior reliability engineer analyzing a microservice incident.\n"
             "Return ONLY valid JSON with keys:\n"
@@ -74,10 +131,10 @@ class OllamaClient:
             '  "explanation": string\n\n'
             f"Service: {ctx.get('service_name')}\n"
             f"State Category: {ctx.get('state_category')}\n"
-            f"Reason: {ctx.get('reason')}\n"
+            f"Reason: {safe_reason}\n"
             f"Telemetry: {json.dumps(ctx.get('telemetry', {}))}\n"
             f"Recent Commits:\n{ctx.get('recent_commits', '')}\n\n"
-            f"Logs / Stacktrace:\n{ctx.get('logs_excerpt', '')}\n\n"
+            f"Logs / Stacktrace:\n{safe_logs}\n\n"
             f"Relevant Source Snippets:\n{ctx.get('source_snippets', '')}\n"
         )
 

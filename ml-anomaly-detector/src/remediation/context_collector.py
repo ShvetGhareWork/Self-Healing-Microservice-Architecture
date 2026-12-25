@@ -12,6 +12,31 @@ STACKTRACE_FILE_PATTERN = re.compile(
     r"([A-Za-z0-9_./\\-]+\.(?:java|py|ts|tsx|yaml|yml))(?::(\d+))?"
 )
 
+_PHI_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"Bearer\s+[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE), "Bearer [REDACTED_TOKEN]"),
+    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[REDACTED_EMAIL]"),
+    (re.compile(r"\b(?:PT|UHID|MRN)-\d{4}-\d+\b", re.IGNORECASE), "[REDACTED_MRN]"),
+    (re.compile(r"\b\d{4}[-\s]?\d{4}[-\s]?\d{4}\b"), "[REDACTED_ID]"),
+    (re.compile(r"(?:\+?\d{1,3}[-\s]?)?\b[6-9]\d{9}\b"), "[REDACTED_PHONE]"),
+    (
+        re.compile(
+            r'(["\']?(?:patientName|firstName|lastName|middleName|fullName|dob|dateOfBirth|address)["\']?\s*[:=]\s*["\']?)[^"\'\n,}]+',
+            re.IGNORECASE,
+        ),
+        r"\1[REDACTED_PHI]",
+    ),
+]
+
+
+def redact_phi(text: str) -> str:
+    """Scrub patient identifiers, contact details, and auth tokens from log text."""
+    if not text:
+        return ""
+    sanitized = text
+    for pattern, replacement in _PHI_PATTERNS:
+        sanitized = pattern.sub(replacement, sanitized)
+    return sanitized
+
 
 class RepoContextCollector:
     """Collects bounded logs, git history, and source snippets for an escalated service."""
@@ -36,7 +61,8 @@ class RepoContextCollector:
         logs_override: str | None = None,
         max_files: int = 3,
     ) -> dict[str, Any]:
-        logs_excerpt = logs_override if logs_override is not None else self._fetch_docker_logs(service_name)
+        raw_logs = logs_override if logs_override is not None else self._fetch_docker_logs(service_name)
+        logs_excerpt = redact_phi(raw_logs)
         recent_commits = self._fetch_recent_commits(service_name)
         source_snippets = self._extract_relevant_snippets(service_name, logs_excerpt, max_files=max_files)
         return {
