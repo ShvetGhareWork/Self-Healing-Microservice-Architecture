@@ -15,6 +15,10 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY . .
 
+RUN if [ ! -f /app/models/isolation_forest.joblib ]; then \
+        python scripts/generate_data.py && python scripts/train.py; \
+    fi
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

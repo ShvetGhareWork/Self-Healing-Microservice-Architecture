@@ -48,7 +48,7 @@ for svc in "${JAVA_SERVICES[@]}"; do
 done
 
 echo "=== [4/6] Building Container Images ==="
-sudo docker compose build
+sudo COMPOSE_PROJECT_NAME=selfhealingmicroservicearchitecture docker compose build
 sudo docker build \
   --build-arg "NEXT_PUBLIC_API_URL=http://${EC2_PUBLIC_IP}:30080" \
   --build-arg "NEXT_PUBLIC_ML_DETECTOR_URL=http://${EC2_PUBLIC_IP}:30800" \
