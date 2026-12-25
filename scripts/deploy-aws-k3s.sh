@@ -69,8 +69,8 @@ sed -i "s|http://localhost:30000|http://${EC2_PUBLIC_IP}:30000|g" "$TMP_K8S/01-c
 sed -i "s|http://localhost:30080|http://${EC2_PUBLIC_IP}:30080|g" "$TMP_K8S/06-frontend.yaml"
 sed -i "s|http://localhost:30800|http://${EC2_PUBLIC_IP}:30800|g" "$TMP_K8S/06-frontend.yaml"
 
-# On k3s, allow Pods to reach host services via host-gateway / host IP if ollama runs on host
-HOST_IP="$(ip route show default | awk '/default/ {print $3}' | head -n1)"
+# On k3s, allow Pods to reach host services via the EC2 host IP if ollama runs on host
+HOST_IP="$(hostname -I | awk '{print $1}')"
 if [ -n "$HOST_IP" ]; then
   sed -i "s|http://host.docker.internal:11434|http://${HOST_IP}:11434|g" "$TMP_K8S/01-configmap-secrets.yaml"
 fi
